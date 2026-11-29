@@ -16,25 +16,29 @@
 | Llama 3-70B | 2024.04 | Decoder | 70B | 80 | 8192 | 64 | 8192 | GQA |
 | Llama 3.1-405B | 2024.07 | Decoder | 405B | 126 | 16384 | 128 | 128K | GQA（8KV 头）；开放权重追近 GPT-4 |
 | GPT-4o mini | 2024.07 | Decoder | 未公开 | - | - | - | 128K | 极致性价比 |
-| Claude 3.5 Sonnet | 2024.06 | Decoder | 未公开 | - | - | - | 200K | Artifacts；Computer Use（2024.10 升级版起） |
+| Claude 3.5 Sonnet | 2024.06 | Decoder | 未公开 | - | - | - | 200K | Artifacts；Computer Use（2024.10 升级版起）；已于 2025-10-28 退役 |
 | o1 | 2024.12 | Decoder | 未公开 | - | - | - | 200K | 推理时计算扩展 |
 | o1-mini | 2024.09.12 | Decoder | 未公开 | - | - | - | 128K | 轻量级推理；o3-mini 已进入弃用表，新项目优先看当前 GPT-5.x |
 | Qwen 2.5-72B | 2024.09 | Decoder | 72B | 80 | 8192 | 64 | 128K | 多语言、代码、数学 |
 | Mistral 7B | 2023.09 | Decoder | 7B | 32 | 4096 | 32 | 32K | 滑动窗口注意力 |
 | DeepSeek-V3 | 2024.12 | MoE-Dec | 671B（37B 激活）| 61 | 7168 | 128 | 128K | MoE + FP8 |
 | DeepSeek-R1 | 2025.01.20 | MoE-Dec | 671B（37B 激活）| 61 | 7168 | 128 | 128K | cold-start + 多阶段训练 |
-| Claude 3.7 Sonnet | 2025.02.24 | Decoder | 未公开 | - | - | - | 200K | 混合推理能力 |
-| Claude Opus 4 | 2025.05 | Decoder | 未公开 | - | - | - | 200K | 多模态和智能体能力 |
-| Claude Sonnet 4.5 | 2025.09.29 | Decoder | 未公开 | - | - | - | 200K | 高性能推理 |
-| Claude Haiku 4.5 | 2025.10.15 | Decoder | 未公开 | - | - | - | 200K | 快速轻量级 |
-| Gemini 2.5 Pro | 2025.03.25 Experimental；2025.06.17 stable GA | 多模态 | 未公开 | - | - | - | 1M | 原生多模态 |
+| Claude 3.7 Sonnet | 2025.02.24 | Decoder | 未公开 | - | - | - | 200K | 混合推理能力；已于 2026-02-19 退役 |
+| Claude Opus 4 | 2025.05 | Decoder | 未公开 | - | - | - | 200K | 多模态和智能体能力；Claude API 上已于 2026-06-15 退役 |
+| Claude Sonnet 4.5 | 2025.09.29 | Decoder | 未公开 | - | - | - | 200K | 高性能推理；已弃用，定于 2026-11-30 在 Claude API 退役，官方推荐替代为 Sonnet 5.5 |
+| Claude Haiku 4.5 | 2025.10.15 | Decoder | 未公开 | - | - | - | 200K | 快速轻量级；由 Haiku 5.5 接替，官方模型页已列入 legacy |
+| Gemini 2.5 Pro | 2025.03.25 Experimental；2025.06.17 stable GA | 多模态 | 未公开 | - | - | - | 1M | 原生多模态；已弃用，2026-12-01 起请求自动转到 `gemini-3.8-flash` |
 | Gemini 3 Pro Preview | 2025.11.18 | 多模态 | 未公开 | - | - | - | 1M | 官方文档标记已于 2026-03-09 关闭 |
-| Gemini 3.1 Pro Preview | 2026.02.19 | 多模态 | 未公开 | - | - | - | 1M | 当前预览代际 |
+| Gemini 3.1 Pro Preview | 2026.02.19 | 多模态 | 未公开 | - | - | - | 1M | 仍为预览版，官方弃用页未公布关停日期；当前代际已是 Gemini 4 系列 |
 | Gemini 3.5 Flash | 2026.05.19 | 多模态 | 未公开 | - | - | - | 1,048,576 | 稳定 ID `gemini-3.5-flash`；65,536 最大输出；智能体、编码、多模态；2026-10-08 起弃用，请求自动转到 `gemini-3.6-flash` |
+| Gemini 4 Argon | 2026.10.13 | 多模态 | 未公开 | - | - | - | 1M | 稳定 ID `gemini-4-argon`；官方称其为高效的 Gemini 4 前沿推理模型，响应更快、每轮词元开销低于 Carbon；默认最大输出 64K，long decode 可达 1M |
+| Gemini 4 Carbon | 2026.11.10 | 多模态 | 未公开 | - | - | - | 1M | 稳定 ID `gemini-4-carbon`；官方称其为能力最强的推理模型；默认最大输出 64K，long decode 可达 1M |
+| Gemini 4 Hydrogen | 2026.11.12 | 多模态 | 未公开 | - | - | - | 1M | 稳定 ID `gemini-4-hydrogen`；面向日常编码与智能体流程，兼顾速度与效率；默认最大输出 64K，long decode 可达 1M |
+| Gemini 4 Neon | 2026.11.18 | 多模态 | 未公开 | - | - | - | 1M | 稳定 ID `gemini-4-neon`；前沿级能力与快速端到端任务完成；默认最大输出 64K，long decode 可达 1M |
 | o3 | 2025.04 | Decoder | 未公开 | - | - | - | 200K | 推理模型 |
-| Claude Opus 4.6 | 2026.02.05 | Decoder | 未公开 | - | - | - | 1M | 增强推理 |
-| Claude Sonnet 4.6 | 2026.02.17 | Decoder | 未公开 | - | - | - | 1M | 长上下文能力 |
-| Claude Opus 4.7 | 2026.04.16 | Decoder | 未公开 | - | - | - | 以官方模型页为准 | 软件工程、视觉理解和复杂多步任务 |
+| Claude Opus 4.6 | 2026.02.05 | Decoder | 未公开 | - | - | - | 1M | 增强推理；官方模型页已列入 legacy |
+| Claude Sonnet 4.6 | 2026.02.17 | Decoder | 未公开 | - | - | - | 1M | 长上下文能力；官方模型页已列入 legacy |
+| Claude Opus 4.7 | 2026.04.16 | Decoder | 未公开 | - | - | - | 1M | 软件工程、视觉理解和复杂多步任务；官方模型页已列入 legacy |
 | Claude Opus 4.8 | 2026.05.28 | Decoder | 未公开 | - | - | - | 1M | 发布时为最新 Opus 代际，2026-07 起由 Opus 5 接替，官方模型页已列入 legacy；128K 输出、Adaptive Thinking、fast mode |
 | Claude Fable 5 | 2026.06.09 | Decoder | 未公开 | - | - | - | 1M | 发布时为能力最强的广泛发布模型；128K 输出、Adaptive Thinking 常开、\$10/\$50；2026-07-01 与 Mythos 5 一同恢复访问；2026-09-01 由 Fable 5.1 接替后已列入 legacy |
 | Claude Fable 5.1 | 2026.09.01 | Decoder | 未公开 | - | - | - | 1M | 发布时为能力最强的广泛发布模型（`claude-fable-5-1`）；128K 输出、Adaptive Thinking 常开、\$10/\$50，缓存命中价为基础输入的 2.5%；同日发布的 Mythos 5.1 仅限 Project Glasswing 获批客户；2026-11-09 由 Fable 5.2 接替后已列入 legacy |
@@ -44,6 +48,7 @@
 | Claude Opus 5 | 2026.07.24 | Decoder | 未公开 | - | - | - | 1M | 接替 Opus 4.8，2026-09 起由 Opus 5.5 接替，官方模型页已列入 legacy；128K 输出、Adaptive Thinking 默认开启；模型 ID `claude-opus-5` |
 | Claude Opus 5.5 | 2026.09.22 | Decoder | 未公开 | - | - | - | 1M | 当前 Opus 代际；128K 输出、Adaptive Thinking 常开且不可关闭，默认 effort 为 medium；\$4/\$20；模型 ID `claude-opus-5-5` |
 | Claude Sonnet 5.5 | 2026.09.28 | Decoder | 未公开 | - | - | - | 1M | 当前 Sonnet 代际；128K 输出、Adaptive Thinking 默认开启；\$2/\$10；与 Sonnet 5 同一 tokenizer；模型 ID `claude-sonnet-5-5` |
+| Claude Haiku 5.5 | 2026.10.07 | Decoder | 未公开 | - | - | - | 1M | 当前 Haiku 代际，面向高吞吐、低延迟任务；128K 输出、Adaptive Thinking，默认 effort 为 medium；起价 \$0.10/\$0.50；模型 ID `claude-haiku-5-5` |
 | Llama 4 Scout | 2025.04 | MoE-Dec | 109B total / 17B active | - | - | - | 10M | MoE 架构 |
 | Llama 4 Maverick | 2025.04 | MoE-Dec | 400B total / 17B active | - | - | - | 1M | MoE 架构 |
 | GPT-5 | 2025.08.07 | Decoder | 未公开 | - | - | - | 400,000 | 文本/图像输入推理 |
@@ -60,6 +65,7 @@
 | GPT-6 Astra | 2026.09.03 | Decoder | 未公开 | - | - | - | 1,050,000 | 发布时为官方目录首位；2026-11-17 起由 GPT-6.2 Astra 接替；128K 最大输出；\$10/\$50 |
 | GPT-6 Luna | 2026.09.22 | Decoder | 未公开 | - | - | - | 1,050,000 | 成本敏感的大批量层；128K 最大输出；\$0.10/\$0.50 |
 | GPT-6.1 Sol | 2026.09.29 | Decoder | 未公开 | - | - | - | 1,050,000 | 接近 Astra 的能力、更低成本；128K 最大输出；\$2/\$10 |
+| GPT-6.1 Terra | 2026.10.26 | Decoder | 未公开 | - | - | - | 1,050,000 | 视觉推理、精确的计算机操作与自然写作；128K 最大输出；\$1/\$5 |
 | GPT-6.2 Astra | 2026.11.17 | Decoder | 未公开 | - | - | - | 1,050,000 | 官方目录推荐的默认起点；128K 最大输出；\$8/\$40 |
 | GPT-6.2 Sol | 2026.11.17 | Decoder | 未公开 | - | - | - | 1,050,000 | 日常编码与大规模智能体；128K 最大输出；\$2/\$10 |
 
