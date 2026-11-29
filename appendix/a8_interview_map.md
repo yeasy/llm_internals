@@ -37,7 +37,7 @@
 | -------- | -------------------- | --- |
 | BPE 如何构建词表 | 从字节或字符出发，反复合并最高频的相邻对；编码时按合并表的顺序切分 | [3.1](../03_components/3.1_tokenization.md) |
 | FFN 的结构与作用 | 先升维再降维，逐位置做通道混合与非线性；现代模型多用三矩阵的 SwiGLU | [3.4](../03_components/3.4_feedforward.md) |
-| SwiGLU 的中间层为什么约 8/3 倍 | 三个矩阵要与 4 倍宽的两矩阵版本等参；真实模型取 2.7 到 3.5 倍 | [3.4](../03_components/3.4_feedforward.md) |
+| SwiGLU 的中间层为什么约 8/3 倍 | 三个矩阵要与 4 倍宽的两矩阵版本等参；真实模型常见 2.6 到 5.3 倍，个别达 8 倍 | [3.4](../03_components/3.4_feedforward.md) |
 | 残差连接的作用 | 反向传播多一条恒等路径，梯度不必连乘穿过每一层 | [3.5](../03_components/3.5_residual.md) |
 | 为什么用 LayerNorm 不用 BatchNorm | 批小时统计量不稳，填充位置污染统计量，训练与推理的统计量不一致 | [3.6](../03_components/3.6_layer_norm.md) |
 | Pre-LN 与 Post-LN | Post-LN 的恒等路径要穿过 LN，梯度逐层被重新缩放，依赖预热；Pre-LN 保留纯加法通道，更稳，代价是深层贡献被稀释 | [3.6](../03_components/3.6_layer_norm.md) |
