@@ -22,7 +22,7 @@
 - **深入模型训练** · 从[自回归预训练](https://yeasy.gitbook.io/llm_internals/di-er-bu-fen-xun-lian-pian/05_pretraining/5.1_autoregressive)理解目标函数，接着读[分布式训练](https://yeasy.gitbook.io/llm_internals/di-er-bu-fen-xun-lian-pian/07_distributed_training)和[后训练](https://yeasy.gitbook.io/llm_internals/di-er-bu-fen-xun-lian-pian/08_alignment)。
 - **优化推理与部署** · 从[推理瓶颈分析](https://yeasy.gitbook.io/llm_internals/di-san-bu-fen-tui-li-yu-bu-shu-pian/10_inference_optimization/10.1_bottleneck)判断计算与访存的开销，再读 [KV 缓存](https://yeasy.gitbook.io/llm_internals/di-san-bu-fen-tui-li-yu-bu-shu-pian/10_inference_optimization/10.2_kv_cache)和[连续批处理](https://yeasy.gitbook.io/llm_internals/di-san-bu-fen-tui-li-yu-bu-shu-pian/11_serving/11.2_continuous_batching)。
 
-建议先按顺序读完基础篇，再按训练或推理方向深入。用 [A.6 的可复现实验](appendix/a6_practice_path.md)验证计算与状态，再用 [A.7 的开源框架实践](appendix/a7_framework_recipes.md)检验真实工作负载下的质量、性能与资源取舍。
+建议先按顺序读完基础篇，再按训练或推理方向深入。安装 PyTorch 后，可在仓库根目录运行 `python examples/kv_cache.py`。这个 [CPU 实验](https://github.com/yeasy/llm_internals/blob/main/examples/kv_cache.py)逐步比较有无 KV 缓存的输出，无须下载模型权重。用 [A.6 的可复现实验](appendix/a6_practice_path.md)验证计算与状态，再用 [A.7 的开源框架实践](appendix/a7_framework_recipes.md)检验真实工作负载下的质量、性能与资源取舍。
 
 ## 全书结构
 
