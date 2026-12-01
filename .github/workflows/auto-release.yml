@@ -30,23 +30,21 @@ jobs:
         with:
           chrome-version: stable
       - name: Install fonts and PDF tools
+        timeout-minutes: 5
         run: |
-          sudo apt-get update
-          sudo apt-get install -y fonts-noto-cjk fonts-noto-cjk-extra poppler-utils
-      - name: Resolve latest mdPress release
-        run: |
-          url="$(curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' https://github.com/yeasy/mdPress/releases/latest)"
-          version="${url##*/v}"
-          test -n "$version" || { echo "could not resolve latest mdPress release"; exit 1; }
-          echo "MDPRESS_VERSION=$version" >> "$GITHUB_ENV"
-          echo "resolved mdPress $version"
+          apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          sudo apt-get "${apt_options[@]}" update
+          sudo apt-get "${apt_options[@]}" install -y fonts-noto-cjk poppler-utils
       - name: Install mdPress (checksum-verified)
+        env:
+          MDPRESS_VERSION: "0.10.0"
+          MDPRESS_SHA256: "9c5f751dc859966329aa6c61a192657077e82a4f3ff1856323e7a3d523ca2897"
         run: |
           archive="$RUNNER_TEMP/mdpress_${MDPRESS_VERSION}_linux_amd64.tar.gz"
           curl -fsSL --retry 3 "https://github.com/yeasy/mdPress/releases/download/v${MDPRESS_VERSION}/mdpress_${MDPRESS_VERSION}_linux_amd64.tar.gz" -o "$archive"
           expected="$(curl -fsSL --retry 3 "https://github.com/yeasy/mdPress/releases/download/v${MDPRESS_VERSION}/checksums.txt" \
             | awk -v f="mdpress_${MDPRESS_VERSION}_linux_amd64.tar.gz" '$2==f {print $1}')"
-          test -n "$expected" || { echo "no published checksum for mdpress_${MDPRESS_VERSION}_linux_amd64.tar.gz"; exit 1; }
+          test "$expected" = "$MDPRESS_SHA256" || { echo "mdPress checksum manifest differs from the release pin"; exit 1; }
           echo "${expected}  $archive" | sha256sum -c -
           tar xzf "$archive" -C "$RUNNER_TEMP" mdpress
           mkdir -p "$RUNNER_TEMP/bin"
@@ -93,7 +91,7 @@ jobs:
           python3 tools/verify_artifacts.py --title "$title" --pdf "dist/llm_internals-${SAFE_TAG_NAME}.pdf" --html "dist/llm_internals-${SAFE_TAG_NAME}.html" --source-root . --checksums dist/SHA256SUMS
           (cd dist && sha256sum -c SHA256SUMS)
       - name: Upload verified release bundle
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: llm-internals-release-bundle
           path: dist/
@@ -124,7 +122,7 @@ jobs:
             dist/llm_internals-*.html
             dist/SHA256SUMS
       - name: Create GitHub release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           generate_release_notes: true
           fail_on_unmatched_files: true

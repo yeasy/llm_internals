@@ -1,6 +1,6 @@
 ## A.2 PyTorch 实现示例
 
-以下代码展示了 Transformer 核心组件的 PyTorch 实现。更多与正文数学推导配套的可运行代码示例，可参见[第 2 章](../02_attention/2.2_scaled_dot_product.md)、[第 3 章](../03_components/3.4_feedforward.md)与[第 4 章](../04_position_encoding/4.3_rope.md)中的内嵌代码。
+以下代码展示了 Transformer 核心组件的 PyTorch 实现。
 
 完成本附录后，继续用 [A.6](a6_practice_path.md)核对手算梯度、精确恢复训练、KV Cache 等价性与后训练目标，再用 [A.7](a7_framework_recipes.md)迁移到开源训练框架和推理服务。
 
@@ -136,7 +136,7 @@ PyTorch 2.4 起也提供内置的 `nn.RMSNorm`，行为与上述实现一致，�
 
 ### 旋转位置编码（RoPE）
 
-与 [4.3 节](../04_position_encoding/4.3_rope.md)对应：按 $\theta_i = 10000^{-2i/d}$ 预计算角度表，对 Q、K 的每对相邻维度做二维旋转。
+与 [4.3 节](../04_position_encoding/4.3_rope.md)对应：按 $$\theta_i = 10000^{-2i/d}$$ 预计算角度表，对 Q、K 的每对相邻维度做二维旋转。
 
 ```python
 def rope_frequencies(d, max_len, base=10000.0, device=None):
@@ -162,7 +162,7 @@ def apply_rope(x, cos, sin):
     return out
 ```
 
-可以直接验证 4.3 节的核心性质——旋转后的注意力分数只依赖相对位置：
+可以直接验证 4.3 节的核心性质，即旋转后的注意力分数只依赖相对位置：
 
 ```python
 d = 8
@@ -215,7 +215,7 @@ print(torch.allclose(s1, s2, atol=1e-5))  # True：分数只随 m-n 变化
 
 形状中的 `4` 是样本数，`6` 是每条输入的词元数，`32` 是每个词元的表示维度，`9` 是词表大小。每层中，Q、K、V 拆头后的形状均为 `[4, 2, 6, 16]`，注意力矩阵为 `[4, 2, 6, 6]`；合并双头后恢复为 `[4, 6, 32]`。
 
-令 $p_{b,t}$ 表示模型在第 $b$ 条样本、第 $t$ 个位置赋予正确目标词元的概率，则本批次损失为：
+令 $$p_{b,t}$$ 表示模型在第 $$b$$ 条样本、第 $$t$$ 个位置赋予正确目标词元的概率，则本批次损失为：
 
 $$
 \mathcal{L}=-\frac{1}{4\times 6}\sum_{b=1}^{4}\sum_{t=1}^{6}\log p_{b,t}.
