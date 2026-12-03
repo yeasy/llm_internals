@@ -25,13 +25,13 @@
 | DeepSeek-R1 | 2025.01.20 | MoE-Dec | 671B（37B 激活）| 61 | 7168 | 128 | 128K | cold-start + 多阶段训练 |
 | Claude 3.7 Sonnet | 2025.02.24 | Decoder | 未公开 | - | - | - | 200K | 混合推理能力；已于 2026-02-19 退役 |
 | Claude Opus 4 | 2025.05 | Decoder | 未公开 | - | - | - | 200K | 多模态和智能体能力；Claude API 上已于 2026-06-15 退役 |
-| Claude Sonnet 4.5 | 2025.09.29 | Decoder | 未公开 | - | - | - | 200K | 高性能推理；已弃用，定于 2026-11-30 在 Claude API 退役，官方推荐替代为 Sonnet 5.5 |
+| Claude Sonnet 4.5 | 2025.09.29 | Decoder | 未公开 | - | - | - | 200K | 高性能推理；已于 2026-11-30 在 Claude API 退役，官方推荐替代为 Sonnet 5.5 |
 | Claude Haiku 4.5 | 2025.10.15 | Decoder | 未公开 | - | - | - | 200K | 快速轻量级；由 Haiku 5.5 接替，官方模型页已列入 legacy |
 | Gemini 2.5 Pro | 2025.03.25 Experimental；2025.06.17 stable GA | 多模态 | 未公开 | - | - | - | 1M | 原生多模态；已弃用，2026-12-01 起请求自动转到 `gemini-3.8-flash` |
 | Gemini 3 Pro Preview | 2025.11.18 | 多模态 | 未公开 | - | - | - | 1M | 官方文档标记已于 2026-03-09 关闭 |
 | Gemini 3.1 Pro Preview | 2026.02.19 | 多模态 | 未公开 | - | - | - | 1M | 仍为预览版，官方弃用页未公布关停日期；当前代际已是 Gemini 4 系列 |
 | Gemini 3.5 Flash | 2026.05.19 | 多模态 | 未公开 | - | - | - | 1,048,576 | 稳定 ID `gemini-3.5-flash`；65,536 最大输出；智能体、编码、多模态；2026-10-08 起弃用，请求自动转到 `gemini-3.6-flash` |
-| Gemini 4 Argon | 2026.10.13 | 多模态 | 未公开 | - | - | - | 1M | 稳定 ID `gemini-4-argon`；官方称其为高效的 Gemini 4 前沿推理模型，响应更快、每轮词元开销低于 Carbon；默认最大输出 64K，long decode 可达 1M |
+| Gemini 4 Argon | 2026.10.13 | 多模态 | 未公开 | - | - | - | 1M | 稳定 ID `gemini-4-argon`；已弃用，2026-12-15 起请求自动转到 `gemini-4-carbon`；官方称其为高效的 Gemini 4 前沿推理模型，响应更快、每轮词元开销低于 Carbon；默认最大输出 64K，long decode 可达 1M |
 | Gemini 4 Carbon | 2026.11.10 | 多模态 | 未公开 | - | - | - | 1M | 稳定 ID `gemini-4-carbon`；官方称其为能力最强的推理模型；默认最大输出 64K，long decode 可达 1M |
 | Gemini 4 Hydrogen | 2026.11.12 | 多模态 | 未公开 | - | - | - | 1M | 稳定 ID `gemini-4-hydrogen`；面向日常编码与智能体流程，兼顾速度与效率；默认最大输出 64K，long decode 可达 1M |
 | Gemini 4 Neon | 2026.11.18 | 多模态 | 未公开 | - | - | - | 1M | 稳定 ID `gemini-4-neon`；前沿级能力与快速端到端任务完成；默认最大输出 64K，long decode 可达 1M |
