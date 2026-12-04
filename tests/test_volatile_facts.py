@@ -143,7 +143,7 @@ class VolatileFactsTests(unittest.TestCase):
         chapter = CLAUDE_CHAPTER.read_text(encoding="utf-8")
         self.assertIn("Fable 5 已恢复全球访问", chapter)
         self.assertIn(
-            "Mythos 5 仍非普遍可用，仅向 Project Glasswing 获批客户有限开放",
+            "Mythos 5 仍非普遍可用，仅向通过 Anthropic 验证计划的组织开放",
             chapter,
         )
         self.assertIn("于 7 月 1 日恢复", chapter)
