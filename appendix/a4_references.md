@@ -393,3 +393,11 @@
 357. Anthropic (2025). [Introducing advanced tool use for Claude](https://www.anthropic.com/engineering/advanced-tool-use).
 358. Kimi Team (2026). [Attention Residuals](https://arxiv.org/abs/2603.15031).
 359. Zhang, H., et al. (2024). [How Does Critical Batch Size Scale in Pre-training?](https://arxiv.org/abs/2410.21676).
+
+### 在线强化学习系统
+
+360. Lambert, N. (2026). [From Classical RL to Frontier LLMs](https://rlhfbook.com/teach/rl-systems-2026/). 讲义，第 23–63 页讨论异步调度、策略失配与梯度修正。
+361. Piché, A., et al. (2025). [PipelineRL: Faster On-policy Reinforcement Learning for Long Sequence Generation](https://arxiv.org/abs/2509.19128).
+362. Olmo Team, et al. (2025). [Olmo 3](https://www.datocms-assets.com/64837/1763646865-olmo_3_technical_report-1.pdf). 表 21 比较不同系统优化对采样吞吐的影响。
+363. Ma, W., et al. (2025). [Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers](https://arxiv.org/abs/2510.11370).
+364. Marek, M., & Ryabinin, M. (2026). [Score Centering Stabilizes Off-policy Reinforcement Learning](https://arxiv.org/abs/2609.20807).
