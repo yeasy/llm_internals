@@ -130,8 +130,8 @@ graph TD
 请使用 [mdPress 0.8.5](https://github.com/yeasy/mdPress/releases/tag/v0.8.5) 或更新版本，以正确显示本书的行内公式和中文正文宽度。
 
 ```bash
-brew tap yeasy/tap && brew install mdpress
-mdpress serve
+brew install --cask yeasy/tap/mdpress-cli
+mdpress-cli serve
 ```
 
 [默认分支 PDF 预览版](https://github.com/yeasy/llm_internals/releases/download/preview-pdf/llm_internals.pdf)随主线更新，正式版本以[发布页](https://github.com/yeasy/llm_internals/releases/latest)为准。
