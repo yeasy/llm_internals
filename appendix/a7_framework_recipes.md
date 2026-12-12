@@ -919,7 +919,7 @@ HF 的 `LlamaDecoderLayer.forward` 里出现两次 `residual = hidden_states` �
 
 带 KV 缓存解码时，新词元的位置号是 `arange(1) + past_seen_tokens`，GPT-2 的实现即如此。
 
-OPT 的位置表长度是 $$L_{\max} + 2$$，查表时位置号统一加 2；位置号由 `cumsum(attention_mask) * attention_mask - 1` 算出，从而跳过左侧填充。多乘的那一次掩码不能省：省掉它，掩码为 0 的位置会继承前一格的累加值，而不是统一归到 −1。照抄别的模型的 `position_ids` 会错两位。
+OPT 的位置表长度是 $$L_{\mathrm{max}} + 2$$，查表时位置号统一加 2；位置号由 `cumsum(attention_mask) * attention_mask - 1` 算出，从而跳过左侧填充。多乘的那一次掩码不能省：省掉它，掩码为 0 的位置会继承前一格的累加值，而不是统一归到 −1。照抄别的模型的 `position_ids` 会错两位。
 
 #### 4.3.5 节：Llama 3.1 的分段缩放
 
