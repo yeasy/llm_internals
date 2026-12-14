@@ -902,7 +902,7 @@ HF 的 `LlamaDecoderLayer.forward` 里出现两次 `residual = hidden_states` �
 
 #### 3.7.4 节：现代层在 `config.json` 里的字段
 
-表 3-12 右边一列的各项可以由 `config.json` 直接确认：`hidden_act`（FFN 激活）、`rms_norm_eps`（RMSNorm）、`intermediate_size`（FFN 宽度）、`rope_theta`（RoPE）、`num_key_value_heads`（GQA）、`attention_bias` 与 `mlp_bias`（偏置）、`tie_word_embeddings`（权重绑定）。
+表 3-12 第三列的多项设置可对照 `config.json` 中的字段：`hidden_act`（FFN 激活）、`rms_norm_eps`（RMSNorm）、`intermediate_size`（FFN 宽度）、`rope_theta`（RoPE）、`num_key_value_heads`（GQA）、`attention_bias` 与 `mlp_bias`（偏置）、`tie_word_embeddings`（权重绑定）。
 
 偏置一行常被记反：原始 Transformer 的多头注意力投影不带偏置，只有 FFN 的 $$\max(0, xW_1+b_1)W_2+b_2$$ 带两个。给注意力投影加上偏置的是 GPT-2 一路：HF 实现里这些投影是 `Conv1D`，该模块无条件持有一个 `bias` 参数。
 
