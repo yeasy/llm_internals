@@ -6,7 +6,7 @@ How large language models work, from Transformer architecture and training to in
 
 [Contents on GitHub](https://github.com/yeasy/llm_internals/blob/main/en/SUMMARY.md) · [PDF releases (Chinese)](https://github.com/yeasy/llm_internals/releases/latest)
 
-<img src="../cover.jpg" width="210" alt="LLM Internals cover">
+<img src="cover.png" width="210" alt="LLM Internals cover">
 
 ## About This Book
 
