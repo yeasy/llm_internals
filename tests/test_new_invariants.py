@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 import random
+import re
 import sys
 import unittest
 
@@ -128,6 +129,11 @@ class AuthoritativeRevisionContracts(unittest.TestCase):
         )
         self.assertIn("#impl-flash-attention", rewritten)
         self.assertIn('data-page="p99"', rewritten)
+
+    def test_html_reader_template_escapes_dollar_signs(self):
+        # Pandoc reads "$" as the start of a variable; a literal one is "$$".
+        rest = re.sub(r"\$(?:title|body)\$|\$\$", "", build_html_reader.TEMPLATE)
+        self.assertNotIn("$", rest)
 
 
 if __name__ == "__main__":
