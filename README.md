@@ -2,7 +2,7 @@
 
 以 Transformer 为例，理解大模型的设计原理、训练方法与推理部署。
 
-**[在线阅读](https://baohua.ai/books/llm_internals/)** · [GitBook 阅读](https://yeasy.gitbook.io/llm_internals/di-yi-bu-fen-ji-chu-pian/01_introduction/1.0_technology_map)
+**[在线阅读](https://baohua.ai/books/llm_internals/)** · [English edition](https://baohua.ai/books/llm_internals/en/) · [GitBook 阅读](https://yeasy.gitbook.io/llm_internals/di-yi-bu-fen-ji-chu-pian/01_introduction/1.0_technology_map)
 
 [全书目录（GitHub）](https://github.com/yeasy/llm_internals/blob/main/SUMMARY.md) · [正式 PDF（发布页）](https://github.com/yeasy/llm_internals/releases/latest)
 

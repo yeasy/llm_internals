@@ -194,7 +194,7 @@ def check_links(path: Path, text: str) -> list[str]:
 
 def expected_first_heading(path: Path) -> int | None:
     name = path.name.lower()
-    if path.parent == ROOT and name in {"readme.md", "summary.md"}:
+    if path.parent in (ROOT, ROOT / "en") and name in {"readme.md", "summary.md"}:
         return None
     if name == "readme.md":
         return 1
@@ -233,13 +233,6 @@ def check_headings(path: Path, text: str) -> list[str]:
     return issues
 
 
-def check_summary_links() -> list[str]:
-    summary = ROOT / "SUMMARY.md"
-    if not summary.exists():
-        return []
-    return check_links(summary, summary.read_text(encoding="utf-8", errors="ignore"))
-
-
 def summary_markdown_targets(summary_text: str) -> set[str]:
     targets: set[str] = set()
     for match in LINK_RE.finditer(strip_fenced_blocks(summary_text)):
@@ -253,11 +246,12 @@ def summary_markdown_targets(summary_text: str) -> set[str]:
     return targets
 
 
-def check_summary_coverage(summary_text: str, files: list[Path]) -> list[str]:
+def check_summary_coverage(summary_text: str, files: list[Path], *, base: Path = ROOT) -> list[str]:
     issues: list[str] = []
+    summary = rel(base / "SUMMARY.md")
     targets = summary_markdown_targets(summary_text)
     for path in files:
-        relative = rel(path)
+        relative = str(path.relative_to(base))
         if relative == "SUMMARY.md":
             continue
         # 工具目录的说明文档不是书的章节，不该出现在目录里；但它仍然参与本文件
@@ -265,16 +259,16 @@ def check_summary_coverage(summary_text: str, files: list[Path]) -> list[str]:
         if relative.split("/", 1)[0] in NON_CHAPTER_DIRS:
             continue
         if relative not in targets:
-            issues.append(f"SUMMARY.md: missing Markdown file from summary: {relative}")
+            issues.append(f"{summary}: missing Markdown file from summary: {relative}")
     for target in sorted(targets):
-        target_path = (ROOT / target).resolve()
+        target_path = (base / target).resolve()
         try:
-            target_path.relative_to(ROOT)
+            target_path.relative_to(base)
         except ValueError:
-            issues.append(f"SUMMARY.md: local link escapes book root: {target}")
+            issues.append(f"{summary}: local link escapes book root: {target}")
             continue
         if not target_path.exists():
-            issues.append(f"SUMMARY.md: missing local link target: {target}")
+            issues.append(f"{summary}: missing local link target: {target}")
     return issues
 
 
@@ -471,17 +465,17 @@ def main(argv: list[str] | None = None) -> int:
         issues.extend(check_links(path, text))
         issues.extend(check_section_intro(path, text))
         issues.extend(check_closing_claim(path, text))
-        if path == ROOT / "appendix" / "a5_volatile_facts.md":
+        if rel(path) in ("appendix/a5_volatile_facts.md", "en/appendix/a5_volatile_facts.md"):
             issues.extend(check_volatile_facts(path, text))
     issues.extend(check_prereq_terms(files))
-    issues.extend(check_summary_links())
-    summary = ROOT / "SUMMARY.md"
-    if summary.exists():
-        issues.extend(
-            check_summary_coverage(
-                summary.read_text(encoding="utf-8", errors="ignore"), files
-            )
-        )
+    english = ROOT / "en"
+    for base in (ROOT, english):
+        summary = base / "SUMMARY.md"
+        if not summary.is_file():
+            issues.append(f"{rel(summary)}: missing table of contents")
+            continue
+        chapters = [path for path in files if path.is_relative_to(english) == (base == english)]
+        issues.extend(check_summary_coverage(summary.read_text(encoding="utf-8"), chapters, base=base))
 
     if issues:
         print("\n".join(sorted(set(issues))))

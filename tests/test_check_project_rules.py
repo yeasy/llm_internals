@@ -72,6 +72,25 @@ class CheckProjectRulesTest(unittest.TestCase):
             )
             self.assertTrue(all("good-heading" not in issue for issue in issues))
 
+    def test_english_contents_cover_the_same_chapters_and_use_local_paths(self):
+        checker = load_checker()
+        english = ROOT / "en"
+        contents = (english / "SUMMARY.md").read_text(encoding="utf-8")
+        original = (ROOT / "SUMMARY.md").read_text(encoding="utf-8")
+        self.assertEqual(
+            checker.summary_markdown_targets(original),
+            checker.summary_markdown_targets(contents),
+        )
+        self.assertEqual(checker.check_headings(english / "SUMMARY.md", contents), [])
+        files = [english / "SUMMARY.md", english / "README.md", english / "extra.md"]
+        issues = checker.check_summary_coverage(
+            "* [Home](README.md)\n* [Missing](missing.md)\n", files, base=english
+        )
+        self.assertEqual(issues, [
+            "en/SUMMARY.md: missing Markdown file from summary: extra.md",
+            "en/SUMMARY.md: missing local link target: missing.md",
+        ])
+
     def test_summary_coverage_flags_unlisted_markdown(self):
         checker = load_checker()
         files = [

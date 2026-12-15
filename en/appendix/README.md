@@ -1,0 +1,3 @@
+# Appendix
+
+The appendix covers the mathematics, sample implementations, model specifications, and references. [A.6](a6_practice_path.md) uses CPU experiments to verify calculations and track changes in model state without downloading a model. [A.7](a7_framework_recipes.md) applies the same checks to open-source training frameworks and inference services. Both sections specify what each experiment requires, how to judge the results, and what the experiment cannot establish. [A.8](a8_interview_map.md) pairs common interview questions with relevant sections of the book and identifies frequent misconceptions.
