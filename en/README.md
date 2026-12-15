@@ -4,7 +4,7 @@ How large language models work, from Transformer architecture and training to in
 
 **[Read online](https://baohua.ai/books/llm_internals/en/)** · [Chinese edition](https://baohua.ai/books/llm_internals/) · [GitBook (Chinese)](https://yeasy.gitbook.io/llm_internals/di-yi-bu-fen-ji-chu-pian/01_introduction/1.0_technology_map)
 
-[Contents on GitHub](https://github.com/yeasy/llm_internals/blob/main/en/SUMMARY.md) · [PDF releases (Chinese)](https://github.com/yeasy/llm_internals/releases/latest)
+[Contents on GitHub](https://github.com/yeasy/llm_internals/blob/main/en/SUMMARY.md) · [Download PDF](https://github.com/yeasy/llm_internals/releases/download/preview-pdf/llm_internals-en.pdf)
 
 <img src="cover.png" width="210" alt="LLM Internals cover">
 
@@ -134,7 +134,7 @@ brew install --cask yeasy/tap/mdpress-cli
 mdpress-cli serve
 ```
 
-The [Chinese PDF preview](https://github.com/yeasy/llm_internals/releases/download/preview-pdf/llm_internals.pdf) tracks updates to the main branch. For official versions, see the [releases page](https://github.com/yeasy/llm_internals/releases/latest).
+The [PDF preview](https://github.com/yeasy/llm_internals/releases/download/preview-pdf/llm_internals-en.pdf) tracks updates to the main branch. For official versions, see the [releases page](https://github.com/yeasy/llm_internals/releases/latest).
 
 </details>
 

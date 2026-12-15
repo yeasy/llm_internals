@@ -131,7 +131,7 @@ class AppendixExamplesTest(unittest.TestCase):
 
     def test_rope_dot_product_depends_only_on_relative_position(self):
         namespace = {"torch": torch}
-        exec(python_block_after("旋转位置编码（RoPE）"), namespace)
+        exec(python_block_after("旋转位置编码"), namespace)
         frequencies = namespace["rope_frequencies"]
         apply_rope = namespace["apply_rope"]
         cos, sin = frequencies(8, max_len=64)
