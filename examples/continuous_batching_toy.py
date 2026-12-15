@@ -1,0 +1,250 @@
+"""Discrete-event simulation comparing static vs continuous (iteration-level) batching.
+
+Run: python3 examples/continuous_batching_toy.py
+Pure Python standard library only (no PyTorch, no downloads).
+Simulates decode scheduling under heterogeneous and uniform output-length workloads,
+demonstrating how iteration-level scheduling removes head-of-line blocking and cuts
+P95 latency while raising throughput and slot utilization.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+import random
+from typing import Callable
+
+
+@dataclass(frozen=True)
+class RequestSpec:
+    req_id: int
+    arrival_ms: float
+    output_tokens: int
+
+
+@dataclass(frozen=True)
+class RequestResult:
+    req_id: int
+    arrival_ms: float
+    finish_ms: float
+    output_tokens: int
+
+    @property
+    def latency_ms(self) -> float:
+        return self.finish_ms - self.arrival_ms
+
+
+def default_step_time_ms(active_batch_size: int) -> float:
+    """Memory-bound decode step duration: fixed weight-read cost + mild per-slot KV cost."""
+    if active_batch_size < 1:
+        raise ValueError("active_batch_size must be positive")
+    return 10.0 + 0.25 * active_batch_size
+
+
+def percentile(values: list[float], q: float) -> float:
+    """Linear-interpolated percentile for q in [0, 100]."""
+    if not values:
+        raise ValueError("values must be non-empty")
+    ordered = sorted(values)
+    if len(ordered) == 1:
+        return ordered[0]
+    pos = (len(ordered) - 1) * (q / 100.0)
+    lo = math.floor(pos)
+    hi = math.ceil(pos)
+    if lo == hi:
+        return ordered[lo]
+    frac = pos - lo
+    return ordered[lo] * (1.0 - frac) + ordered[hi] * frac
+
+
+def _summarize(
+    results: list[RequestResult],
+    total_time_ms: float,
+    total_tokens: int,
+    useful_slot_steps: int,
+    allocated_slot_steps: int,
+) -> dict[str, float]:
+    latencies = [r.latency_ms for r in results]
+    return {
+        "total_time_ms": total_time_ms,
+        "throughput_tok_s": total_tokens / (total_time_ms / 1000.0),
+        "mean_latency_ms": sum(latencies) / len(latencies),
+        "p50_latency_ms": percentile(latencies, 50.0),
+        "p95_latency_ms": percentile(latencies, 95.0),
+        "slot_utilization": useful_slot_steps / allocated_slot_steps,
+    }
+
+
+def simulate_static_batching(
+    requests: list[RequestSpec],
+    *,
+    max_batch_size: int = 8,
+    step_time_fn: Callable[[int], float] = default_step_time_ms,
+) -> dict[str, float]:
+    """Static batching: once a batch starts, no slot is freed until the longest sequence finishes."""
+    if not requests or max_batch_size < 1:
+        raise ValueError("requests must be non-empty and max_batch_size >= 1")
+    pending = sorted(requests, key=lambda r: (r.arrival_ms, r.req_id))
+    idx = 0
+    now = 0.0
+    results: list[RequestResult] = []
+    useful_slot_steps = 0
+    allocated_slot_steps = 0
+
+    while idx < len(pending):
+        if pending[idx].arrival_ms > now:
+            now = pending[idx].arrival_ms
+        batch: list[RequestSpec] = []
+        while idx < len(pending) and len(batch) < max_batch_size and pending[idx].arrival_ms <= now:
+            batch.append(pending[idx])
+            idx += 1
+
+        max_len = max(r.output_tokens for r in batch)
+        step_ms = step_time_fn(len(batch))
+        now += max_len * step_ms
+        useful_slot_steps += sum(r.output_tokens for r in batch)
+        allocated_slot_steps += len(batch) * max_len
+
+        for r in batch:
+            results.append(
+                RequestResult(
+                    req_id=r.req_id,
+                    arrival_ms=r.arrival_ms,
+                    finish_ms=now,
+                    output_tokens=r.output_tokens,
+                )
+            )
+
+    total_tokens = sum(r.output_tokens for r in requests)
+    return _summarize(results, now, total_tokens, useful_slot_steps, allocated_slot_steps)
+
+
+def simulate_continuous_batching(
+    requests: list[RequestSpec],
+    *,
+    max_batch_size: int = 8,
+    step_time_fn: Callable[[int], float] = default_step_time_ms,
+) -> dict[str, float]:
+    """Continuous batching: finished requests exit each iteration and waiting ones enter immediately."""
+    if not requests or max_batch_size < 1:
+        raise ValueError("requests must be non-empty and max_batch_size >= 1")
+    pending = sorted(requests, key=lambda r: (r.arrival_ms, r.req_id))
+    idx = 0
+    now = 0.0
+    active: list[tuple[RequestSpec, int]] = []  # (request, remaining_tokens)
+    results: list[RequestResult] = []
+    useful_slot_steps = 0
+    allocated_slot_steps = 0
+
+    while idx < len(pending) or active:
+        if not active and idx < len(pending) and pending[idx].arrival_ms > now:
+            now = pending[idx].arrival_ms
+
+        while idx < len(pending) and len(active) < max_batch_size and pending[idx].arrival_ms <= now:
+            req = pending[idx]
+            active.append((req, req.output_tokens))
+            idx += 1
+
+        batch_size = len(active)
+        now += step_time_fn(batch_size)
+        useful_slot_steps += batch_size
+        allocated_slot_steps += batch_size
+
+        next_active: list[tuple[RequestSpec, int]] = []
+        for req, remaining in active:
+            rem = remaining - 1
+            if rem == 0:
+                results.append(
+                    RequestResult(
+                        req_id=req.req_id,
+                        arrival_ms=req.arrival_ms,
+                        finish_ms=now,
+                        output_tokens=req.output_tokens,
+                    )
+                )
+            else:
+                next_active.append((req, rem))
+        active = next_active
+
+    total_tokens = sum(r.output_tokens for r in requests)
+    return _summarize(results, now, total_tokens, useful_slot_steps, allocated_slot_steps)
+
+
+def generate_heterogeneous_workload(
+    num_requests: int = 64,
+    *,
+    seed: int = 42,
+) -> list[RequestSpec]:
+    """80% short replies (8-24 tokens) mixed with 20% long replies (120-240 tokens)."""
+    rng = random.Random(seed)
+    requests: list[RequestSpec] = []
+    arrival = 0.0
+    for req_id in range(num_requests):
+        if rng.random() < 0.20:
+            length = rng.randint(120, 240)
+        else:
+            length = rng.randint(8, 24)
+        requests.append(RequestSpec(req_id=req_id, arrival_ms=arrival, output_tokens=length))
+        arrival += rng.uniform(5.0, 25.0)
+    return requests
+
+
+def generate_uniform_workload(
+    num_requests: int = 64,
+    *,
+    output_tokens: int = 48,
+    seed: int = 42,
+) -> list[RequestSpec]:
+    """Fixed output length across all requests to contrast with heterogeneous lengths."""
+    rng = random.Random(seed)
+    requests: list[RequestSpec] = []
+    arrival = 0.0
+    for req_id in range(num_requests):
+        requests.append(RequestSpec(req_id=req_id, arrival_ms=arrival, output_tokens=output_tokens))
+        arrival += rng.uniform(5.0, 25.0)
+    return requests
+
+
+def _print_comparison(title: str, static_m: dict[str, float], cont_m: dict[str, float]) -> None:
+    print(title)
+    print(f"  {'Metric':<20} | {'Static':>12} | {'Continuous':>12} | {'Delta':>12}")
+    print("  " + "-" * 65)
+    rows = [
+        ("Throughput (tok/s)", "throughput_tok_s", "{:.1f}", True),
+        ("Slot utilization", "slot_utilization", "{:.1%}", True),
+        ("Mean latency (ms)", "mean_latency_ms", "{:.1f}", False),
+        ("P50 latency (ms)", "p50_latency_ms", "{:.1f}", False),
+        ("P95 latency (ms)", "p95_latency_ms", "{:.1f}", False),
+        ("Total time (ms)", "total_time_ms", "{:.1f}", False),
+    ]
+    for label, key, fmt, higher_better in rows:
+        sv, cv = static_m[key], cont_m[key]
+        if higher_better:
+            delta = f"{cv / sv:.2f}x"
+        else:
+            delta = f"{(cv - sv) / sv:+.1%}"
+        print(f"  {label:<20} | {fmt.format(sv):>12} | {fmt.format(cv):>12} | {delta:>12}")
+
+
+def main() -> None:
+    hetero = generate_heterogeneous_workload(num_requests=64, seed=42)
+    static_h = simulate_static_batching(hetero, max_batch_size=8)
+    cont_h = simulate_continuous_batching(hetero, max_batch_size=8)
+
+    assert cont_h["throughput_tok_s"] > static_h["throughput_tok_s"]
+    assert cont_h["mean_latency_ms"] < static_h["mean_latency_ms"]
+    assert cont_h["p95_latency_ms"] < static_h["p95_latency_ms"]
+
+    _print_comparison("Heterogeneous lengths (64 reqs, 80% short / 20% long, B_max=8):", static_h, cont_h)
+    print()
+
+    uniform = generate_uniform_workload(num_requests=64, output_tokens=48, seed=42)
+    static_u = simulate_static_batching(uniform, max_batch_size=8)
+    cont_u = simulate_continuous_batching(uniform, max_batch_size=8)
+    _print_comparison("Uniform lengths (64 reqs, all 48 tokens, B_max=8):", static_u, cont_u)
+    print("\nNote: This discrete-event decode model isolates head-of-line blocking; it omits")
+    print("prefill interference, KV-cache preemption, chunked prefill, and CUDA Graph padding.")
+
+
+if __name__ == "__main__":
+    main()

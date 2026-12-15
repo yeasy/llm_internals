@@ -50,15 +50,20 @@ def localize_gitbook_links(page_html, path_to_id, site):
 
     def local_href(match):
         route = match.group(1).rstrip("/").lower()
+        anchor = match.group(2) or ""
         page_id = routes.get(route)
         if page_id is None:
             # GitBook adds the SUMMARY part heading ahead of the source path.
             part, _, chapter = route.partition("/")
             if part.startswith("di-") or part == "fu-lu":
                 page_id = routes.get(chapter)
-        return f'href="#{page_id}"' if page_id else match.group(0)
+        if not page_id:
+            return match.group(0)
+        if anchor and anchor != "#":
+            return f'href="{anchor}" data-page="{page_id}"'
+        return f'href="#{page_id}"'
 
-    return re.sub(r'href="' + re.escape(prefix) + r'([^"?#]+)"', local_href, page_html)
+    return re.sub(r'href="' + re.escape(prefix) + r'([^"?#]+)(#[^"]*)?"', local_href, page_html)
 
 
 def process_file(text, reldir, mermaid_store, path_to_id):
@@ -82,10 +87,17 @@ def process_file(text, reldir, mermaid_store, path_to_id):
     text = re.sub(r'<img\s+[^>]*src="([^"]+)"[^>]*>', html_img, text)
     def md_link(m):
         label, target = m.group(1), m.group(2).strip()
-        if "#" in target: target = target.split("#", 1)[0]
-        if not target.endswith(".md"): return m.group(0)
+        anchor = ""
+        if "#" in target:
+            target, anchor = target.split("#", 1)
+        if not target.endswith(".md"):
+            return m.group(0)
         pid = path_to_id.get(posixpath.normpath(posixpath.join(reldir, target)))
-        return f"[{label}](#{pid})" if pid else m.group(0)
+        if not pid:
+            return m.group(0)
+        if anchor:
+            return f'[{label}](#{anchor}){{data-page="{pid}"}}'
+        return f"[{label}](#{pid})"
     text = re.sub(r'(?<!\!)\[([^\]]*)\]\(([^)]+?\.md(?:#[^)]*)?)\)', md_link, text)
     return text
 
@@ -117,7 +129,7 @@ body.js .page{display:none}
 body.js .page.active{display:block;animation:fade .2s ease}
 body.js .page:not(.active) .pn-wrap{display:none}
 @keyframes fade{from{opacity:.4}to{opacity:1}}
-h1,h2,h3,h4{line-height:1.35;font-weight:700;scroll-margin-top:4rem}
+h1,h2,h3,h4{line-height:1.35;font-weight:700;scroll-margin-top:4rem}a[id]{scroll-margin-top:4rem}
 h1{font-size:1.6rem;margin:1rem 0 1rem;padding-bottom:.4rem;border-bottom:2px solid var(--border)}
 h2{font-size:1.32rem;margin:1.8rem 0 .9rem}h3{font-size:1.12rem;margin:1.5rem 0 .7rem}h4{font-size:1rem;color:var(--muted);margin:1.2rem 0 .6rem}
 p{margin:.9rem 0}
@@ -176,11 +188,14 @@ $body$
  var sb=document.getElementById('sidebar'),crumb=document.getElementById('crumb'),prog=document.getElementById('prog'),toggle=document.getElementById('navToggle');
  function curId(){var a=document.querySelector('.page.active');return a?a.id:order[0]}
  function setToc(id){var ls=sb.querySelectorAll('a[data-target]');for(var i=0;i<ls.length;i++){var on=ls[i].getAttribute('data-target')===id;ls[i].classList.toggle('active',on);if(on)ls[i].scrollIntoView({block:'nearest'})}}
- function show(id){var i=order.indexOf(id);if(i<0){i=0;id=order[0]}for(var k=0;k<pages.length;k++)pages[k].classList.toggle('active',pages[k].id===id);crumb.textContent=titleById[id];prog.textContent=(i+1)+' / '+order.length;setToc(id);if(toggle)toggle.checked=false;var de=document.documentElement,sbv=de.style.scrollBehavior;de.style.scrollBehavior='auto';window.scrollTo(0,0);de.style.scrollBehavior=sbv;if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)}
- document.addEventListener('click',function(e){var a=e.target.closest('a[href^="#"]');if(a){var id=a.getAttribute('href').slice(1);if(titleById[id]){e.preventDefault();show(id)}}});
- window.addEventListener('keydown',function(e){if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){var i=order.indexOf(curId());if(i<order.length-1)show(order[i+1])}else if(e.key==='ArrowLeft'){var j=order.indexOf(curId());if(j>0)show(order[j-1])}});
- window.addEventListener('hashchange',function(){var id=location.hash.slice(1);if(id&&titleById[id]&&id!==curId())show(id)});
- var h=location.hash.slice(1);show(h&&titleById[h]?h:order[0]);
+ function decodeHash(raw){try{return decodeURIComponent(raw)}catch(_){return raw}}
+ function findAnchor(pageEl,anchorId){if(!anchorId)return null;var el=document.getElementById(anchorId);if(el&&pageEl.contains(el))return el;var all=pageEl.querySelectorAll('[id]');for(var m=0;m<all.length;m++){if(all[m].id===anchorId)return all[m]}var prefix=anchorId+'-';for(var n=0;n<all.length;n++){var idv=all[n].id;if(idv.indexOf(prefix)===0&&/^\d+$/.test(idv.slice(prefix.length)))return all[n]}return null}
+ function show(id,anchor){var i=order.indexOf(id);if(i<0){i=0;id=order[0]}var activePage=pages[i];for(var k=0;k<pages.length;k++)pages[k].classList.toggle('active',pages[k].id===id);crumb.textContent=titleById[id];prog.textContent=(i+1)+' / '+order.length;setToc(id);if(toggle)toggle.checked=false;var de=document.documentElement,sbv=de.style.scrollBehavior;de.style.scrollBehavior='auto';var target=findAnchor(activePage,anchor);if(target){target.scrollIntoView({block:'start'})}else{window.scrollTo(0,0)}de.style.scrollBehavior=sbv;var nextHash='#'+(target?target.id:id);if(location.hash!==nextHash)history.replaceState(null,'',nextHash)}
+ function showHash(raw){var h=decodeHash(raw||'');if(!h)return show(order[0],null);if(titleById[h])return show(h,null);var el=document.getElementById(h);if(el){var pg=el.closest('.page');if(pg)return show(pg.id,h)}show(order[0],null)}
+ document.addEventListener('click',function(e){var a=e.target.closest('a[href^="#"]');if(!a)return;var h=decodeHash(a.getAttribute('href').slice(1));var dp=a.getAttribute('data-page');if(titleById[h]){e.preventDefault();show(h,null);return}if(dp&&titleById[dp]){e.preventDefault();show(dp,h);return}if(h){var el=document.getElementById(h);if(el){var pg=el.closest('.page');if(pg){e.preventDefault();show(pg.id,h)}}}});
+ window.addEventListener('keydown',function(e){if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){var i=order.indexOf(curId());if(i<order.length-1)show(order[i+1],null)}else if(e.key==='ArrowLeft'){var j=order.indexOf(curId());if(j>0)show(order[j-1],null)}});
+ window.addEventListener('hashchange',function(){var raw=location.hash.slice(1);if(!raw)return;var h=decodeHash(raw);if(titleById[h]){if(h!==curId())show(h,null);return}var el=document.getElementById(h);if(el){var pg=el.closest('.page');if(pg)show(pg.id,h)}});
+ showHash(location.hash.slice(1));
 })();
 </script>
 </body>

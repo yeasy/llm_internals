@@ -8,8 +8,12 @@ import torch
 from torch import nn
 from torch.distributions import Categorical
 
-from post_training import clipped_policy_loss
-from tiny_gpt import TinyGPT, WIDTH
+if __package__:
+    from .post_training import clipped_policy_loss
+    from .tiny_gpt import TinyGPT, WIDTH
+else:
+    from post_training import clipped_policy_loss
+    from tiny_gpt import TinyGPT, WIDTH
 
 
 RESPONSE_TOKENS = "巴黎里昂马赛柏林"
