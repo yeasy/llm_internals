@@ -43,7 +43,7 @@ post_ref = ["api", "--silent", "--method", "POST", f"repos/{repo}/git/refs", "--
 view = ["release", "view", "preview-pdf"]
 edit = ["release", "edit", "preview-pdf", "--title", "Latest Preview Publications", "--notes-file", "dist/release-notes.md", "--prerelease"]
 create = ["release", "create", "preview-pdf", "--title", "Latest Preview Publications", "--notes-file", "dist/release-notes.md", "--prerelease", "--latest=false", "--verify-tag"]
-upload = ["release", "upload", "preview-pdf", "dist/llm_internals.pdf", "dist/llm_internals.html", "dist/SHA256SUMS", "--clobber"]
+upload = ["release", "upload", "preview-pdf", "dist/llm_internals.pdf", "dist/llm_internals-en.pdf", "dist/llm_internals.html", "dist/SHA256SUMS", "--clobber"]
 if os.environ.get("GH_REPO") != repo:
     raise SystemExit(2)
 if args == get_ref:
@@ -245,9 +245,10 @@ class WorkflowSafetyTests(unittest.TestCase):
             ["--raw-field", f"sha={SHA}", "--field", "force=true"],
         )
         self.assertEqual(
-            commands[-1][-4:],
+            commands[-1][-5:],
             [
                 "dist/llm_internals.pdf",
+                "dist/llm_internals-en.pdf",
                 "dist/llm_internals.html",
                 "dist/SHA256SUMS",
                 "--clobber",
