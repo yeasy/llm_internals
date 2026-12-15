@@ -15,6 +15,8 @@ pip install torch matplotlib
 python tools/figures/attention_heatmap.py
 ```
 
+英文版沿用同一套绘图脚本和数据，标注译文保存在 [english.json](english.json)。运行 `python tools/figures/_english.py` 可重绘全部英文插图，也可在命令后指定脚本名（如 `attention_heatmap`，不带扩展名）。图片仅写入 `en/` 下对应章节的 `_images/`。若图中仍有中文标注，脚本会报出缺少译文的原文。
+
 中文标签需要系统装有中文字体（macOS 的 PingFang SC、Windows 的 Microsoft YaHei、Linux 的 Noto Sans CJK 任一即可）；各脚本已按此顺序自动挑选可用字体，找不到时会退回默认字体并在图中把中文显示成方框，这不影响曲线本身。
 
 ## 清单

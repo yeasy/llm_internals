@@ -44,11 +44,13 @@
 
   <rect class="chip" x="500" y="620" width="250" height="90"/>
   <text class="label" x="530" y="654">CUDA Cores</text>
-  <text class="text" x="530" y="682">Online softmax, rescale, stats merge</text>
+  <text class="text" x="530" y="678">Online softmax: rescale</text>
+  <text class="text" x="530" y="698">and merge statistics</text>
 
   <rect class="chip" x="790" y="620" width="280" height="90"/>
   <text class="label" x="820" y="654">FP8 block quantization</text>
-  <text class="text" x="820" y="682">Tile-level scales reduce bandwidth and keep error bounded</text>
+  <text class="text" x="820" y="678">Per-tile scaling reduces traffic</text>
+  <text class="text" x="820" y="698">and limits quantization error</text>
 
   <path class="path" stroke="#2563eb" d="M 600 240 C 600 255, 600 265, 600 280"/>
   <path class="path" stroke="#16a34a" d="M 600 390 C 600 405, 600 420, 600 440"/>
