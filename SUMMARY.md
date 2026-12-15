@@ -52,7 +52,7 @@
 * [第六章：训练技术的原理](06_training_techniques/README.md)
   * [6.1 损失函数与优化器：为什么选择 Adam](06_training_techniques/6.1_loss_optimizer.md)
   * [6.2 学习率调度：为什么需要先预热再衰减](06_training_techniques/6.2_lr_schedule.md)
-  * [6.3 正则化策略：防止过拟合的多重手段](06_training_techniques/6.3_regularization.md)
+  * [6.3 训练稳定性与正则化](06_training_techniques/6.3_regularization.md)
   * [6.4 批次与序列长度：效率与质量的平衡](06_training_techniques/6.4_batch_sequence.md)
   * [本章小结](06_training_techniques/summary.md)
 
@@ -68,11 +68,12 @@
 
 * [第八章：后训练：从指令微调到推理强化](08_alignment/README.md)
   * [8.1 监督微调：教模型“怎么回答”](08_alignment/8.1_sft.md)
-  * [8.2 强化学习：模型怎样从自己的回答中学](08_alignment/8.2_rlhf.md)
+  * [8.2 强化学习：从标量反馈到策略更新](08_alignment/8.2_rlhf.md)
   * [8.3 直接偏好优化：从两份回答的比较中学习](08_alignment/8.3_dpo.md)
   * [8.4 参数高效微调：为什么不必更新所有参数](08_alignment/8.4_peft.md)
   * [8.5 微调会怎么坏：四种失败模式与一条共同判据](08_alignment/8.5_practice.md)
   * [8.6 后训练评测：分数是怎么算出来的](08_alignment/8.6_evaluation.md)
+  * [8.7 在线强化学习系统](08_alignment/8.7_online_rl_systems.md)
   * [本章小结](08_alignment/summary.md)
 
 ## 第三部分：推理与部署篇
@@ -118,6 +119,7 @@
   * [12.1 BERT：双向理解的突破](12_encoder_models/12.1_bert.md)
   * [12.2 RoBERTa、ALBERT 与 ELECTRA：BERT 的改进之路](12_encoder_models/12.2_roberta_albert.md)
   * [12.3 长文本编码器：Longformer 与 BigBird](12_encoder_models/12.3_longformer_bigbird.md)
+  * [12.4 现代编码器与向量检索](12_encoder_models/12.4_modern_retrieval.md)
   * [本章小结](12_encoder_models/summary.md)
 
 * [第十三章：解码器系列与主流 LLM](13_decoder_models/README.md)
@@ -140,11 +142,12 @@
   * [本章小结](14_future_trends/summary.md)
 
 * [附录](appendix/README.md)
-  * [A.1 数学基础速查](appendix/a1_math_basics.md)
+  * [A.1 全书符号表与核心数学参考](appendix/a1_math_basics.md)
   * [A.2 PyTorch 实现示例](appendix/a2_pytorch_examples.md)
   * [A.3 主流模型参数速查表](appendix/a3_model_reference.md)
   * [A.4 推荐阅读与参考文献](appendix/a4_references.md)
   * [A.5 快变事实核验表](appendix/a5_volatile_facts.md)
   * [A.6 从原理到实验：训练与推理实践路径](appendix/a6_practice_path.md)
   * [A.7 开源框架工程实践](appendix/a7_framework_recipes.md)
-  * [A.8 常见面试题与本书对照](appendix/a8_interview_map.md)
+  * [A.8 核心概念自检与常见误区](appendix/a8_interview_map.md)
+  * [A.9 主流框架实现与配置对照](appendix/a9_impl_reference.md)

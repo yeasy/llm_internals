@@ -2,7 +2,7 @@
 
 以下代码展示了 Transformer 核心组件的 PyTorch 实现。
 
-完成本附录后，继续用 [A.6](a6_practice_path.md)核对手算梯度、精确恢复训练、KV Cache 等价性与后训练目标，再用 [A.7](a7_framework_recipes.md)迁移到开源训练框架和推理服务。
+完成本附录后，继续用 [A.6](a6_practice_path.md) 核对手算梯度、精确恢复训练、KV 缓存等价性与后训练目标，再用 [A.7](a7_framework_recipes.md) 迁移到开源训练框架和推理服务。
 
 ### 缩放点积注意力
 
@@ -117,7 +117,7 @@ class FeedForward(nn.Module):
 
 ### RMSNorm
 
-与 [3.6 节](../03_components/3.6_layer_norm.md)的公式对应：不做去均值，仅以均方根缩放后乘可学习增益。
+与 [3.6 节](../03_components/3.6_layer_norm.md)的公式对应：不做去均值，仅以均方根缩放后乘可学习增益。与 Hugging Face 的 `LlamaRMSNorm`（见 [A.9](a9_impl_reference.md)）一致，前向先转 `float32` 计算平方均值与逆平方根，再转回输入精度，防止半精度下平方和上溢或下溢。
 
 ```python
 class RMSNorm(nn.Module):
@@ -127,14 +127,15 @@ class RMSNorm(nn.Module):
         self.eps = eps
 
     def forward(self, x):
-        # RMS(x) = sqrt(mean(x^2) + eps)；对比 LayerNorm 省去了减均值
-        rms = torch.sqrt(x.pow(2).mean(dim=-1, keepdim=True) + self.eps)
-        return self.weight * (x / rms)
+        # 在 FP32 下求均方根，避免 BF16/FP16 平方和溢出，再转回原 dtype
+        x_fp32 = x.float()
+        inv_rms = torch.rsqrt(x_fp32.pow(2).mean(dim=-1, keepdim=True) + self.eps)
+        return (x_fp32 * inv_rms).to(dtype=x.dtype) * self.weight
 ```
 
 PyTorch 2.4 起也提供内置的 `nn.RMSNorm`，行为与上述实现一致，可直接相互对照验证。
 
-### 旋转位置编码（RoPE）
+### 旋转位置编码
 
 与 [4.3 节](../04_position_encoding/4.3_rope.md)对应：按 $$\theta_i = 10000^{-2i/d}$$ 预计算角度表，对 Q、K 的每对相邻维度做二维旋转。
 
@@ -176,6 +177,93 @@ print(torch.allclose(s1, s2, atol=1e-5))  # True：分数只随 m-n 变化
 ```
 
 注意：Llama、Hugging Face 等生产实现通常采用“前半-后半”配对（`rotate_half`）而非这里的相邻维度交错配对。两种布局在数学上等价（相差一个固定的维度置换），但已训练权重与具体布局绑定，移植权重时不能混用。
+
+### 现代解码器块
+
+前面几节分别实现了原始 Transformer 的多头注意力与两矩阵前馈网络。2023 年以来的主流开源解码器（如 Llama 3、Mistral、Qwen）普遍把它们替换为 **Pre-RMSNorm + 分组查询注意力（GQA）+ 带位置偏移的 RoPE + SwiGLU**，并且去掉线性层偏置（详见 [3.7 节](../03_components/3.7_full_architecture.md)与 [13.2 节](../13_decoder_models/13.2_llama.md)）。
+
+下面的实现复用上文的 `RMSNorm`、`apply_rope` 与 `scaled_dot_product_attention`，将这套现代解码器块拼成可直接前向运行与增量缓存解码的最小模块：
+
+```python
+class SwiGLU(nn.Module):
+    """三矩阵门控前馈网络，无偏置。"""
+
+    def __init__(self, d_model, d_ff):
+        super().__init__()
+        self.w_gate = nn.Linear(d_model, d_ff, bias=False)
+        self.w_up = nn.Linear(d_model, d_ff, bias=False)
+        self.w_down = nn.Linear(d_ff, d_model, bias=False)
+
+    def forward(self, x):
+        return self.w_down(F.silu(self.w_gate(x)) * self.w_up(x))
+
+
+class GroupedQueryAttention(nn.Module):
+    """支持 RoPE 位置偏移与增量 KV 缓存的分组查询注意力。"""
+
+    def __init__(self, d_model, n_heads, n_kv_heads):
+        super().__init__()
+        if d_model % n_heads != 0 or n_heads % n_kv_heads != 0:
+            raise ValueError("d_model must divide by n_heads, and n_heads by n_kv_heads")
+        self.n_heads = n_heads
+        self.n_kv_heads = n_kv_heads
+        self.n_rep = n_heads // n_kv_heads
+        self.d_h = d_model // n_heads
+        self.w_q = nn.Linear(d_model, n_heads * self.d_h, bias=False)
+        self.w_k = nn.Linear(d_model, n_kv_heads * self.d_h, bias=False)
+        self.w_v = nn.Linear(d_model, n_kv_heads * self.d_h, bias=False)
+        self.w_o = nn.Linear(n_heads * self.d_h, d_model, bias=False)
+
+    def forward(self, x, cos, sin, kv_cache=None, start_pos=0):
+        bsz, seq_len, _ = x.shape
+        q = self.w_q(x).view(bsz, seq_len, self.n_heads, self.d_h).transpose(1, 2)
+        k = self.w_k(x).view(bsz, seq_len, self.n_kv_heads, self.d_h).transpose(1, 2)
+        v = self.w_v(x).view(bsz, seq_len, self.n_kv_heads, self.d_h).transpose(1, 2)
+
+        # 仅取当前片段 [start_pos, start_pos + seq_len) 的旋转角，保证缓存解码位置连续
+        cos_slice = cos[start_pos : start_pos + seq_len]
+        sin_slice = sin[start_pos : start_pos + seq_len]
+        q = apply_rope(q, cos_slice, sin_slice)
+        k = apply_rope(k, cos_slice, sin_slice)
+
+        if kv_cache is not None:
+            past_k, past_v = kv_cache
+            k = torch.cat([past_k, k], dim=-2)
+            v = torch.cat([past_v, v], dim=-2)
+        new_cache = (k, v)
+
+        # 按组复制 K、V 以对齐 Q 头数（仅缓存 n_kv_heads 组，计算时展开）
+        if self.n_rep > 1:
+            k_full = k.repeat_interleave(self.n_rep, dim=1)
+            v_full = v.repeat_interleave(self.n_rep, dim=1)
+        else:
+            k_full, v_full = k, v
+
+        out, _ = scaled_dot_product_attention(q, k_full, v_full, is_causal=(seq_len > 1))
+        out = out.transpose(1, 2).contiguous().view(bsz, seq_len, self.n_heads * self.d_h)
+        return self.w_o(out), new_cache
+
+
+class ModernDecoderBlock(nn.Module):
+    """Llama 风格前置归一化解码器块。"""
+
+    def __init__(self, d_model, n_heads, n_kv_heads, d_ff, eps=1e-5):
+        super().__init__()
+        self.attn_norm = RMSNorm(d_model, eps=eps)
+        self.attn = GroupedQueryAttention(d_model, n_heads, n_kv_heads)
+        self.ffn_norm = RMSNorm(d_model, eps=eps)
+        self.ffn = SwiGLU(d_model, d_ff)
+
+    def forward(self, x, cos, sin, kv_cache=None, start_pos=0):
+        attn_out, new_cache = self.attn(
+            self.attn_norm(x), cos, sin, kv_cache=kv_cache, start_pos=start_pos
+        )
+        x = x + attn_out
+        x = x + self.ffn(self.ffn_norm(x))
+        return x, new_cache
+```
+
+两处实现细节直接影响正确性：其一，RoPE 必须按 `start_pos` 切片角度表，否则逐词元 Decode 时每个新词元都会被旋转成位置 0；其二，缓存中保存的是未展开的 `n_kv_heads` 组张量，只在注意力计算前按组广播或复制，才能兑现 GQA 的显存节省。上述代码演示单序列无填充情形，生产引擎还会叠加分页块表与融合注意力内核（见 [10.3 节](../10_inference_optimization/10.3_flash_attention.md)与 [11.4 节](../11_serving/11.4_kv_memory_management.md)）。
 
 ### 完整实验：训练、保存、加载与生成
 

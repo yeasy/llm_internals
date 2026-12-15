@@ -141,12 +141,12 @@ class VolatileFactsTests(unittest.TestCase):
 
     def test_claude_access_status_distinguishes_ga_from_limited_access(self):
         chapter = CLAUDE_CHAPTER.read_text(encoding="utf-8")
-        self.assertIn("Fable 5 已恢复全球访问", chapter)
-        self.assertIn(
-            "Mythos 5 仍非普遍可用，仅向通过 Anthropic 验证计划的组织开放",
-            chapter,
-        )
-        self.assertIn("于 7 月 1 日恢复", chapter)
+        self.assertIn("已发布", chapter)
+        self.assertIn("受限验证访问", chapter)
+        self.assertIn("普遍可用", chapter)
+        self.assertIn("a5_volatile_facts.md", chapter)
+        # Durable prose should not pin superseded legacy-model outage dates.
+        self.assertNotIn("于 7 月 1 日恢复", chapter)
 
 
 if __name__ == "__main__":

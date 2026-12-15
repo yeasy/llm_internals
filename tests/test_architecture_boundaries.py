@@ -7,6 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 ENCODER = ROOT / "12_encoder_models/12.3_longformer_bigbird.md"
+RETRIEVAL = ROOT / "12_encoder_models/12.4_modern_retrieval.md"
 FRONTIER = ROOT / "13_decoder_models/13.3_deepseek_gemini.md"
 ALIGNMENT = ROOT / "08_alignment/8.2_rlhf.md"
 
@@ -64,7 +65,7 @@ class ArchitectureBoundariesTests(unittest.TestCase):
             self.assertIn(disclosed, section)
 
     def test_flat_search_cost_includes_vector_bandwidth(self):
-        text = ENCODER.read_text(encoding="utf-8")
+        text = RETRIEVAL.read_text(encoding="utf-8")
         paragraph = text.split("**向量检索这一步。**", 1)[1].split("\n\n", 1)[0]
         vectors, dimensions, item_bytes = 1_000_000, 768, 4
         operations = 2 * vectors * dimensions

@@ -73,6 +73,7 @@
   * [8.4 Parameter-Efficient Fine-Tuning: Why Updating Every Parameter Is Unnecessary](08_alignment/8.4_peft.md)
   * [8.5 How Fine-Tuning Can Go Wrong: Four Failure Modes and One Common Criterion](08_alignment/8.5_practice.md)
   * [8.6 Post-Training Evaluation: How Scores Are Calculated](08_alignment/8.6_evaluation.md)
+  * [8.7 Online Reinforcement Learning Systems](08_alignment/8.7_online_rl_systems.md)
   * [Chapter Summary](08_alignment/summary.md)
 
 ## Part III: Inference and Deployment
@@ -118,6 +119,7 @@
   * [12.1 BERT: A Breakthrough in Bidirectional Language Understanding](12_encoder_models/12.1_bert.md)
   * [12.2 RoBERTa, ALBERT, and ELECTRA: Improving on BERT](12_encoder_models/12.2_roberta_albert.md)
   * [12.3 Long-Document Encoders: Longformer and BigBird](12_encoder_models/12.3_longformer_bigbird.md)
+  * [12.4 Modern Encoders and Dense Retrieval](12_encoder_models/12.4_modern_retrieval.md)
   * [Chapter Summary](12_encoder_models/summary.md)
 
 * [Chapter 13: Decoder Model Families and Major LLMs](13_decoder_models/README.md)
@@ -147,4 +149,5 @@
   * [A.5 Checklist for Verifying Rapidly Changing Facts](appendix/a5_volatile_facts.md)
   * [A.6 From Principles to Experiments: A Hands-On Guide to Training and Inference](appendix/a6_practice_path.md)
   * [A.7 Engineering Practices for Open-Source Frameworks](appendix/a7_framework_recipes.md)
-  * [A.8 Common Interview Questions and Where to Find the Answers in This Book](appendix/a8_interview_map.md)
+  * [A.8 Core Concept Self-Check and Common Misconceptions](appendix/a8_interview_map.md)
+  * [A.9 Framework Implementation and Configuration Reference](appendix/a9_impl_reference.md)
