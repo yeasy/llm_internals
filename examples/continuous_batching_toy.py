@@ -1,10 +1,11 @@
-"""Discrete-event simulation comparing static vs continuous (iteration-level) batching.
+"""Discrete-event simulation comparing static, continuous, and KV-constrained batching.
 
 Run: python3 examples/continuous_batching_toy.py
 Pure Python standard library only (no PyTorch, no downloads).
-Simulates decode scheduling under heterogeneous and uniform output-length workloads,
-demonstrating how iteration-level scheduling removes head-of-line blocking and cuts
-P95 latency while raising throughput and slot utilization.
+Simulates serving under heterogeneous and uniform output-length workloads, including:
+1. Static batching vs iteration-level continuous batching (isolating head-of-line blocking),
+2. Continuous batching with explicit Prefill cost, Poisson arrivals, and a finite KV-cache
+   token budget that triggers LIFO preemption/recompute when long outputs pile up.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ class RequestSpec:
     req_id: int
     arrival_ms: float
     output_tokens: int
+    prompt_tokens: int = 256
 
 
 @dataclass(frozen=True)
@@ -28,10 +30,15 @@ class RequestResult:
     arrival_ms: float
     finish_ms: float
     output_tokens: int
+    first_token_ms: float = 0.0
 
     @property
     def latency_ms(self) -> float:
         return self.finish_ms - self.arrival_ms
+
+    @property
+    def ttft_ms(self) -> float:
+        return self.first_token_ms - self.arrival_ms
 
 
 def default_step_time_ms(active_batch_size: int) -> float:
@@ -39,6 +46,11 @@ def default_step_time_ms(active_batch_size: int) -> float:
     if active_batch_size < 1:
         raise ValueError("active_batch_size must be positive")
     return 10.0 + 0.25 * active_batch_size
+
+
+def default_prefill_time_ms(prompt_tokens: int) -> float:
+    """Simple linear-plus-overhead prefill cost for a newly admitted request."""
+    return 12.0 + 0.04 * prompt_tokens
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -63,9 +75,12 @@ def _summarize(
     total_tokens: int,
     useful_slot_steps: int,
     allocated_slot_steps: int,
+    *,
+    preemptions: int = 0,
+    include_ttft: bool = False,
 ) -> dict[str, float]:
     latencies = [r.latency_ms for r in results]
-    return {
+    summary = {
         "total_time_ms": total_time_ms,
         "throughput_tok_s": total_tokens / (total_time_ms / 1000.0),
         "mean_latency_ms": sum(latencies) / len(latencies),
@@ -73,6 +88,11 @@ def _summarize(
         "p95_latency_ms": percentile(latencies, 95.0),
         "slot_utilization": useful_slot_steps / allocated_slot_steps,
     }
+    if include_ttft:
+        ttfts = [r.ttft_ms for r in results]
+        summary["p95_ttft_ms"] = percentile(ttfts, 95.0)
+        summary["preemptions"] = float(preemptions)
+    return summary
 
 
 def simulate_static_batching(
@@ -170,6 +190,96 @@ def simulate_continuous_batching(
     return _summarize(results, now, total_tokens, useful_slot_steps, allocated_slot_steps)
 
 
+def simulate_kv_constrained_batching(
+    requests: list[RequestSpec],
+    *,
+    max_batch_size: int = 8,
+    max_kv_tokens: int = 3200,
+    step_time_fn: Callable[[int], float] = default_step_time_ms,
+    prefill_time_fn: Callable[[int], float] = default_prefill_time_ms,
+) -> dict[str, float]:
+    """Continuous batching with Prefill interference and finite-KV LIFO preemption.
+
+    When active requests grow past `max_kv_tokens`, the newest active request is
+    preempted (its KV freed and progress rolled back for later recompute), mirroring
+    vLLM's recompute-mode preemption under KV pressure.
+    """
+    if not requests or max_batch_size < 1 or max_kv_tokens < 1:
+        raise ValueError("requests non-empty, max_batch_size >= 1, max_kv_tokens >= 1")
+    waiting: list[tuple[RequestSpec, int]] = [
+        (r, 0) for r in sorted(requests, key=lambda r: (r.arrival_ms, r.req_id))
+    ]  # (request, generated_so_far)
+    active: list[list[object]] = []  # [req, generated, first_token_ms]
+    now = 0.0
+    results: list[RequestResult] = []
+    useful_slot_steps = 0
+    allocated_slot_steps = 0
+    preemptions = 0
+
+    def kv_used() -> int:
+        return sum(int(item[0].prompt_tokens) + int(item[1]) for item in active)
+
+    while waiting or active:
+        # Advance clock if idle and next arrival is in the future.
+        if not active and waiting and waiting[0][0].arrival_ms > now:
+            now = waiting[0][0].arrival_ms
+
+        # Admit ready requests while both batch-slot and KV budgets allow.
+        admitted_prefill_ms = 0.0
+        while waiting and len(active) < max_batch_size and waiting[0][0].arrival_ms <= now:
+            req, prev_gen = waiting[0]
+            needed_kv = req.prompt_tokens + prev_gen + 1
+            if needed_kv > max_kv_tokens:
+                raise ValueError(f"request {req.req_id} exceeds max_kv_tokens={max_kv_tokens}")
+            if kv_used() + needed_kv > max_kv_tokens:
+                break
+            waiting.pop(0)
+            admitted_prefill_ms += prefill_time_fn(req.prompt_tokens + prev_gen)
+            active.append([req, prev_gen, 0.0])
+
+        # Enforce KV ceiling before stepping: LIFO preempt newest request if over budget.
+        while active and kv_used() + len(active) > max_kv_tokens:
+            if len(active) == 1:
+                break
+            victim = active.pop()
+            preemptions += 1
+            # Re-queue at front of waiting list with recompute of generated prefix.
+            waiting.insert(0, (victim[0], int(victim[1])))
+
+        batch_size = len(active)
+        step_ms = admitted_prefill_ms + step_time_fn(batch_size)
+        now += step_ms
+        useful_slot_steps += batch_size
+        allocated_slot_steps += max_batch_size
+
+        next_active: list[list[object]] = []
+        for item in active:
+            req = item[0]
+            gen = int(item[1]) + 1
+            first_ms = float(item[2]) or now
+            if gen >= req.output_tokens:
+                results.append(
+                    RequestResult(
+                        req_id=req.req_id,
+                        arrival_ms=req.arrival_ms,
+                        finish_ms=now,
+                        output_tokens=req.output_tokens,
+                        first_token_ms=first_ms,
+                    )
+                )
+            else:
+                item[1] = gen
+                item[2] = first_ms
+                next_active.append(item)
+        active = next_active
+
+    total_tokens = sum(r.output_tokens for r in requests)
+    return _summarize(
+        results, now, total_tokens, useful_slot_steps, allocated_slot_steps,
+        preemptions=preemptions, include_ttft=True,
+    )
+
+
 def generate_heterogeneous_workload(
     num_requests: int = 64,
     *,
@@ -182,10 +292,15 @@ def generate_heterogeneous_workload(
     for req_id in range(num_requests):
         if rng.random() < 0.20:
             length = rng.randint(120, 240)
+            prompt = rng.randint(512, 1024)
         else:
             length = rng.randint(8, 24)
-        requests.append(RequestSpec(req_id=req_id, arrival_ms=arrival, output_tokens=length))
-        arrival += rng.uniform(5.0, 25.0)
+            prompt = rng.randint(128, 384)
+        requests.append(
+            RequestSpec(req_id=req_id, arrival_ms=arrival, output_tokens=length, prompt_tokens=prompt)
+        )
+        # Exponential inter-arrival (Poisson process, mean 35 ms) leaves realistic load variation.
+        arrival += rng.expovariate(1.0 / 35.0)
     return requests
 
 
@@ -200,8 +315,10 @@ def generate_uniform_workload(
     requests: list[RequestSpec] = []
     arrival = 0.0
     for req_id in range(num_requests):
-        requests.append(RequestSpec(req_id=req_id, arrival_ms=arrival, output_tokens=output_tokens))
-        arrival += rng.uniform(5.0, 25.0)
+        requests.append(
+            RequestSpec(req_id=req_id, arrival_ms=arrival, output_tokens=output_tokens, prompt_tokens=256)
+        )
+        arrival += rng.expovariate(1.0 / 35.0)
     return requests
 
 
@@ -235,15 +352,28 @@ def main() -> None:
     assert cont_h["mean_latency_ms"] < static_h["mean_latency_ms"]
     assert cont_h["p95_latency_ms"] < static_h["p95_latency_ms"]
 
-    _print_comparison("Heterogeneous lengths (64 reqs, 80% short / 20% long, B_max=8):", static_h, cont_h)
+    _print_comparison("Heterogeneous lengths (64 reqs, Poisson arrivals, B_max=8):", static_h, cont_h)
+    print()
+
+    kv_loose = simulate_kv_constrained_batching(hetero, max_batch_size=8, max_kv_tokens=8192)
+    kv_tight = simulate_kv_constrained_batching(hetero, max_batch_size=8, max_kv_tokens=2048)
+    print("With Prefill cost & finite KV budget (same 64 heterogeneous requests):")
+    print(
+        f"  KV=8192 tokens -> throughput={kv_loose['throughput_tok_s']:.1f} tok/s, "
+        f"P95 TTFT={kv_loose['p95_ttft_ms']:.1f} ms, P95 E2E={kv_loose['p95_latency_ms']:.1f} ms, "
+        f"slot_util={kv_loose['slot_utilization']:.1%}, preemptions={int(kv_loose['preemptions'])}"
+    )
+    print(
+        f"  KV=2048 tokens -> throughput={kv_tight['throughput_tok_s']:.1f} tok/s, "
+        f"P95 TTFT={kv_tight['p95_ttft_ms']:.1f} ms, P95 E2E={kv_tight['p95_latency_ms']:.1f} ms, "
+        f"slot_util={kv_tight['slot_utilization']:.1%}, preemptions={int(kv_tight['preemptions'])}"
+    )
     print()
 
     uniform = generate_uniform_workload(num_requests=64, output_tokens=48, seed=42)
     static_u = simulate_static_batching(uniform, max_batch_size=8)
     cont_u = simulate_continuous_batching(uniform, max_batch_size=8)
     _print_comparison("Uniform lengths (64 reqs, all 48 tokens, B_max=8):", static_u, cont_u)
-    print("\nNote: This discrete-event decode model isolates head-of-line blocking; it omits")
-    print("prefill interference, KV-cache preemption, chunked prefill, and CUDA Graph padding.")
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
 from examples import (
     continuous_batching_toy,
     flash_attention_toy,
+    rlvr_countdown_verifier,
     speculative_decoding_toy,
 )
 from tools import build_html_reader
@@ -109,12 +110,40 @@ class AuthoritativeRevisionContracts(unittest.TestCase):
         for pi, mi in zip(p, marginal):
             self.assertAlmostEqual(pi, mi, places=14)
 
-        # 3. Continuous batching beats static batching on heterogeneous lengths.
+        # 3. Continuous batching beats static batching on heterogeneous lengths,
+        # and finite KV budget triggers preemption & degrades TTFT/throughput.
         reqs = continuous_batching_toy.generate_heterogeneous_workload()
         static = continuous_batching_toy.simulate_static_batching(reqs, max_batch_size=8)
         cont = continuous_batching_toy.simulate_continuous_batching(reqs, max_batch_size=8)
         self.assertGreater(cont["throughput_tok_s"], static["throughput_tok_s"] * 1.5)
         self.assertLess(cont["p95_latency_ms"], static["p95_latency_ms"] * 0.5)
+        kv_loose = continuous_batching_toy.simulate_kv_constrained_batching(
+            reqs, max_batch_size=8, max_kv_tokens=8192
+        )
+        kv_tight = continuous_batching_toy.simulate_kv_constrained_batching(
+            reqs, max_batch_size=8, max_kv_tokens=2048
+        )
+        self.assertEqual(kv_loose["preemptions"], 0.0)
+        self.assertGreater(kv_tight["preemptions"], 0.0)
+        self.assertGreater(kv_tight["p95_ttft_ms"], kv_loose["p95_ttft_ms"] * 2.0)
+
+        # 4. RLVR Countdown AST verifier handles exact rationals & blocks hacks.
+        nums, target = [3, 3, 8, 8], 24
+        ok_reward, _ = rlvr_countdown_verifier.verify_countdown(
+            "推理过程：<answer>8 / (3 - 8 / 3)</answer>", nums, target
+        )
+        self.assertEqual(ok_reward, 1.0)
+        for hack in (
+            "<answer>24</answer>",
+            "<answer>8 + 8 + 8</answer>",
+            "<answer>__import__('os').system('echo 24')</answer>",
+            "<answer>24</answer><answer>8 / (3 - 8 / 3)</answer>",
+            "<answer>8 / (3 - 3) + 8</answer>",
+        ):
+            r, _ = rlvr_countdown_verifier.verify_countdown(hack, nums, target)
+            self.assertEqual(r, 0.0, f"failed to block hack: {hack}")
+        adv = rlvr_countdown_verifier.group_advantages([1.0, 0.0, 0.0, 1.0], normalize_std=True)
+        self.assertAlmostEqual(sum(adv), 0.0, places=9)
 
     def test_html_reader_preserves_cross_page_anchors(self):
         path_to_id = {

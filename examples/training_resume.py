@@ -18,9 +18,15 @@ import torch
 from torch.nn import functional as F
 
 if __package__:
-    from .tiny_gpt import CORPUS, VOCAB, WIDTH, HEADS, LAYERS, CONTEXT, TinyGPT, training_batch
+    from .tiny_gpt import (
+        CORPUS, VOCAB, WIDTH, HEADS, LAYERS, CONTEXT,
+        TinyGPT, adamw_param_groups, training_batch,
+    )
 else:
-    from tiny_gpt import CORPUS, VOCAB, WIDTH, HEADS, LAYERS, CONTEXT, TinyGPT, training_batch
+    from tiny_gpt import (
+        CORPUS, VOCAB, WIDTH, HEADS, LAYERS, CONTEXT,
+        TinyGPT, adamw_param_groups, training_batch,
+    )
 
 
 TRAIN_TEXTS = CORPUS[:3]
@@ -34,7 +40,9 @@ CONTRACT = {"format": 1, "vocab": VOCAB, "train_texts": list(TRAIN_TEXTS),
 class Trainer:
     def __init__(self):
         self.model = TinyGPT()  # Two causal Transformer blocks, two heads per block.
-        self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=0.003, weight_decay=0.01)
+        self.optimizer = torch.optim.AdamW(
+            adamw_param_groups(self.model, weight_decay=0.01), lr=0.003
+        )
         self.scheduler = torch.optim.lr_scheduler.ExponentialLR(self.optimizer, gamma=0.98)
         inputs, targets = training_batch()
         self.train_x, self.train_y = inputs[:3], targets[:3]

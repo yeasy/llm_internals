@@ -86,12 +86,28 @@ class TinyGPT(nn.Module):
         return self.lm_head(self.norm(self.blocks(x)))
 
 
+def adamw_param_groups(model, weight_decay=0.01):
+    """Apply weight decay only to 2D+ linear weights, excluding norms, biases, and embeddings."""
+    decay, no_decay = [], []
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+        if param.ndim < 2 or "embedding" in name:
+            no_decay.append(param)
+        else:
+            decay.append(param)
+    return [
+        {"params": decay, "weight_decay": weight_decay},
+        {"params": no_decay, "weight_decay": 0.0},
+    ]
+
+
 def train(model, steps=200):
     if steps < 1:
         raise ValueError("steps must be positive")
     model.train()
     inputs, targets = training_batch()
-    optimizer = torch.optim.AdamW(model.parameters(), lr=0.003)
+    optimizer = torch.optim.AdamW(adamw_param_groups(model, weight_decay=0.01), lr=0.003)
     losses = []
     for _ in range(steps):
         optimizer.zero_grad(set_to_none=True)
