@@ -22,7 +22,7 @@
 - **深入模型训练** · 从[自回归预训练](https://yeasy.gitbook.io/llm_internals/di-er-bu-fen-xun-lian-pian/05_pretraining/5.1_autoregressive)理解目标函数，接着读[分布式训练](https://yeasy.gitbook.io/llm_internals/di-er-bu-fen-xun-lian-pian/07_distributed_training)和[后训练](https://yeasy.gitbook.io/llm_internals/di-er-bu-fen-xun-lian-pian/08_alignment)。
 - **优化推理与部署** · 从[推理瓶颈分析](https://yeasy.gitbook.io/llm_internals/di-san-bu-fen-tui-li-yu-bu-shu-pian/10_inference_optimization/10.1_bottleneck)判断计算与访存的开销，再读 [KV 缓存](https://yeasy.gitbook.io/llm_internals/di-san-bu-fen-tui-li-yu-bu-shu-pian/10_inference_optimization/10.2_kv_cache)和[连续批处理](https://yeasy.gitbook.io/llm_internals/di-san-bu-fen-tui-li-yu-bu-shu-pian/11_serving/11.2_continuous_batching)。
 
-建议先按顺序读完基础篇，再按训练或推理方向深入。无需下载模型权重即可直接运行零依赖 CPU 原理实验（如 `python3 examples/flash_attention_toy.py`、`python3 examples/speculative_decoding_toy.py`、`python3 examples/continuous_batching_toy.py`）；安装 PyTorch 后，也可在仓库根目录运行 `python3 examples/kv_cache.py` 逐步比较有无 KV 缓存的输出。用 [A.6 的可复现实验](appendix/a6_practice_path.md)验证计算与状态，用 [A.7 的开源框架实践](appendix/a7_framework_recipes.md)检验真实工作负载下的质量、性能与资源取舍，并在 [A.9](appendix/a9_impl_reference.md) 查阅各章对应的框架符号与配置键。
+建议先按顺序读完基础篇，再按训练或推理方向深入。无需下载模型权重即可直接运行零依赖 CPU 原理实验（`examples/flash_attention_toy.py`、`examples/speculative_decoding_toy.py`、`examples/continuous_batching_toy.py`、`examples/rlvr_countdown_verifier.py`）；安装 PyTorch 后，也可在仓库根目录运行 `python3 examples/kv_cache.py` 逐步比较有无 KV 缓存的输出。用 [A.6 的可复现实验](appendix/a6_practice_path.md)验证计算与状态，用 [A.7 的开源框架实践](appendix/a7_framework_recipes.md)检验真实工作负载下的质量、性能与资源取舍，并在 [A.9](appendix/a9_impl_reference.md) 查阅各章对应的框架符号与配置键。
 
 ## 全书结构
 

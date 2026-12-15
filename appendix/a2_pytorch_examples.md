@@ -232,13 +232,19 @@ class GroupedQueryAttention(nn.Module):
             v = torch.cat([past_v, v], dim=-2)
         new_cache = (k, v)
 
-        # 按组复制 K、V 以对齐 Q 头数（仅缓存 n_kv_heads 组，计算时展开）
+        # 按组复制 K、V 以对齐 Q 头数（教学写法；生产内核如 FlashAttention 或
+        # PyTorch F.scaled_dot_product_attention(..., enable_gqa=True) 直接广播读取，
+        # 不会在显存中物化重复副本）
         if self.n_rep > 1:
             k_full = k.repeat_interleave(self.n_rep, dim=1)
             v_full = v.repeat_interleave(self.n_rep, dim=1)
         else:
             k_full, v_full = k, v
 
+        # 注意：此处调用上文自定义 scaled_dot_product_attention，其因果掩码按
+        # diagonal = k_len - q_len 对齐右下角，支持分块预填充；若替换为原生
+        # F.scaled_dot_product_attention(..., is_causal=True) 且 kv_cache 非空、
+        # seq_len > 1，原生 is_causal 会按左上角截断导致历史位置屏蔽出错，须改传显式 mask。
         out, _ = scaled_dot_product_attention(q, k_full, v_full, is_causal=(seq_len > 1))
         out = out.transpose(1, 2).contiguous().view(bsz, seq_len, self.n_heads * self.d_h)
         return self.w_o(out), new_cache
