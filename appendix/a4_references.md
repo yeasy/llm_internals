@@ -414,3 +414,4 @@
 375. Qwen. [Qwen2-57B-A14B Model Card](https://huggingface.co/Qwen/Qwen2-57B-A14B).
 376. Anthropic. [Extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking). *Claude Platform Docs*.
 377. Anthropic (2025). [Introducing advanced tool use for Claude](https://www.anthropic.com/engineering/advanced-tool-use).
+378. Aghajohari, M., et al. (2026). [Sampler Replay: Train The Sampler Not The Trainer in Reinforcement Learning with Verifiable Rewards](https://arxiv.org/abs/2611.41862).

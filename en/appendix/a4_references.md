@@ -401,3 +401,4 @@ The following references were added when Chapters 7, 9, 10, and 11 were expanded
 362. Olmo Team, et al. (2025). [Olmo 3](https://www.datocms-assets.com/64837/1763646865-olmo_3_technical_report-1.pdf). Table 21 compares the effects of different system optimizations on sampling throughput.
 363. Ma, W., et al. (2025). [Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers](https://arxiv.org/abs/2510.11370).
 364. Marek, M., & Ryabinin, M. (2026). [Score Centering Stabilizes Off-policy Reinforcement Learning](https://arxiv.org/abs/2609.20807).
+365. Aghajohari, M., et al. (2026). [Sampler Replay: Train The Sampler Not The Trainer in Reinforcement Learning with Verifiable Rewards](https://arxiv.org/abs/2611.41862).
