@@ -101,19 +101,19 @@ In practice, you also need to reproduce a baseline independently, isolate the so
 
 ## Further Reading
 
-- [AI for Beginners](https://yeasy.gitbook.io/ai_beginner_guide/) · Basic concepts and common applications of artificial intelligence.
-- [The Definitive Guide to Context Engineering for LLMs](https://yeasy.gitbook.io/context_engineering_guide/) · From prompt engineering to context engineering.
-- [The Definitive Guide to LLM Security](https://yeasy.gitbook.io/ai_security_guide/) · Security threats to large language models and defenses against them.
+- [AI for Beginners](https://baohua.ai/books/ai_beginner_guide/en/) · Basic concepts and common applications of artificial intelligence.
+- [Context Engineering Guide](https://baohua.ai/books/context_engineering_guide/en/) · From prompt engineering to context engineering.
+- [AI Security Guide](https://baohua.ai/books/ai_security_guide/en/) · Security threats to large language models and defenses against them.
 
 <details>
 
 <summary>More Books in the Series</summary>
 
-- [A Guide to Prompt Engineering for LLMs](https://yeasy.gitbook.io/prompt_engineering_guide/) · Prompt design and applications.
-- [A Technical Guide to Claude](https://yeasy.gitbook.io/claude_guide/) · Claude’s core capabilities and practical uses.
-- [The Definitive Guide to Agentic AI](https://yeasy.gitbook.io/agentic_ai_guide/) · Agent architectures, multi-agent collaboration, and engineering practices.
-- [Mastering OpenClaw](https://yeasy.gitbook.io/openclaw_guide/) · Hands-on work with an open-source agent framework.
-- [A Guide to Agent Harness Engineering](https://yeasy.gitbook.io/harness_engineering_guide/) · Model integration and output governance in agent harnesses.
+- [Prompt Engineering Guide](https://baohua.ai/books/prompt_engineering_guide/en/) · Prompt design and applications.
+- [Claude Technical Guide](https://baohua.ai/books/claude_guide/en/) · Claude’s core capabilities and practical uses.
+- [Agentic AI Guide](https://baohua.ai/books/agentic_ai_guide/en/) · Agent architectures, multi-agent collaboration, and engineering practices.
+- [OpenClaw Guide](https://baohua.ai/books/openclaw_guide/en/) · Hands-on work with an open-source agent framework.
+- [Harness Engineering Guide](https://baohua.ai/books/harness_engineering_guide/en/) · Model integration and output governance in agent harnesses.
 
 </details>
 

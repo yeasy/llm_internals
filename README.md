@@ -101,19 +101,19 @@ graph TD
 
 ## 延伸阅读
 
-- [零基础学 AI](https://yeasy.gitbook.io/ai_beginner_guide/) · 人工智能的基础概念与常见应用。
-- [大模型上下文工程权威指南](https://yeasy.gitbook.io/context_engineering_guide/) · 从提示词工程进阶到上下文工程。
-- [大模型安全权威指南](https://yeasy.gitbook.io/ai_security_guide/) · 大语言模型面临的安全威胁与防御机制。
+- [零基础学 AI](https://baohua.ai/books/ai_beginner_guide/) · 人工智能的基础概念与常见应用。
+- [大模型上下文工程权威指南](https://baohua.ai/books/context_engineering_guide/) · 从提示词工程进阶到上下文工程。
+- [大模型安全权威指南](https://baohua.ai/books/ai_security_guide/) · 大语言模型面临的安全威胁与防御机制。
 
 <details>
 
 <summary>更多系列图书</summary>
 
-- [大模型提示词工程指南](https://yeasy.gitbook.io/prompt_engineering_guide/) · 提示词设计与应用。
-- [Claude 技术指南](https://yeasy.gitbook.io/claude_guide/) · Claude 的核心能力与实践。
-- [智能体 AI 权威指南](https://yeasy.gitbook.io/agentic_ai_guide/) · 智能体架构、多智能体协作与工程实践。
-- [OpenClaw 入门到精通](https://yeasy.gitbook.io/openclaw_guide/) · 开源智能体框架实践。
-- [智能体 Harness 工程指南](https://yeasy.gitbook.io/harness_engineering_guide/) · 智能体 Harness 的模型集成与输出治理。
+- [大模型提示词工程指南](https://baohua.ai/books/prompt_engineering_guide/) · 提示词设计与应用。
+- [Claude 技术指南](https://baohua.ai/books/claude_guide/) · Claude 的核心能力与实践。
+- [智能体 AI 权威指南](https://baohua.ai/books/agentic_ai_guide/) · 智能体架构、多智能体协作与工程实践。
+- [OpenClaw 入门到精通](https://baohua.ai/books/openclaw_guide/) · 开源智能体框架实践。
+- [智能体 Harness 工程指南](https://baohua.ai/books/harness_engineering_guide/) · 智能体 Harness 的模型集成与输出治理。
 
 </details>
 
