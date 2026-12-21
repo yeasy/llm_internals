@@ -75,7 +75,13 @@ tok = AutoTokenizer.from_pretrained(model_dir, local_files_only=True)
 if tok.eos_token is None:
     raise ValueError("This example requires the tokenizer to define eos_token")
 if tok.pad_token is None:
-    tok.pad_token = tok.eos_token
+    vocab = tok.get_vocab()
+    for candidate in ("<|finetune_right_pad_id|>", "<|pad|>", "<pad>"):
+        if candidate in vocab and vocab[candidate] != tok.eos_token_id:
+            tok.pad_token = candidate
+            break
+if tok.pad_token_id is None or tok.pad_token_id == tok.eos_token_id:
+    raise ValueError("Choose a dedicated padding token with an ID distinct from EOS")
 tok.padding_side = "right"
 data = load_dataset("json", data_files={
     "train": str(data_dir / "train.jsonl"),

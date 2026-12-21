@@ -78,12 +78,13 @@ if tok.eos_token is None:
     raise ValueError("本例要求分词器定义 eos_token")
 if tok.pad_token is None:
     # 严禁静默将 pad_token 设为 eos_token，否则 collator 把 pad 置 -100 时可能误抹真 EOS。
+    vocab = tok.get_vocab()
     for candidate in ("<|finetune_right_pad_id|>", "<|pad|>", "<pad>"):
-        if candidate in tok.get_vocab():
+        if candidate in vocab and vocab[candidate] != tok.eos_token_id:
             tok.pad_token = candidate
             break
-    else:
-        raise ValueError("分词器缺少独立 pad_token；请显式指定专用保留词元，切勿与 eos_token 混用")
+if tok.pad_token_id is None or tok.pad_token_id == tok.eos_token_id:
+    raise ValueError("请指定独立的填充词元，其 ID 必须与结束词元不同")
 tok.padding_side = "right"
 data = load_dataset("json", data_files={
     "train": str(data_dir / "train.jsonl"),
