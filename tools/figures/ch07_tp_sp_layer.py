@@ -50,7 +50,9 @@ def row(ax, top, title, sp: bool):
             w = OPW
         else:
             box(ax, x, y, BW, BH, text, "weight" if kind == "tp" else "data", fontsize=FS_SMALL)
-            shape = "[s, b, h/t]" if kind == "tp" else ("[s/t, b, h]" if sp else "[s, b, h]")
+            # MLP 中间层按 GPT 类的 4 倍宽标注，与表 7-8 一致。
+            tp_shape = "[s, b, 4h/t]" if "MLP" in text else "[s, b, h/t]"
+            shape = tp_shape if kind == "tp" else ("[s/t, b, h]" if sp else "[s, b, h]")
             label(ax, x + BW / 2, y - 0.45, shape, fontsize=FS_SMALL,
                   color=ACCENT if (sp and kind == "norm") else MUTED)
             w = BW

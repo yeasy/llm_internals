@@ -100,7 +100,7 @@ def main() -> None:
           "一律按 583 个位置算。",
           ha="left", fontsize=FS_TEXT, color=ACCENT)
     label(ax, 0.0, y2 - 2.1,
-          "换成 InternVL 1.5 的 12 块切图加缩略图，同一张图是 3328 行；"
+          "InternVL 1.5 切 12 块再加缩略图时，一张图是 3328 行；"
           "1 fps 的 10 分钟视频是 15.36 万行。",
           ha="left", fontsize=FS_TEXT, color=MUTED)
 

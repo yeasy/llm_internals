@@ -66,8 +66,9 @@ def main() -> None:
     ax1.set_xlabel("参数量 N", fontsize=FS_TEXT, color=INK)
     ax1.set_ylabel("损失（每词元 nat）", fontsize=FS_TEXT, color=INK)
     ax1.set_title("同一组数据，画法不同", fontsize=FS_NAME, color=INK)
-    ax1.legend(fontsize=FS_SMALL, frameon=False, loc="lower left")
-    ax1.set_ylim(0.03, 30)
+    ax1.legend(fontsize=FS_SMALL, frameon=False, loc="lower left",
+               bbox_to_anchor=(0.0, -0.02), labelspacing=0.25, handlelength=1.6)
+    ax1.set_ylim(0.012, 30)
     ax1.set_yticks([0.03, 0.1, 0.3, 1, 3, 10])
     ax1.set_yticklabels(["0.03", "0.1", "0.3", "1", "3", "10"])
     ax1.set_xticks([1e7, 1e8, 1e9, 1e10, 1e11, 1e12])
@@ -77,8 +78,8 @@ def main() -> None:
     ax1.tick_params(labelsize=FS_SMALL)
 
     # ---------------- 右：IsoFLOP 剖面 ----------------
-    budgets = [(1e21, DATA_EDGE, (9e8, 2.60)), (1e23, NEW_EDGE, (1.3e11, 2.30)),
-               (1e25, WEIGHT_EDGE, (4e9, 1.87))]
+    budgets = [(1e21, DATA_EDGE, (4.5e9, 2.62)), (1e23, NEW_EDGE, (1.3e11, 2.30)),
+               (1e25, WEIGHT_EDGE, (2.2e9, 1.87))]
     for c, color, tpos in budgets:
         nn = np.logspace(8, 12.4, 2000)
         dd = c / (6 * nn)

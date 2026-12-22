@@ -36,22 +36,22 @@ def main() -> None:
     label(ax, 0.0, 15.3, "同一个式子，两种相乘顺序", ha="left", fontsize=FS_TITLE, bold=True)
 
     top = 13.6
-    bw, bh, gap = 3.6, 1.3, 1.15
+    bw, bh, gap = 4.0, 1.3, 1.15
 
     # 左路：先 QK^T
-    label(ax, 0.0, top + 0.55, "先算 Q K$^T$：softmax 注意力只能走这条", ha="left",
+    label(ax, 0.0, top + 0.55, "先算分数矩阵：softmax 注意力只有这一种次序", ha="left",
           fontsize=FS_TEXT, bold=True, color=MUTED)
     x = 0.0
-    c1 = box(ax, x, top - bh, bw, bh, "Q[n, 128]", "data", fontsize=FS_NAME)
-    label(ax, x + bw + gap / 2, top - bh / 2, "×", fontsize=FS_TITLE, color=MUTED)
-    x += bw + gap
-    c2 = box(ax, x, top - bh, bw, bh, "K$^T$[128, n]", "data", fontsize=FS_NAME)
-    x += bw + gap
-    label(ax, x - gap / 2, top - bh / 2, "→", fontsize=FS_TITLE, color=MUTED)
+    c1 = box(ax, x, top - bh, bw, bh, "φ(Q)[n, 128]", "data", fontsize=FS_NAME)
+    label(ax, x + bw + 0.425, top - bh / 2, "×", fontsize=FS_TITLE, color=MUTED)
+    x += bw + 0.85
+    c2 = box(ax, x, top - bh, bw, bh, "φ(K)$^T$[128, n]", "data", fontsize=FS_NAME)
+    x += bw + 0.85
+    label(ax, x - 0.425, top - bh / 2, "→", fontsize=FS_TITLE, color=MUTED)
     box(ax, x, top - bh, bw, bh, "分数[n, n]", "new", fontsize=FS_NAME)
     label(ax, x + bw / 2, top - bh - 0.55, "随 n 平方增长", fontsize=FS_SMALL, color=ACCENT)
-    x += bw + gap
-    label(ax, x - gap / 2, top - bh / 2, "×", fontsize=FS_TITLE, color=MUTED)
+    x += bw + 0.85
+    label(ax, x - 0.425, top - bh / 2, "×", fontsize=FS_TITLE, color=MUTED)
     box(ax, x, top - bh, bw, bh, "V[n, 128]", "data", fontsize=FS_NAME)
     label(ax, x + bw + 0.5, top - bh / 2, "→ 输出[n, 128]", ha="left", fontsize=FS_NAME)
     del c1, c2
