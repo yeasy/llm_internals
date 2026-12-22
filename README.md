@@ -22,7 +22,7 @@
 - **深入模型训练** · 从[自回归预训练](https://yeasy.gitbook.io/llm_internals/di-er-bu-fen-xun-lian-pian/05_pretraining/5.1_autoregressive)理解目标函数，接着读[分布式训练](https://yeasy.gitbook.io/llm_internals/di-er-bu-fen-xun-lian-pian/07_distributed_training)和[后训练](https://yeasy.gitbook.io/llm_internals/di-er-bu-fen-xun-lian-pian/08_alignment)。
 - **优化推理与部署** · 从[推理瓶颈分析](https://yeasy.gitbook.io/llm_internals/di-san-bu-fen-tui-li-yu-bu-shu-pian/10_inference_optimization/10.1_bottleneck)判断计算与访存的开销，再读 [KV 缓存](https://yeasy.gitbook.io/llm_internals/di-san-bu-fen-tui-li-yu-bu-shu-pian/10_inference_optimization/10.2_kv_cache)和[连续批处理](https://yeasy.gitbook.io/llm_internals/di-san-bu-fen-tui-li-yu-bu-shu-pian/11_serving/11.2_continuous_batching)。
 
-建议先按顺序读完基础篇，再按训练或推理方向深入。无需下载模型权重即可直接运行零依赖 CPU 原理实验（`examples/flash_attention_toy.py`、`examples/speculative_decoding_toy.py`、`examples/continuous_batching_toy.py`、`examples/rlvr_countdown_verifier.py`）；安装 PyTorch 后，也可在仓库根目录运行 `python3 examples/kv_cache.py` 逐步比较有无 KV 缓存的输出。用 [A.6 的可复现实验](appendix/a6_practice_path.md)验证计算与状态，用 [A.7 的开源框架实践](appendix/a7_framework_recipes.md)检验真实工作负载下的质量、性能与资源取舍，并在 [A.9](appendix/a9_impl_reference.md) 查阅各章对应的框架符号与配置键。
+本书假定读者了解矩阵乘法、条件概率和导数，能读懂 Python 代码；还不熟悉机器学习基本概念的读者，可先读[零基础学 AI](https://baohua.ai/books/ai_beginner_guide/)。建议先按顺序读完基础篇，再按训练或推理方向深入。无需下载模型权重即可直接运行零依赖 CPU 原理实验（`examples/flash_attention_toy.py`、`examples/speculative_decoding_toy.py`、`examples/continuous_batching_toy.py`、`examples/rlvr_countdown_verifier.py`）；安装 PyTorch 后，也可在仓库根目录运行 `python3 examples/kv_cache.py` 逐步比较有无 KV 缓存的输出。用 [A.6 的可复现实验](appendix/a6_practice_path.md)验证计算与状态，用 [A.7 的开源框架实践](appendix/a7_framework_recipes.md)检验真实工作负载下的质量、性能与资源取舍，并在 [A.9](appendix/a9_impl_reference.md) 查阅各章对应的框架符号与配置键。
 
 ## 全书结构
 
@@ -62,7 +62,7 @@ graph TD
 
 图 0-1：本书学习路线图。
 
-路线图是有向无环图：箭头表示前置知识，不是可任意跳过的推荐顺序。每个角色终点都需要同时通过推导、定量计算和可运行代码三类验收；“读完章节”本身不算完成。
+路线图是有向无环图：箭头表示前置知识，不是可任意跳过的推荐顺序。每个角色终点都需要同时通过推导、定量计算和可运行代码三类验收；“读完章节”本身不算完成。“AI 初学者”指刚开始学习大模型原理、已具备上述先修知识的读者；首次阅读第 1–4 章时，可以先略过显存与算力核算，完成表中三项验收即可。
 
 向专家水平进阶，还需要完成四类工作：独立复现一个基线；通过对照实验解释改进来自哪里；在给定质量、延迟与资源约束下作出取舍；根据日志、张量和性能剖析定位失败。A.6 给出相应的项目验收要求。小模型实验验证机制，不能替代大规模训练、真实业务评测和生产运行经验。
 

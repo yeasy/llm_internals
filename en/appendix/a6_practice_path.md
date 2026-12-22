@@ -1,6 +1,6 @@
 ## A.6 From Principles to Experiments: A Practical Guide to Training and Inference
 
-A single correct result tells you little about how a model computed it, how its state changed, or why a different implementation gives the same answer. The four sets of CPU experiments in this section use five scripts to examine these questions. The section concludes with criteria for moving on to production training and serving. For instructions on running open-source frameworks, see [A.7](a7_framework_recipes.md).
+A single correct result tells you little about how a model computed it, how its state changed, or why a different implementation gives the same answer. The five sets of CPU experiments in this section use five PyTorch scripts and four scripts that depend only on the standard library to examine these questions. The section concludes with criteria for moving on to production training and serving. For instructions on running open-source frameworks, see [A.7](a7_framework_recipes.md).
 
 ### A.6.1 Establish a Reproducible Baseline
 
@@ -15,12 +15,14 @@ Add a KV cache: verify equivalence during prefill and decoding
                  ↓
 Break down post-training objectives: SFT, LoRA, DPO, and within-group advantages
                  ↓
+Verify inference optimizations without dependencies: tiled online softmax, speculative sampling, and continuous batching
+                 ↓
 Move to a framework: measure performance and cost under quality constraints
 ```
 
-This sequence is flexible. If you have completed the [full training experiment in A.2](a2_pytorch_examples.md), you can start with resuming training. If you are unsure what gradients represent, start with the output layer experiment.
+This sequence is flexible. If you have completed the [full training experiment in A.2](a2_pytorch_examples.md), you can start with resuming training. If you are unsure what gradients represent, start with the output layer experiment. To verify only the inference optimization and scheduling principles in Chapters 10 and 11, run the four standard library scripts in [Section A.6.6](#a6-inference-toys). They do not require PyTorch.
 
-Run the following commands from the book’s source directory. The environment uses Python 3.11 and PyTorch 2.8.0. These are the versions used to verify the teaching scripts, not recommended versions for production deployment. All five scripts run on the CPU without downloading pretrained weights or external data.
+Run the following commands from the book’s source directory. Experiments 1 through 4 use Python 3.11 and PyTorch 2.8.0. These are the versions used to verify the teaching scripts, not recommended versions for production deployment. All nine scripts run on the CPU without downloading pretrained weights or external data.
 
 ```bash
 python3.11 -m venv /tmp/llm-practice-env
@@ -226,9 +228,33 @@ For the full DPO loss and the role of the reference model, see [Section 8.3](../
 
 The within-group advantage experiment covers reward normalization and one update with a clipped single-token objective. Full online policy optimization also involves the sampling policy, old policy probabilities, truncation, the KL term, reward reliability, and weight synchronization between training and inference. Variants differ in how they compute standard deviations, normalize for length, and apply clipping. Follow the definition of the chosen algorithm. No single within-group normalization formula constitutes a universal GRPO implementation. For framework entry points and limitations, see [A.7](a7_framework_recipes.md).
 
-### A.6.6 From Running Experiments to Evaluating Results: Three Integrated Projects
+<a id="a6-inference-toys"></a>
 
-Passing all five scripts verifies only the basic mechanisms. The following three projects require engineering conclusions that others can verify under real-world data and constraints. There is no single score threshold independent of the task.
+### A.6.6 Experiment 5: Verify Inference Optimizations, Scheduling, and an RLVR Verifier Without Dependencies
+
+The earlier experiments cover training, resumption, basic KV caching, and post-training objectives. Four more mechanisms from Chapters 8, 10, and 11 are central to training and inference: tiled online softmax (FlashAttention), lossless rejection sampling in speculative decoding, continuous batching with KV preemption, and a deterministic RLVR verifier that resists reward hacking. The following four scripts use only the Python standard library. They need neither PyTorch nor any model weights. Run them from the root of the source repository:
+
+```bash
+python3 examples/flash_attention_toy.py
+python3 examples/speculative_decoding_toy.py
+python3 examples/continuous_batching_toy.py
+python3 examples/rlvr_countdown_verifier.py
+```
+
+The table below lists what each script verifies, the results of a local run, and what those results cannot establish:
+
+| Script | What it verifies | Results of a local run | What it cannot establish |
+| --- | --- | --- | --- |
+| `examples/flash_attention_toy.py` | Compares standard attention, which materializes the full score matrix, with tiled online softmax (an outer loop over Q and an inner loop over K and V), with and without a causal mask. Counts elements read from and written to HBM in the forward pass | With `N=37, d=16, B_q=8, B_kv=6`, the maximum absolute error is `1.110e-16` without a causal mask and `1.388e-16` with one, both below `1e-12`. With `N=4096, d=64, B_q=B_kv=64`, causal HBM traffic falls from `68,157,440` to `17,563,648` elements, about `3.88x` less | Pure Python loops cannot measure the wall-clock speedup from SRAM and HBM on a GPU. The script also omits recomputation in the backward pass, warp specialization, and asynchronous TMA pipelines |
+| `examples/speculative_decoding_toy.py` | Verifies analytically that accepting with probability $$\min(1, p/q)$$ and resampling rejected tokens from the normalized residual $$\max(0, p-q)/Z$$ yields exactly the target distribution $$p$$. Cross-checks this with fixed-seed Monte Carlo sampling and calculates the acceptance rate $$\alpha$$ and theoretical speedup | The analytical error is at most `5.551e-17` (`< 1e-14`) for all four cases (well aligned, mismatched, zero draft support, and identical). Over 100,000 draws, the empirical $$\alpha=0.8498$$ matches the exact value of `0.8500`. At a draft cost ratio of `c=0.20`, raising $$\gamma$$ from 6 to 8 lowers the theoretical speedup from `2.06x` to `1.97x` | The theoretical speedup assumes that verifying $$\gamma+1$$ tokens takes about as long as one decode step of the target model. High concurrency that makes the workload compute-bound, draft distribution drift, and tree-based verification all change the actual gain |
+| `examples/continuous_batching_toy.py` | A small discrete-event simulator. Under a heterogeneous load with Poisson arrivals, it compares static batching with decode-only continuous batching, then adds prefill cost and a finite KV budget with LIFO preemption and recomputation | Under the heterogeneous load (64 requests, `B_max=8`), decode-only throughput rises from `161.9` to `530.3 tok/s` (`3.28x`), and P95 latency falls by `80.4%`. With prefill cost and a KV limit, `KV=8192` gives `418.8 tok/s`, `79.5%` slot utilization, and no preemptions. `KV=2048` triggers `8` preemptions, throughput falls to `215.4 tok/s`, and P95 TTFT rises to about 4 times its previous value | The simple linear timing model for prefill and decode omits chunked prefill, prefix cache hits, page fragmentation, and CUDA Graph padding overhead |
+| `examples/rlvr_countdown_verifier.py` | Verifies safe evaluation of Countdown arithmetic with an AST allowlist, exact rational arithmetic with `Fraction` to avoid false negatives from floating-point error, rejection of five kinds of exploit, and the difference between GRPO and Dr. GRPO advantages within a group of 8 samples | For `[3, 3, 8, 8] -> 24`, `8 / (3 - 8 / 3)` scores as correct with no rounding error. Writing `24` directly, reusing numbers, injecting code, supplying multiple tags, and dividing by zero all receive 0. GRPO advantages are `+1.732 / -0.577`, and Dr. GRPO advantages are `+0.75 / -0.25` | Covers only a single-step, text-only verifier and the arithmetic of within-group advantages. It omits asynchronous rollouts, policy updates, and code sandboxing |
+
+**Acceptance checks.** After running the scripts, make one change to each. Set the tile sizes in `flash_attention_toy.py` to values that do not divide `N`. The error should remain on the order of double-precision rounding. Change the draft distribution $$q$$ in `speculative_decoding_toy.py` so that it matches the target less closely. The acceptance rate $$\alpha$$ should fall while the marginal output distribution still matches $$p$$ exactly. Tighten `max_kv_tokens` in `continuous_batching_toy.py` and watch preemptions and tail latency rise. Pass a new exploit to `rlvr_countdown_verifier.py` and check that the AST allowlist and multiset check reject it.
+
+### A.6.7 From Running Experiments to Evaluating Results: Three Integrated Projects
+
+Passing all nine scripts verifies only the basic mechanisms. The following three projects require engineering conclusions that others can verify under real-world data and constraints. There is no single score threshold independent of the task.
 
 **Project 1: Resumable training for a small model.** Use local text you have permission to use. Split it into training, validation, and test sets by document source or time. Record the deduplication rules, tokenizer version, and a summary of the data. Establish a single-device baseline. Report the effective token count, validation cross-entropy, gradient norm, ratio of the update norm to the parameter norm, throughput, and peak GPU memory usage. Then change just one factor: mixed precision, the number of gradient accumulation steps, or activation recomputation. Compare quality and resource use, then interrupt and resume training as a drill. Reserve the test set for final acceptance. Do not use it to select hyperparameters.
 
@@ -238,7 +264,7 @@ Passing all five scripts verifies only the basic mechanisms. The following three
 
 Each project has five deliverables: a reproducible environment and configuration, fixed data splits, baseline and comparison results, failure cases with diagnostic evidence, and conclusions that state their limitations. Experiments that show no improvement are still valuable if you can explain which hypothesis the results ruled out.
 
-### A.6.7 Developing Expert Judgment: Diagnose Before Optimizing
+### A.6.8 Developing Expert Judgment: Diagnose Before Optimizing
 
 | Observation | What to check first | What to avoid doing immediately |
 | --- | --- | --- |

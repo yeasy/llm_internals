@@ -426,7 +426,7 @@ TensorRT-LLM 现行版本的 PyTorch 后端直接加载 checkpoint，不需要�
 - llama.cpp 服务端的 `cache_prompt` 默认开启：新请求与槽位里上一次的 Prompt 比较，只重算不同的后缀。
 - DeepSpeed-FastGen 的[论文](https://arxiv.org/abs/2401.08671)报告有效吞吐最高 2.3 倍、平均延迟减半、词元级尾延迟最多降到 1/3.7，基线是尚无分块 Prefill 的早期 vLLM。
 
-#### 11.3.8 节：vLLM 调度器的机制名、状态名与指标名
+#### 11.3.9 节：vLLM 调度器的机制名、状态名与指标名
 
 名称取自 v0.29.0 的 `vllm/config/scheduler.py`、`vllm/v1/core/sched/scheduler.py` 与 `vllm/v1/metrics/loggers.py`，随版本变动。词元预算、并发上限、分块开关、单请求块上限、出队策略的启动参数见 11.10 节。
 

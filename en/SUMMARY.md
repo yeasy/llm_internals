@@ -142,7 +142,7 @@
   * [Chapter Summary](14_future_trends/summary.md)
 
 * [Appendix](appendix/README.md)
-  * [A.1 Mathematical Foundations: Quick Reference](appendix/a1_math_basics.md)
+  * [A.1 Notation and Core Mathematical Reference](appendix/a1_math_basics.md)
   * [A.2 PyTorch Implementation Examples](appendix/a2_pytorch_examples.md)
   * [A.3 Major Model Parameters: Quick Reference](appendix/a3_model_reference.md)
   * [A.4 Recommended Reading and References](appendix/a4_references.md)

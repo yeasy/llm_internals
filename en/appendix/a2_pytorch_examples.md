@@ -118,7 +118,7 @@ class FeedForward(nn.Module):
 
 ### RMSNorm
 
-Following the formula in [Section 3.6](../03_components/3.6_layer_norm.md), RMSNorm divides the input by its root mean square without subtracting the mean, then multiplies the result by a learnable gain.
+Following the formula in [Section 3.6](../03_components/3.6_layer_norm.md), RMSNorm divides the input by its root mean square without subtracting the mean, then multiplies the result by a learnable gain. Like `LlamaRMSNorm` in Hugging Face (see [A.9](a9_impl_reference.md)), the forward pass converts the input to `float32` to compute the mean square and the inverse square root, then converts back to the input precision. This prevents the sum of squares from overflowing or underflowing in half precision.
 
 ```python
 class RMSNorm(nn.Module):
@@ -128,9 +128,10 @@ class RMSNorm(nn.Module):
         self.eps = eps
 
     def forward(self, x):
-        # RMS(x) = sqrt(mean(x^2) + eps). Unlike LayerNorm, RMSNorm skips mean subtraction.
-        rms = torch.sqrt(x.pow(2).mean(dim=-1, keepdim=True) + self.eps)
-        return self.weight * (x / rms)
+        # Compute the RMS in FP32 so that squares do not overflow in BF16/FP16, then restore the dtype
+        x_fp32 = x.float()
+        inv_rms = torch.rsqrt(x_fp32.pow(2).mean(dim=-1, keepdim=True) + self.eps)
+        return (x_fp32 * inv_rms).to(dtype=x.dtype) * self.weight
 ```
 
 PyTorch 2.4 and later also provide a built-in `nn.RMSNorm` with the same behavior as the implementation above. You can compare the two directly to verify the results.
@@ -177,6 +178,102 @@ print(torch.allclose(s1, s2, atol=1e-5))  # True: The score varies only with m-n
 ```
 
 Note that production implementations such as those in Llama and Hugging Face typically pair dimensions from the first and second halves (`rotate_half`) instead of interleaving adjacent dimensions as shown here. The two layouts are mathematically equivalent and differ only by a fixed permutation of dimensions. Trained weights are tied to a specific layout, however, so you cannot mix the two when porting weights.
+
+### Modern Decoder Block
+
+The preceding sections implement the multi-head attention and two-matrix feedforward network of the original Transformer. Since 2023, widely used open-weight decoders such as Llama 3, Mistral, and Qwen have generally replaced them with **pre-layer RMSNorm, grouped-query attention (GQA), RoPE with a position offset, and SwiGLU**, and removed the biases from most linear layers. See [Section 3.7](../03_components/3.7_full_architecture.md) and [Section 13.2](../13_decoder_models/13.2_llama.md).
+
+The following implementation reuses `RMSNorm`, `apply_rope`, and `scaled_dot_product_attention` from above to assemble a minimal decoder block that supports both a full forward pass and incremental decoding with a cache:
+
+```python
+class SwiGLU(nn.Module):
+    """Gated feedforward network with three matrices and no biases."""
+
+    def __init__(self, d_model, d_ff):
+        super().__init__()
+        self.w_gate = nn.Linear(d_model, d_ff, bias=False)
+        self.w_up = nn.Linear(d_model, d_ff, bias=False)
+        self.w_down = nn.Linear(d_ff, d_model, bias=False)
+
+    def forward(self, x):
+        return self.w_down(F.silu(self.w_gate(x)) * self.w_up(x))
+
+
+class GroupedQueryAttention(nn.Module):
+    """Grouped-query attention with a RoPE position offset and an incremental KV cache."""
+
+    def __init__(self, d_model, n_heads, n_kv_heads):
+        super().__init__()
+        if d_model % n_heads != 0 or n_heads % n_kv_heads != 0:
+            raise ValueError("d_model must divide by n_heads, and n_heads by n_kv_heads")
+        self.n_heads = n_heads
+        self.n_kv_heads = n_kv_heads
+        self.n_rep = n_heads // n_kv_heads
+        self.d_h = d_model // n_heads
+        self.w_q = nn.Linear(d_model, n_heads * self.d_h, bias=False)
+        self.w_k = nn.Linear(d_model, n_kv_heads * self.d_h, bias=False)
+        self.w_v = nn.Linear(d_model, n_kv_heads * self.d_h, bias=False)
+        self.w_o = nn.Linear(n_heads * self.d_h, d_model, bias=False)
+
+    def forward(self, x, cos, sin, kv_cache=None, start_pos=0):
+        bsz, seq_len, _ = x.shape
+        q = self.w_q(x).view(bsz, seq_len, self.n_heads, self.d_h).transpose(1, 2)
+        k = self.w_k(x).view(bsz, seq_len, self.n_kv_heads, self.d_h).transpose(1, 2)
+        v = self.w_v(x).view(bsz, seq_len, self.n_kv_heads, self.d_h).transpose(1, 2)
+
+        # Use only the angles for [start_pos, start_pos + seq_len) so that cached decoding
+        # continues at the correct positions
+        cos_slice = cos[start_pos : start_pos + seq_len]
+        sin_slice = sin[start_pos : start_pos + seq_len]
+        q = apply_rope(q, cos_slice, sin_slice)
+        k = apply_rope(k, cos_slice, sin_slice)
+
+        if kv_cache is not None:
+            past_k, past_v = kv_cache
+            k = torch.cat([past_k, k], dim=-2)
+            v = torch.cat([past_v, v], dim=-2)
+        new_cache = (k, v)
+
+        # Repeat K and V within each group to match the number of Q heads. This is for
+        # teaching. Production kernels such as FlashAttention or PyTorch's
+        # F.scaled_dot_product_attention(..., enable_gqa=True) broadcast the reads
+        # and do not materialize the copies in GPU memory.
+        if self.n_rep > 1:
+            k_full = k.repeat_interleave(self.n_rep, dim=1)
+            v_full = v.repeat_interleave(self.n_rep, dim=1)
+        else:
+            k_full, v_full = k, v
+
+        # This calls the scaled_dot_product_attention defined above. Its causal mask uses
+        # diagonal = k_len - q_len to align with the lower-right corner, which supports
+        # chunked prefill. The native F.scaled_dot_product_attention(..., is_causal=True)
+        # aligns with the upper-left corner. With a nonempty kv_cache and seq_len > 1,
+        # it would mask past positions incorrectly, so pass an explicit mask instead.
+        out, _ = scaled_dot_product_attention(q, k_full, v_full, is_causal=(seq_len > 1))
+        out = out.transpose(1, 2).contiguous().view(bsz, seq_len, self.n_heads * self.d_h)
+        return self.w_o(out), new_cache
+
+
+class ModernDecoderBlock(nn.Module):
+    """Llama-style decoder block with pre-normalization."""
+
+    def __init__(self, d_model, n_heads, n_kv_heads, d_ff, eps=1e-5):
+        super().__init__()
+        self.attn_norm = RMSNorm(d_model, eps=eps)
+        self.attn = GroupedQueryAttention(d_model, n_heads, n_kv_heads)
+        self.ffn_norm = RMSNorm(d_model, eps=eps)
+        self.ffn = SwiGLU(d_model, d_ff)
+
+    def forward(self, x, cos, sin, kv_cache=None, start_pos=0):
+        attn_out, new_cache = self.attn(
+            self.attn_norm(x), cos, sin, kv_cache=kv_cache, start_pos=start_pos
+        )
+        x = x + attn_out
+        x = x + self.ffn(self.ffn_norm(x))
+        return x, new_cache
+```
+
+Two implementation details determine whether the results are correct. First, RoPE must slice the angle table by `start_pos`. Otherwise, token-by-token decoding rotates every new token as if it were at position 0. Second, the cache stores the unexpanded tensors for the `n_kv_heads` groups. Broadcasting or copying them within each group only just before the attention calculation preserves the memory savings of GQA. The code handles a single sequence without padding. Production engines add paged block tables and fused attention kernels (see [Section 10.3](../10_inference_optimization/10.3_flash_attention.md) and [Section 11.4](../11_serving/11.4_kv_memory_management.md)).
 
 ### Complete Experiment: Training, Saving, Loading, and Generation
 

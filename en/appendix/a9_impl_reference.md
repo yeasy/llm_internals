@@ -4,6 +4,8 @@ This appendix collects the chapter-by-chapter module names, configuration keys, 
 
 The main chapters focus on design decisions and their rationale. Source code class names, configuration keys, launch arguments, defaults, and version-specific details change across releases. This section collects them in subsection order. Entries with a version number apply to that version. Unversioned entries describe the behavior of each framework's main branch at the time of writing. Defaults and field names often change across versions. Check the official documentation after upgrading a framework.
 
+<a id="impl-core-components"></a>
+
 ### Section 2.1.5: Attention Projection Names in Common Implementations
 
 | Implementation | Module names | Weight shapes | Bias |
@@ -14,6 +16,8 @@ The main chapters focus on design decisions and their rationale. Source code cla
 Attention weights in two common implementations. `nn.Linear` stores weights in output-by-input order, the transpose of the `[input, output]` layout used for $$XW$$ in the main text. GPT-2's `Conv1D` stores weights as `[input, output]` and fuses the three projections into one matrix. One matrix multiplication computes Q, K, and V. With GQA, the output widths of `k_proj` and `v_proj` depend on `n_kv` rather than `n_h`.
 
 To determine the width of each head, Hugging Face first reads `head_dim` from the configuration. If it is absent, the implementation falls back to `hidden_size // num_attention_heads`. Qwen3-4B sets `hidden_size` to 2560, `num_attention_heads` to 32, and `head_dim` to 128. Since `32 × 128 = 4096` differs from 2560, `o_proj` projects the result back to 2560.
+
+<a id="impl-sdpa"></a>
 
 ### Section 2.2.6: Mapping PyTorch `scaled_dot_product_attention` to the Four Steps in the Main Text
 
@@ -114,6 +118,8 @@ When decoding with a KV cache, the position ID of a new token is `arange(1) + pa
 
 OPT's position table has length $$L_{\mathrm{max}} + 2$$. Every position ID receives an offset of 2 at lookup. The expression `cumsum(attention_mask) * attention_mask - 1` computes position IDs while skipping left padding. The extra multiplication by the mask is essential. Without it, positions whose mask is 0 inherit the preceding cumulative sum instead of all mapping to −1. Copying `position_ids` directly from another model introduces a two-position error.
 
+<a id="impl-rope"></a>
+
 ### Section 4.3.5: Piecewise Scaling in Llama 3.1
 
 Llama 3.1's `rope_scaling` specifies `rope_type = "llama3"`, `factor = 8`, `low_freq_factor = 1`, `high_freq_factor = 4`, and `original_max_position_embeddings = 8192`. Let $$s = 8$$, $$f_{\text{lo}} = 1$$, $$f_{\text{hi}} = 4$$, and $$L_0 = 8192$$. Pairs with wavelength $$\lambda < L_0/f_{\text{hi}} = 2048$$ remain unchanged. For pairs with $$\lambda > L_0/f_{\text{lo}} = 8192$$, divide the frequency by 8. Between the two thresholds, interpolate linearly using the wavelength as follows:
@@ -155,6 +161,8 @@ T5 relative distance buckets (32 buckets, maximum distance 128, causal direction
 - **Cohere Command family** (`cohere2` architecture). The layer type determines whether to call `apply_rotary_pos_emb`. Sliding-window layers apply RoPE, while global layers omit it.
 - **Partial rotation.** The configuration key is `partial_rotary_factor`. GPT-NeoX calls it `rotary_pct`.
 - **Gemma 3.** Sliding-window and global layers each have their own $$\theta$$. Global layers use 1,000,000, and sliding-window layers use 10,000.
+
+<a id="impl-training-distributed"></a>
 
 ### Section 5.1.7: Label Shifting and Ignore Markers in Causal Language Models
 
@@ -200,6 +208,8 @@ FlashAttention's variable-length interface describes packed sequence boundaries 
 - `find_unused_parameters=True` traverses the autograd graph at each step to identify parameters that produce no gradient in that step and marks them ready in advance. Models with conditional branches need this option. It costs one additional graph traversal per step.
 - `gradient_as_bucket_view=True` makes gradient tensors direct views into the buckets, saving a copy equal in size to the gradients.
 
+<a id="impl-fsdp-zero"></a>
+
 ### Section 7.2: DeepSpeed ZeRO and FSDP2 Interfaces
 
 DeepSpeed ([configuration documentation](https://www.deepspeed.ai/docs/config-json/)):
@@ -243,6 +253,10 @@ PyTorch FSDP2 (`fully_shard`, [documentation](https://docs.pytorch.org/docs/stab
 
 In `torch.distributed.checkpoint` ([documentation](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)), `save` has each rank save only its local shards, producing at least one file per rank per checkpoint. `async_save` first copies the state to a staging area, which defaults to pinned CPU memory, then writes it from a separate thread. Any state object implementing `state_dict` and `load_state_dict` can be saved alongside the others. Data loader position and random number generator state can use this interface.
 
+<a id="impl-alignment-decoding"></a>
+
+<a id="impl-trl-sft"></a>
+
 ### Section 8.1.2: Three Data Formats and Masking Options in TRL SFTTrainer (v1.7.0)
 
 **Advanced framework reference.** The rest of this subsection covers TRL-specific options. Other frameworks use different names. You can skip this material on a first reading. The [TRL `SFTTrainer` documentation](https://huggingface.co/docs/trl/sft_trainer) distinguishes the following cases, corresponding to the [v1.7.0 implementation](https://github.com/huggingface/trl/blob/v1.7.0/trl/trainer/sft_trainer.py). The defaults below apply to text data without precomputed `labels`.
@@ -256,6 +270,8 @@ In `torch.distributed.checkpoint` ([documentation](https://docs.pytorch.org/docs
 ### Section 8.3.5: TRL DPOTrainer Configuration Options
 
 TRL's `DPOTrainer` exposes $$\beta$$, the loss variant, and precomputation of reference log probabilities as configuration options. Parameter names change across versions, but the underlying choices remain the same: **one $$\beta$$, one loss function shape, and whether to persist the reference log probabilities.**
+
+<a id="impl-vllm-sampling"></a>
 
 ### Section 9.1.2: The Two Processor Groups in vLLM's Sampler and Where It Computes logprobs
 
@@ -329,6 +345,8 @@ The window includes a few previously emitted tokens so that spacing and merge ru
 
 Both criteria address the conditional independence approximation in Section 9.6.1. The number of positions selected per step varies. The sampler selects positions in ascending order of entropy while keeping an upper bound on the mutual information among the selected positions below 0.1. Mutual information measures precisely the dependencies between positions that independent sampling ignores. A position's mutual information with other positions cannot exceed its own entropy, so the sampler selects low-entropy positions first. Early stopping requires both conditions. Average entropy below 0.005 indicates that the distributions at individual positions have concentrated. Unchanged highest-probability tokens for two consecutive steps indicate that the canvas is no longer being rewritten. If only the first condition holds, a position may have just changed, leaving the conditioning information for other positions in flux.
 
+<a id="impl-inference-serving"></a>
+
 ### Sections 10.2.4 and 10.2.7: GQA and MLA Configuration Keys
 
 - In Hugging Face model configurations, `num_attention_heads` and `num_key_value_heads` specify the numbers of Q and KV heads, respectively. During computation, each group's K and V are replicated or broadcast along the head dimension to the query heads in that group.
@@ -340,6 +358,8 @@ Both criteria address the conditional independence approximation in Section 9.6.
 - **Physical block pool.** Each layer has one large tensor for K and another for V, each shaped `[num_blocks, block_size, n_kv, d_h]`. Blocks are allocated on demand and need not be physically contiguous.
 - **Block table.** Each request has an integer array of shape `[max_num_blocks_per_seq]`. Entry k gives the physical block number corresponding to logical block k. The K/V pair at position i occupies slot `i % block_size` in physical block `block_table[i // block_size]`.
 - The `flash_attn` package's `flash_attn_with_kvcache` accepts a `block_table` of shape `[batch_size, max_num_blocks_per_seq]`. In this case, `k_cache` has shape `[num_blocks, page_block_size, nheads_k, headdim]`. The same call writes the new tokens' K and V into the corresponding slots.
+
+<a id="impl-flash-attention"></a>
 
 ### Sections 10.3.3–10.3.6: Hardware Mapping in FlashAttention 2 Through 4
 
@@ -375,6 +395,8 @@ GPU thread and memory hierarchies. A warp consists of 32 threads. Four adjacent 
 
 vLLM, TensorRT-LLM, and SGLang all support speculative decoding. In vLLM, pass a JSON object through `--speculative-config`. `method` selects the draft source. Common values listed in the documentation include `draft_model`, `ngram`, `suffix`, `mtp`, `eagle3`, and `dflash`. `model` specifies the draft model, and `num_speculative_tokens` corresponds to $$\gamma$$. The `ngram` method also uses `prompt_lookup_min` and `prompt_lookup_max` to control the matching window.
 
+<a id="impl-trtllm"></a>
+
 ### Section 11.1.3: TensorRT-LLM Deployment Reference
 
 The PyTorch backend in current TensorRT-LLM releases loads checkpoints directly without precompiling an engine. The TensorRT engine backend has been [removed](https://nvidia.github.io/TensorRT-LLM/latest/legacy/tensorrt-backend-removal.html). The [historical build workflow](https://nvidia.github.io/TensorRT-LLM/latest/legacy/architecture/workflow.html) in older materials, “original weights → TensorRT-LLM checkpoint → build engine → run,” applies only to older versions. An engine is an inference execution artifact and cannot serve as a checkpoint for resuming training. When maintaining a legacy service, use examples and runtime libraries from the same version. Avoid combining old conversion scripts with new entry points.
@@ -390,7 +412,7 @@ The PyTorch backend in current TensorRT-LLM releases loads checkpoints directly 
 - The llama.cpp server enables `cache_prompt` by default. It compares each new request with the previous prompt in the slot and recomputes only the differing suffix.
 - The DeepSpeed-FastGen [paper](https://arxiv.org/abs/2401.08671) reports up to 2.3× effective throughput, half the average latency, and token-level tail latency as low as 1/3.7 of the baseline. The baseline was an early version of vLLM without chunked prefill.
 
-### Section 11.3.8: vLLM Scheduler Mechanisms, States, and Metric Names
+### Section 11.3.9: vLLM Scheduler Mechanisms, States, and Metric Names
 
 The names come from `vllm/config/scheduler.py`, `vllm/v1/core/sched/scheduler.py`, and `vllm/v1/metrics/loggers.py` in v0.29.0 and may change across versions. See Section 11.10 for launch arguments controlling the token budget, concurrency cap, chunking, per-request chunk limit, and dequeue policy.
 
@@ -474,6 +496,8 @@ Mapping between vLLM's parallelism arguments and the four multi-GPU approaches i
 
 Connector lists, parameter names, and default thresholds change frequently. Consult each project's current documentation.
 
+<a id="impl-vllm"></a>
+
 ### Section 11.10: vLLM v0.29.0 Modules and Arguments
 
 The following details come from the V1 engine in vLLM v0.29.0 (commit `98dff2a`), under `vllm/v1/`. V1 is the engine architecture's designation. The model runner that executes forward passes inside workers has two successive implementations whose numbering is independent of the engine's V1 designation.
@@ -546,6 +570,8 @@ The following details come from the V1 engine in vLLM v0.29.0 (commit `98dff2a`)
 
 Key launch arguments and defaults for vLLM v0.29.0, from the configuration classes under `vllm/config/` and `vllm/engine/arg_utils.py`.
 
+<a id="impl-sglang"></a>
+
 ### Section 11.11: SGLang v0.5.20 Modules and Arguments
 
 The following details come from the source code and documentation for [SGLang v0.5.20](https://github.com/sgl-project/sglang/tree/v0.5.20). The backend runtime is under `python/sglang/srt`.
@@ -607,6 +633,8 @@ Key launch arguments for SGLang v0.5.20. In multi-instance deployments, the gate
 - Multimodal metrics: `vllm:mm_cache_queries` and `vllm:mm_cache_hits` track the frontend processor cache. The scheduler's `EncoderCacheManager` manages the encoder output cache.
 
 **Guardrail products.** Rule-based tools include NeMo Guardrails, which uses Colang to describe conversation constraints. Classifier-based tools include Llama Guard (3-8B for text and 4-12B for multimodal inputs). Gateway products include LiteLLM and Kong.
+
+<a id="impl-models-frontiers"></a>
 
 ### Sections 12.1.3 and 12.1.7: BERT Configuration Keys and Module Tree
 
@@ -702,6 +730,8 @@ Mapping between Llama 3 8B configuration fields and module names. The 7B version
 - During generation, Hugging Face's `T5ForConditionalGeneration` stores encoder results in `encoder_outputs` for reuse across steps. It stores both decoder self-attention and cross-attention K/V in `past_key_values`. `generate` computes `encoder_outputs` only at the first step.
 - The `google-t5/t5-base` checkpoint contains three relative position bias tables, each with $$32 \times 12 = 384$$ values (32 relative distance buckets times 12 heads). The encoder has 1 table, and the decoder has 2. The decoder's second table belongs to cross-attention and is ignored as an extra key during loading.
 
+<a id="impl-moe"></a>
+
 ### Section 14.2.1: Mapping the Six MoE Forward Steps to Frameworks
 
 - Hugging Face Transformers implements DeepSeek-V3's MoE layer as `DeepseekV3MoE`. Its `gate` submodule handles steps 2 and 3 (scoring, sigmoid, top-k, and normalization), and `experts` handles step 5.
@@ -744,7 +774,7 @@ The six steps in Section 14.5.2 correspond to Jinja branches in `chat_template` 
 
 ### Section 14.7.3: Configuration Fields for Long Contexts
 
-- In Hugging Face model configurations, `rope_scaling` describes the context extension scheme. See the entry for Section 4.3.5 in A.7.8 for the individual fields.
+- In Hugging Face model configurations, `rope_scaling` describes the context extension scheme. See the entry for Section 4.3.5 in this appendix for the individual fields.
 - `num_attention_heads` and `num_key_value_heads` determine the maximum degree of Ulysses sequence parallelism (no more than the number of KV heads without KV replication) and the KV bytes per token ([Section 10.2](../10_inference_optimization/10.2_kv_cache.md)).
 - vLLM's `max_model_len` is the maximum permitted length of a single request. At startup, the engine checks that the KV pool can accommodate at least one request of that length and uses it to report maximum concurrency in the logs. KV memory is allocated in pages according to actual length ([Section 11.4](../11_serving/11.4_kv_memory_management.md)). The reported concurrency assumes every request reaches maximum length. Field names and defaults vary by version. Consult the official documentation for the version in use.
 

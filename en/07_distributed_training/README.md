@@ -5,7 +5,7 @@ A single GPU lacks the memory and compute needed to train models with hundreds o
 - [Section 7.1](7.1_data_parallel.md): Why is averaging gradients across GPUs equivalent to training with a large batch?
 - [Section 7.2](7.2_zero.md): How can we eliminate the redundancy of replicating model states on every GPU?
 - [Section 7.3](7.3_model_tensor_parallel.md): If we split a layer’s weights across GPUs, what is the minimum number of communication operations per layer?
-- [Section 7.4](7.4_pipeline_hybrid.md): If we partition the model by layer instead, how can we reduce the fraction of time lost to pipeline bubbles?
+- [Section 7.4](7.4_pipeline_hybrid.md): If we partition the model by layer instead, how can we reduce the fraction of time lost to pipeline bubbles? What do context and expert parallelism cost in communication?
 - [Section 7.5](7.5_activation_checkpointing.md): If activations still don’t fit, can we recompute them on demand instead of storing them?
 - [Section 7.6](7.6_mixed_precision.md): Halving the bit width can speed up training. How do we handle gradient underflow?
 - [Section 7.7](7.7_checkpoint.md): If the GPU count changes on restart, can we still reconstruct the states saved to disk?

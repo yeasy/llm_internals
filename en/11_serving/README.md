@@ -23,7 +23,7 @@ Extensions:
 
 Case studies:
 
-- What design decisions did vLLM and SGLang make when implementing these mechanisms? Where do their designs converge, and where do they diverge? ([Section 11.10](11.10_vllm_internals.md), [Section 11.11](11.11_sglang_internals.md). See [Appendix A.7](../appendix/a7_framework_recipes.md) for module names and launch parameters.)
+- What design decisions did vLLM and SGLang make when implementing these mechanisms? Where do their designs converge, and where do they diverge? ([Section 11.10](11.10_vllm_internals.md), [Section 11.11](11.11_sglang_internals.md). See [Appendix A.9](../appendix/a9_impl_reference.md#impl-inference-serving) for module names and launch parameters.)
 
 Engineering:
 

@@ -22,7 +22,7 @@ Each design choice in the Transformer and its successors addresses a limitation 
 - **Study model training in depth** · Start with [autoregressive pretraining](05_pretraining/5.1_autoregressive.md) to understand the objective function, then read about [distributed training](07_distributed_training/README.md) and [post-training](08_alignment/README.md).
 - **Optimize inference and deployment** · Start with [inference bottleneck analysis](10_inference_optimization/10.1_bottleneck.md) to assess the costs of computation and memory access, then read about the [KV cache](10_inference_optimization/10.2_kv_cache.md) and [continuous batching](11_serving/11.2_continuous_batching.md).
 
-Read the fundamentals in order before exploring training or inference in depth. After installing PyTorch, run `python examples/kv_cache.py` from the repository root. This [CPU experiment](https://github.com/yeasy/llm_internals/blob/main/examples/kv_cache.py) compares outputs step by step with and without a KV cache. It requires no model weight downloads. Use the [reproducible experiments in A.6](appendix/a6_practice_path.md) to verify computations and state, then use the [open-source framework exercises in A.7](appendix/a7_framework_recipes.md) to evaluate trade-offs among quality, performance, and resource use under real workloads.
+This book assumes that you know matrix multiplication, conditional probability, and derivatives, and that you can read Python code. If basic machine learning concepts are new to you, start with [AI for Beginners](https://baohua.ai/books/ai_beginner_guide/en/). Read the fundamentals in order before exploring training or inference in depth. After installing PyTorch, run `python examples/kv_cache.py` from the repository root. This [CPU experiment](https://github.com/yeasy/llm_internals/blob/main/examples/kv_cache.py) compares outputs step by step with and without a KV cache. It requires no model weight downloads. Use the [reproducible experiments in A.6](appendix/a6_practice_path.md) to verify computations and state, then use the [open-source framework exercises in A.7](appendix/a7_framework_recipes.md) to evaluate trade-offs among quality, performance, and resource use under real workloads.
 
 ## Book Structure
 
@@ -62,7 +62,7 @@ graph TD
 
 Figure 0-1. Learning roadmap for this book.
 
-The arrows in this directed acyclic graph mark prerequisites. Each path ends with three assessments. To demonstrate proficiency, complete the derivation, work through the calculation, and run the code.
+The arrows in this directed acyclic graph mark prerequisites. Each path ends with three assessments. To demonstrate proficiency, complete the derivation, work through the calculation, and run the code. “AI beginner” refers to a reader who is new to the principles of large language models but already has the background listed above. On a first pass through Chapters 1–4, you can skip the memory and compute calculations and focus on the three assessments in the table.
 
 In practice, you also need to reproduce a baseline independently, isolate the source of an improvement in a controlled experiment, balance quality against latency and resource limits, and diagnose failures from logs, tensors, and performance profiles. Appendix A.6 lists the criteria for assessing these skills. Small models help verify how a mechanism works. Large-scale training, evaluation on real tasks, and production operations require separate experience.
 
