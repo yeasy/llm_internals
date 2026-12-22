@@ -68,7 +68,7 @@ def main() -> None:
                 fontsize=fs, rounded=False)
 
     label(ax, X0, 4.7, "5 个片段变成 10 个词元", fontsize=FS_TEXT, color=ACCENT, ha="left")
-    label(ax, X0 + total, 4.7, "下划线代表空格，问号代表半个字符",
+    label(ax, X0 + total, 4.7, "下划线代表空格，问号代表不完整的字符",
           fontsize=FS_SMALL, color=MUTED, ha="right")
 
     finish(fig, ax, OUTPUT, xlim=(0, X0 + total + 0.4), ylim=(4.2, 16.4))

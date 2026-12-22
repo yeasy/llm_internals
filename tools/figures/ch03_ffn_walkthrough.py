@@ -1,4 +1,4 @@
-"""生成图 3-4：两矩阵 MLP 与 SwiGLU 对同一个 x 各算了什么。
+"""生成图 3-3：两矩阵 MLP 与 SwiGLU 对同一个 x 各算了什么。
 
 正文位置：03_components/3.4_feedforward.md
 输出：03_components/_images/ch03_ffn_walkthrough.png

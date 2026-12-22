@@ -4,7 +4,7 @@
 输出：04_position_encoding/_images/ch04_rope_wavelength.png
 
 左图按 d_h = 128 画出 64 对频率的波长 lambda_i = 2*pi*b^(2i/d_h)，并用一条水平线
-标出训练长度；线以上的那些对在整个训练长度内转不满一圈，承担的是绝对位置。
+标出训练长度；线以上的那些对在整个训练长度内转不满一圈，只覆盖圆周上的一段弧。
 右图画每种缩放把第 i 对的波长拉长了多少倍，可直接读出它改动了哪一段频率。
 
 数值与 scratchpad 里的 ch04_numbers.py 同源，可互相复核。
@@ -63,12 +63,12 @@ def main() -> None:
     n_small = int((wl_small > L_TRAIN).sum())
     n_big = int((wl_big > L_TRAIN).sum())
     ax.text(1.5, top / 3,
-            "线以上：整个训练长度内转不满一圈，\n这些对实际承担绝对位置\n"
+            "线以上：整个训练长度内转不满一圈，\n只覆盖圆周上的一段弧\n"
             f"base = 10,000 有 {n_small}/64 对\n"
             f"base = 500,000 有 {n_big}/64 对",
             color=ACCENT, fontsize=9.5, linespacing=1.5, va="top")
-    ax.text(62, L_TRAIN / 2.6, "训练长度 8,192", color=ACCENT, fontsize=10,
-            ha="right", va="top")
+    ax.text(1.5, L_TRAIN * 1.3, "训练长度 8,192", color=ACCENT, fontsize=10,
+            ha="left", va="bottom")
 
     ax.set_xlabel("频率对编号 i（共 64 对，$d_h$ = 128）")
     ax.set_ylabel("波长 $\\lambda_i$（词元）")

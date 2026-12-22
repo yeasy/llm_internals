@@ -1,10 +1,10 @@
-"""生成图 3-5：残差流——各子层从同一条通路读、向同一条通路写。
+"""生成图 3-4：残差流——各子层从同一条通路读、向同一条通路写。
 
 正文位置：03_components/3.5_residual.md
 输出：03_components/_images/ch03_residual_stream.png
 
 横向一条粗带表示宽度固定为 d_model 的残差流；每个子层先从带上读一份并归一化，
-再把自己的输出加回带上。右端标出 h_L = h_0 + 各子层输出之和。
+再把自己的输出加回带上。右下角标出 h_out = h_0 + 各子层输出之和（共 2L 项）。
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def main() -> None:
 
     label(ax, 0.6, 0.8, "蓝：读　青绿：写　通路宽度始终是 d_model",
           fontsize=FS_SMALL, color=MUTED, ha="left")
-    label(ax, 19.4, 0.8, "$h_L = h_0 + \\sum_\\ell F_\\ell$", fontsize=FS_NAME,
+    label(ax, 19.4, 0.8, "$h_{\\mathrm{out}} = h_0 + \\sum_{s=1}^{2L} F_s$", fontsize=FS_NAME,
           color=ACCENT, ha="right")
 
     finish(fig, ax, OUTPUT, xlim=(0, 20.0), ylim=(0.2, 14.8))

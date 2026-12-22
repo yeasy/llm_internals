@@ -1,4 +1,4 @@
-"""生成图 3-3：两矩阵 FFN 与三矩阵 SwiGLU 的形状对照。
+"""生成图 3-2：两矩阵 FFN 与三矩阵 SwiGLU 的形状对照。
 
 正文位置：03_components/3.4_feedforward.md
 输出：03_components/_images/ch03_ffn_shapes.png
@@ -59,8 +59,8 @@ def main() -> None:
 
     box(ax, RX + 0.4, 11.0, 4.2, 1.2, "W_gate", kind="weight", fontsize=FS_TEXT)
     box(ax, RX + 5.4, 11.0, 4.2, 1.2, "W_up", kind="weight", fontsize=FS_TEXT)
-    label(ax, RX + 2.5, 10.4, "[4096, 14336]", fontsize=FS_SMALL, color=DATA_EDGE)
-    label(ax, RX + 7.5, 10.4, "[4096, 14336]", fontsize=FS_SMALL, color=DATA_EDGE)
+    label(ax, RX + 2.2, 10.4, "[4096, 14336]", fontsize=FS_SMALL, color=DATA_EDGE, ha="right")
+    shape(ax, RX + 7.6, 10.4, "[4096, 14336]")
     arrow(ax, (RX + 4.4, 13.2), (RX + 2.5, 12.2), color=MUTED)
     arrow(ax, (RX + 5.6, 13.2), (RX + 7.5, 12.2), color=MUTED)
 

@@ -1,11 +1,13 @@
 # Chapter 2: Why Attention Is Central to the Transformer
 
-Attention is a differentiable lookup. At each position, the model scores a query against the available keys and uses the resulting weights to combine the corresponding values. This chapter examines what the lookup retrieves, what sets the scale of the scores, why multiple heads help, which positions are visible, and how much computation attention requires. Each section relaxes an assumption from the last.
+Attention is a differentiable lookup. At each position, the model scores a query against every key and uses the scores to combine the values. In a model with $$d = 4096$$, the $$O(n^2)$$ term of causal attention catches up with the cost of the projections and feedforward network only at about 49,000 tokens. Yet when a naive implementation trains a 6.7B model, a single sequence of length 4K needs 32 GiB of GPU memory just for its score matrices.
 
-- [Section 2.1](2.1_qkv_intuition.md) explains why attention needs three projections. Without projections, the score matrix is symmetric. When all input vectors have the same norm, each position gives itself the highest score. Two products determine the behavior of a head, $$W^Q (W^K)^\top$$ and $$W^V W^O$$.
-- [Section 2.2](2.2_scaled_dot_product.md): Dividing by $$\sqrt{d_k}$$ makes the scale of the scores independent of head width, but only at initialization. The ratio of two softmax weights depends only on the difference between their scores. As the number of candidates grows, the same score advantage carries less weight.
-- [Section 2.3](2.3_multi_head.md) shows how multi-head attention replaces a single weighted average with $$n_h$$ weighted averages at the same parameter count and computational cost. Head widths are typically 64 to 128. In grouped-query attention (GQA), several query heads share keys and values during inference.
-- [Section 2.4](2.4_self_cross_causal.md): The choice of source sequence for K and V is independent of which entries are visible. A causal mask provides $$n$$ supervision signals in a single training pass and allows the model to cache K and V at earlier positions.
-- [Section 2.5](2.5_complexity_limits.md): The quadratic term catches up with the linear term only at $$n \approx 12d$$. During training, the score matrix is the first to exhaust GPU memory. Decode is constrained by GPU memory bandwidth and KV cache capacity. Beyond computational complexity, attention has four properties that a change of hardware cannot eliminate.
+This chapter covers what the lookup retrieves, the scale of the scores, multiple heads, visibility, and computational limits.
+
+- [Section 2.1](2.1_qkv_intuition.md) explains how three independent projections remove the symmetry of the score matrix and the tendency of each position to score itself highest. It then examines the rank and invariance of the learned products $$W^Q (W^K)^\top$$ and $$W^V W^O$$.
+- [Section 2.2](2.2_scaled_dot_product.md) derives the $$1/\sqrt{d_k}$$ factor, explains how QK-Norm, logit soft-capping, and μP control the score scale, and covers exponential amplification and length dilution in softmax.
+- [Section 2.3](2.3_multi_head.md) covers how attention splits into heads, why head widths are typically 64 to 128, and how GQA and MQA shrink the KV cache.
+- [Section 2.4](2.4_self_cross_causal.md) separates two choices, where K and V come from and which positions are visible, and shows how a causal mask supports both parallel training and the KV cache.
+- [Section 2.5](2.5_complexity_limits.md) works out the compute, memory, and bandwidth costs of training and decoding and describes five structural limitations that do not depend on hardware.
 
 Starting in this chapter, we use row-vector notation throughout (see [Section 2.1.1](2.1_qkv_intuition.md)) and count operations according to the convention in [Section 1.4.5](../01_introduction/1.4_transformer_idea.md).

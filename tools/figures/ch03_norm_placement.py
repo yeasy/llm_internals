@@ -1,10 +1,10 @@
-"""生成图 3-7：归一化放在哪里——Post-Norm、Pre-Norm 与前后双归一化。
+"""生成图 3-6：归一化放在哪里——Post-Norm、Pre-Norm 与前后双归一化。
 
 正文位置：03_components/3.6_layer_norm.md
 输出：03_components/_images/ch03_norm_placement.png
 
-三块并排，每块画一个子层：左边竖直的粗线是恒等路径（残差）。关键差别只有一处——
-恒等路径上有没有归一化。
+三块并排，每块画一个子层：左边竖直的粗线是恒等路径（残差）。Post-Norm 的恒等路径随后
+穿过归一化，另两种不穿过。
 """
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ def panel(ax, cx, title, kind, note):
 def main() -> None:
     use_cjk_font()
     fig, ax = plt.subplots(figsize=(11.6, 6.4))
-    label(ax, 11.4, 16.4, "归一化放在哪里：恒等路径上有没有它，是唯一的结构差别",
+    label(ax, 11.4, 16.4, "归一化放在哪里：看恒等路径上有没有它",
           fontsize=FS_TITLE, bold=True)
     panel(ax, 3.6, "Post-Norm", "post", "原始 Transformer、BERT")
     panel(ax, 11.4, "Pre-Norm", "pre", "GPT-2 起、Llama")
