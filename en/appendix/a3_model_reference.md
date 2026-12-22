@@ -14,7 +14,7 @@ The table focuses on open-weight models analyzed in Chapters 12 through 14. For 
 | BERT-Base / Large | 2018.10 | Encoder | 110M / 340M (all active) | 12 / 24 | 768 / 1,024 | 12/12, 16/16 | 512 | MLM + NSP, learned position and segment embeddings |
 | RoBERTa-Base | 2019.07 | Encoder | 125M (all active) | 12 | 768 | 12 / 12 | 512 | No NSP, dynamic masking, 50K byte-level BPE vocabulary |
 | ALBERT-Base | 2019.09 | Encoder | 12M (all active) | 12 (1 shared layer) | 768 (E=128) | 12 / 12 | 512 | Factorized embeddings + parameter sharing across layers |
-| ModernBERT-Base | 2024.12 | Encoder | 149M (all active) | 22 | 768 | 12 / 12 | 8,192 | RoPE with two base frequencies, GeGLU, 1 global layer in every 3 with a 128-token sliding window in the rest |
+| ModernBERT-Base | 2024.12 | Encoder | 149M (all active) | 22 | 768 | 12 / 12 | 8,192 | RoPE with two bases, GeGLU, 1 global layer in every 3 with a 128-token sliding window in the rest |
 | GPT-2 XL | 2019.02 | Decoder | 1.56B (all active) | 48 | 1,600 | 25 / 25 | 1,024 | Pre-LN, GELU, learned position table |
 | T5-Base / Large | 2019.10 | Enc-Dec | 223M / 738M (all active) | 12+12 / 24+24 | 768 / 1,024 | 12/12, 16/16 | 512 (training) | Text-to-text, RMSNorm, bucketed relative position biases |
 | Llama 2-7B / 70B | 2023.07 | Decoder | 6.7B / 70B (all active) | 32 / 80 | 4,096 / 8,192 | 32/32, 64/8 | 4,096 | Pre-RMSNorm, RoPE, SwiGLU. GQA introduced in 70B |
