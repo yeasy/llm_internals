@@ -86,7 +86,7 @@ python tools/figures/attention_heatmap.py
 | `ch11a_engine_components.py` | 图 11-1 推理引擎的组件与一个请求的路径 | [11.1](../../11_serving/11.1_engines_overview.md) |
 | `ch11a_batching_gantt.py` | 图 11-2 同样 8 个请求的静态批与连续批甘特图 | [11.2](../../11_serving/11.2_continuous_batching.md) |
 | `ch11a_mixed_batch_shapes.py` | 图 11-3 一轮迭代里的混合批 | [11.2](../../11_serving/11.2_continuous_batching.md) |
-| `ch11a_block_table_mapping.py` | Figure 11-4 两个请求的块表指向同一个物理块池（仅英文版引用） | [en/11.2](../../en/11_serving/11.2_continuous_batching.md) |
+| `ch11a_block_table_mapping.py` | Figure 11-8 两个请求的块表指向同一个物理块池（仅英文版引用） | [en/11.4](../../en/11_serving/11.4_kv_memory_management.md) |
 | `ch11_3_request_states.py` | 图 11-4 一个请求在调度器里的状态机 | [11.3](../../11_serving/11.3_scheduler_loop.md) |
 | `ch11_3_schedule_trace.py` | 图 11-5 玩具调度器的 11 步轨迹 | [11.3](../../11_serving/11.3_scheduler_loop.md) |
 | `ch11a_chunked_prefill_timeline.py` | 图 11-6 整段 Prefill 与分块 Prefill 的时间线 | [11.3](../../11_serving/11.3_scheduler_loop.md) |
