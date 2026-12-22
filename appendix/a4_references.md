@@ -257,227 +257,227 @@
 239. Ma, W., et al. (2025). [Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers](https://arxiv.org/abs/2510.11370).
 240. Zhong, T., et al. (2026). [Diagnosing Training Inference Mismatch in LLM Reinforcement Learning via a Zero-Mismatch Reference](https://arxiv.org/abs/2605.14220). *ByteDance & University of Virginia*.
 241. Marek, M., & Ryabinin, M. (2026). [Score Centering Stabilizes Off-policy Reinforcement Learning](https://arxiv.org/abs/2609.20807).
-242. Luo, L., et al. (2026). [Coding Agent Memory Post-training: Unlocking the Memory Potential of Pre-trained File Operations for Long-Horizon Tasks via Reinforcement Learning](https://arxiv.org/abs/2609.34422). *ICLR 2027*.
-243. Lambert, N. (2026). [From Classical RL to Frontier LLMs](https://rlhfbook.com/teach/rl-systems-2026/). 讲义，第 23–63 页讨论异步调度、策略失配与梯度修正。
+242. Aghajohari, M., et al. (2026). [Sampler Replay: Train The Sampler Not The Trainer in Reinforcement Learning with Verifiable Rewards](https://arxiv.org/abs/2611.41862).
+243. Luo, L., et al. (2026). [Coding Agent Memory Post-training: Unlocking the Memory Potential of Pre-trained File Operations for Long-Horizon Tasks via Reinforcement Learning](https://arxiv.org/abs/2609.34422). *ICLR 2027*.
+244. Lambert, N. (2026). [From Classical RL to Frontier LLMs](https://rlhfbook.com/teach/rl-systems-2026/). 讲义，第 23–63 页讨论异步调度、策略失配与梯度修正。
 
 ### 解码、采样、结构化输出与扩散语言模型
 
-244. Wu, Y., et al. (2016). [Google's Neural Machine Translation System: Bridging the Gap between Human and Machine Translation](https://arxiv.org/abs/1609.08144).
-245. Vijayakumar, A., et al. (2016). [Diverse Beam Search: Decoding Diverse Solutions from Neural Sequence Models](https://arxiv.org/abs/1610.02424). *AAAI 2018*.
-246. Koehn, P., & Knowles, R. (2017). [Six Challenges for Neural Machine Translation](https://arxiv.org/abs/1706.03872).
-247. Stahlberg, F., & Byrne, B. (2019). [On NMT Search Errors and Model Errors: Cat Got Your Tongue?](https://arxiv.org/abs/1908.10090). *EMNLP 2019*.
-248. Fan, A., et al. (2018). [Hierarchical Neural Story Generation](https://arxiv.org/abs/1805.04833).
-249. Holtzman, A., et al. (2019). [The Curious Case of Neural Text Degeneration](https://arxiv.org/abs/1904.09751). *ICLR 2020*.
-250. Keskar, N. S., et al. (2019). [CTRL: A Conditional Transformer Language Model for Controllable Generation](https://arxiv.org/abs/1909.05858).
-251. Basu, S., et al. (2020). [Mirostat: A Neural Text Decoding Algorithm that Directly Controls Perplexity](https://arxiv.org/abs/2007.14966).
-252. Meister, C., et al. (2022). [Locally Typical Sampling](https://arxiv.org/abs/2202.00666). *TACL 2023*.
-253. Hewitt, J., et al. (2022). [Truncation Sampling as Language Model Desmoothing](https://arxiv.org/abs/2210.15191). *Findings of EMNLP 2022*.
-254. Nguyen, M., et al. (2024). [Turning Up the Heat: Min-p Sampling for Creative and Coherent LLM Outputs](https://arxiv.org/abs/2407.01082).
-255. Kirchenbauer, J., et al. (2023). [A Watermark for Large Language Models](https://arxiv.org/abs/2301.10226). *ICML 2023*.
-256. Willard, B. T., & Louf, R. (2023). [Efficient Guided Generation for Large Language Models](https://arxiv.org/abs/2307.09702).
-257. Beurer-Kellner, L., et al. (2024). [Guiding LLMs The Right Way: Fast, Non-Invasive Constrained Generation](https://arxiv.org/abs/2403.06988).
-258. Park, K., et al. (2024). [Grammar-Aligned Decoding](https://arxiv.org/abs/2405.21047). *NeurIPS 2024*.
-259. Tam, Z., et al. (2024). [Let Me Speak Freely? A Study on the Impact of Format Restrictions on Performance of Large Language Models](https://arxiv.org/abs/2408.02442).
-260. Dong, Y., et al. (2024). [XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models](https://arxiv.org/abs/2411.15100). *MLSys 2025*.
-261. Austin, J., et al. (2021). [Structured Denoising Diffusion Models in Discrete State-Spaces](https://arxiv.org/abs/2107.03006). *NeurIPS 2021*.
-262. Lou, A., Meng, C. & Ermon, S. (2024). [Discrete Diffusion Modeling by Estimating the Ratios of the Data Distribution](https://arxiv.org/abs/2310.16834). *ICML 2024*.
-263. Sahoo, S., et al. (2024). [Simple and Effective Masked Diffusion Language Models](https://arxiv.org/abs/2406.07524).
-264. Nie, S., et al. (2025). [Large Language Diffusion Models](https://arxiv.org/abs/2502.09992).
-265. Arriola, M., et al. (2025). [Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Models](https://arxiv.org/abs/2503.09573).
-266. Ma, X., et al. (2025). [dKV-Cache: The Cache for Diffusion Language Models](https://arxiv.org/abs/2505.15781).
-267. Wu, C., et al. (2025). [Fast-dLLM: Training-free Acceleration of Diffusion LLM by Enabling KV Cache and Parallel Decoding](https://arxiv.org/abs/2505.22618).
-268. Google DeepMind (2026). [DiffusionGemma Model Card](https://gemma.ai/models/diffusiongemma/model-card/).
+245. Wu, Y., et al. (2016). [Google's Neural Machine Translation System: Bridging the Gap between Human and Machine Translation](https://arxiv.org/abs/1609.08144).
+246. Vijayakumar, A., et al. (2016). [Diverse Beam Search: Decoding Diverse Solutions from Neural Sequence Models](https://arxiv.org/abs/1610.02424). *AAAI 2018*.
+247. Koehn, P., & Knowles, R. (2017). [Six Challenges for Neural Machine Translation](https://arxiv.org/abs/1706.03872).
+248. Stahlberg, F., & Byrne, B. (2019). [On NMT Search Errors and Model Errors: Cat Got Your Tongue?](https://arxiv.org/abs/1908.10090). *EMNLP 2019*.
+249. Fan, A., et al. (2018). [Hierarchical Neural Story Generation](https://arxiv.org/abs/1805.04833).
+250. Holtzman, A., et al. (2019). [The Curious Case of Neural Text Degeneration](https://arxiv.org/abs/1904.09751). *ICLR 2020*.
+251. Keskar, N. S., et al. (2019). [CTRL: A Conditional Transformer Language Model for Controllable Generation](https://arxiv.org/abs/1909.05858).
+252. Basu, S., et al. (2020). [Mirostat: A Neural Text Decoding Algorithm that Directly Controls Perplexity](https://arxiv.org/abs/2007.14966).
+253. Meister, C., et al. (2022). [Locally Typical Sampling](https://arxiv.org/abs/2202.00666). *TACL 2023*.
+254. Hewitt, J., et al. (2022). [Truncation Sampling as Language Model Desmoothing](https://arxiv.org/abs/2210.15191). *Findings of EMNLP 2022*.
+255. Nguyen, M., et al. (2024). [Turning Up the Heat: Min-p Sampling for Creative and Coherent LLM Outputs](https://arxiv.org/abs/2407.01082).
+256. Kirchenbauer, J., et al. (2023). [A Watermark for Large Language Models](https://arxiv.org/abs/2301.10226). *ICML 2023*.
+257. Willard, B. T., & Louf, R. (2023). [Efficient Guided Generation for Large Language Models](https://arxiv.org/abs/2307.09702).
+258. Beurer-Kellner, L., et al. (2024). [Guiding LLMs The Right Way: Fast, Non-Invasive Constrained Generation](https://arxiv.org/abs/2403.06988).
+259. Park, K., et al. (2024). [Grammar-Aligned Decoding](https://arxiv.org/abs/2405.21047). *NeurIPS 2024*.
+260. Tam, Z., et al. (2024). [Let Me Speak Freely? A Study on the Impact of Format Restrictions on Performance of Large Language Models](https://arxiv.org/abs/2408.02442).
+261. Dong, Y., et al. (2024). [XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models](https://arxiv.org/abs/2411.15100). *MLSys 2025*.
+262. Austin, J., et al. (2021). [Structured Denoising Diffusion Models in Discrete State-Spaces](https://arxiv.org/abs/2107.03006). *NeurIPS 2021*.
+263. Lou, A., Meng, C. & Ermon, S. (2024). [Discrete Diffusion Modeling by Estimating the Ratios of the Data Distribution](https://arxiv.org/abs/2310.16834). *ICML 2024*.
+264. Sahoo, S., et al. (2024). [Simple and Effective Masked Diffusion Language Models](https://arxiv.org/abs/2406.07524).
+265. Nie, S., et al. (2025). [Large Language Diffusion Models](https://arxiv.org/abs/2502.09992).
+266. Arriola, M., et al. (2025). [Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Models](https://arxiv.org/abs/2503.09573).
+267. Ma, X., et al. (2025). [dKV-Cache: The Cache for Diffusion Language Models](https://arxiv.org/abs/2505.15781).
+268. Wu, C., et al. (2025). [Fast-dLLM: Training-free Acceleration of Diffusion LLM by Enabling KV Cache and Parallel Decoding](https://arxiv.org/abs/2505.22618).
+269. Google DeepMind (2026). [DiffusionGemma Model Card](https://gemma.ai/models/diffusiongemma/model-card/).
 
 ### 推理优化、量化、剪枝、蒸馏与投机解码
 
-269. Milakov, M. & Gimelshein, N. (2018). [Online normalizer calculation for softmax](https://arxiv.org/abs/1805.02867). *NVIDIA*.
-270. Ivanov, A., et al. (2020). [Data Movement Is All You Need: A Case Study on Optimizing Transformers](https://arxiv.org/abs/2007.00072). *MLSys 2021*.
-271. Dao, T., et al. (2022). [FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness](https://arxiv.org/abs/2205.14135). *NeurIPS 2022*.
-272. Dao, T. (2023). [FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691).
-273. Shah, J., et al. (2024). [FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision](https://arxiv.org/abs/2407.08608).
-274. Ye, Z., et al. (2025). [FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving](https://arxiv.org/abs/2501.01005). *MLSys 2025*.
-275. Zadouri, T., et al. (2026). [FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling](https://arxiv.org/abs/2603.05451).
-276. Zhao, C., et al. (2025). [Insights into DeepSeek-V3: Scaling Challenges and Reflections on Hardware for AI Architectures](https://arxiv.org/abs/2505.09343).
-277. StepFun. (2025). [Step-3 is Large yet Affordable: Model-system Co-design for Cost-effective Decoding](https://arxiv.org/abs/2507.19427).
-278. Dettmers, T., et al. (2022). [LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale](https://arxiv.org/abs/2208.07339). *NeurIPS 2022*.
-279. Frantar, E., et al. (2022). [GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers](https://arxiv.org/abs/2210.17323). *ICLR 2023*.
-280. Xiao, G., et al. (2022). [SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models](https://arxiv.org/abs/2211.10438). *ICML 2023*.
-281. Dettmers, T., & Zettlemoyer, L. (2022). [The case for 4-bit precision: k-bit Inference Scaling Laws](https://arxiv.org/abs/2212.09720).
-282. Lin, J., et al. (2023). [AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration](https://arxiv.org/abs/2306.00978). *MLSys 2024*.
-283. Liu, Z., et al. (2024). [KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache](https://arxiv.org/abs/2402.02750).
-284. Ashkboos, S., et al. (2024). [QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs](https://arxiv.org/abs/2404.00456).
-285. Liu, Z., et al. (2024). [SpinQuant: LLM quantization with learned rotations](https://arxiv.org/abs/2405.16406). *ICLR 2025*.
-286. Mishra, A., et al. (2021). [Accelerating Sparse Deep Neural Networks](https://arxiv.org/abs/2104.08378).
-287. Frantar, E., & Alistarh, D. (2023). [SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot](https://arxiv.org/abs/2301.00774).
-288. Sun, M., et al. (2023). [A Simple and Effective Pruning Approach for Large Language Models](https://arxiv.org/abs/2306.11695). *ICLR 2024*.
-289. Gromov, A., et al. (2024). [The Unreasonable Ineffectiveness of the Deeper Layers](https://arxiv.org/abs/2403.17887). *ICLR 2025*.
-290. Muralidharan, S., et al. (2024). [Compact Language Models via Pruning and Knowledge Distillation](https://arxiv.org/abs/2407.14679).
-291. Hinton, G., et al. (2015). [Distilling the Knowledge in a Neural Network](https://arxiv.org/abs/1503.02531).
-292. Kim, Y., & Rush, A. M. (2016). [Sequence-Level Knowledge Distillation](https://arxiv.org/abs/1606.07947). *EMNLP 2016*.
-293. Mirzadeh, S., et al. (2019). [Improved Knowledge Distillation via Teacher Assistant](https://arxiv.org/abs/1902.03393). *AAAI 2020*.
-294. Sanh, V., et al. (2019). [DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter](https://arxiv.org/abs/1910.01108).
-295. Gu, Y., et al. (2023). [MiniLLM: On-Policy Distillation of Large Language Models](https://arxiv.org/abs/2306.08543). *ICLR 2024*.
-296. Agarwal, R., et al. (2023). [On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes](https://arxiv.org/abs/2306.13649). *ICLR 2024*.
-297. Leviathan, Y., et al. (2023). [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192). *ICML 2023*.
-298. Chen, C., et al. (2023). [Accelerating Large Language Model Decoding with Speculative Sampling](https://arxiv.org/abs/2302.01318).
-299. Cai, T., et al. (2024). [Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads](https://arxiv.org/abs/2401.10774).
-300. Li, Y., et al. (2024). [EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty](https://arxiv.org/abs/2401.15077).
-301. Li, Y., et al. (2024). [EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees](https://arxiv.org/abs/2406.16858).
-302. Li, Y., et al. (2025). [EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test](https://arxiv.org/abs/2503.01840).
-303. Fu, Y., et al. (2024). [Break the Sequential Dependency of LLM Inference Using Lookahead Decoding](https://arxiv.org/abs/2402.02057).
-304. Chen, J., Liang, Y. & Liu, Z. (2026). [DFlash: Block Diffusion for Flash Speculative Decoding](https://arxiv.org/abs/2602.06036). *ICML 2026*.
-305. Cheng, X., et al. (2026). [DSpark: Confidence-Scheduled Speculative Decoding with Semi-Autoregressive Generation](https://arxiv.org/abs/2607.05147). *DeepSeek*.
+270. Milakov, M. & Gimelshein, N. (2018). [Online normalizer calculation for softmax](https://arxiv.org/abs/1805.02867). *NVIDIA*.
+271. Ivanov, A., et al. (2020). [Data Movement Is All You Need: A Case Study on Optimizing Transformers](https://arxiv.org/abs/2007.00072). *MLSys 2021*.
+272. Dao, T., et al. (2022). [FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness](https://arxiv.org/abs/2205.14135). *NeurIPS 2022*.
+273. Dao, T. (2023). [FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691).
+274. Shah, J., et al. (2024). [FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision](https://arxiv.org/abs/2407.08608).
+275. Ye, Z., et al. (2025). [FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving](https://arxiv.org/abs/2501.01005). *MLSys 2025*.
+276. Zadouri, T., et al. (2026). [FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling](https://arxiv.org/abs/2603.05451).
+277. Zhao, C., et al. (2025). [Insights into DeepSeek-V3: Scaling Challenges and Reflections on Hardware for AI Architectures](https://arxiv.org/abs/2505.09343).
+278. StepFun. (2025). [Step-3 is Large yet Affordable: Model-system Co-design for Cost-effective Decoding](https://arxiv.org/abs/2507.19427).
+279. Dettmers, T., et al. (2022). [LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale](https://arxiv.org/abs/2208.07339). *NeurIPS 2022*.
+280. Frantar, E., et al. (2022). [GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers](https://arxiv.org/abs/2210.17323). *ICLR 2023*.
+281. Xiao, G., et al. (2022). [SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models](https://arxiv.org/abs/2211.10438). *ICML 2023*.
+282. Dettmers, T., & Zettlemoyer, L. (2022). [The case for 4-bit precision: k-bit Inference Scaling Laws](https://arxiv.org/abs/2212.09720).
+283. Lin, J., et al. (2023). [AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration](https://arxiv.org/abs/2306.00978). *MLSys 2024*.
+284. Liu, Z., et al. (2024). [KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache](https://arxiv.org/abs/2402.02750).
+285. Ashkboos, S., et al. (2024). [QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs](https://arxiv.org/abs/2404.00456).
+286. Liu, Z., et al. (2024). [SpinQuant: LLM quantization with learned rotations](https://arxiv.org/abs/2405.16406). *ICLR 2025*.
+287. Mishra, A., et al. (2021). [Accelerating Sparse Deep Neural Networks](https://arxiv.org/abs/2104.08378).
+288. Frantar, E., & Alistarh, D. (2023). [SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot](https://arxiv.org/abs/2301.00774).
+289. Sun, M., et al. (2023). [A Simple and Effective Pruning Approach for Large Language Models](https://arxiv.org/abs/2306.11695). *ICLR 2024*.
+290. Gromov, A., et al. (2024). [The Unreasonable Ineffectiveness of the Deeper Layers](https://arxiv.org/abs/2403.17887). *ICLR 2025*.
+291. Muralidharan, S., et al. (2024). [Compact Language Models via Pruning and Knowledge Distillation](https://arxiv.org/abs/2407.14679).
+292. Hinton, G., et al. (2015). [Distilling the Knowledge in a Neural Network](https://arxiv.org/abs/1503.02531).
+293. Kim, Y., & Rush, A. M. (2016). [Sequence-Level Knowledge Distillation](https://arxiv.org/abs/1606.07947). *EMNLP 2016*.
+294. Mirzadeh, S., et al. (2019). [Improved Knowledge Distillation via Teacher Assistant](https://arxiv.org/abs/1902.03393). *AAAI 2020*.
+295. Sanh, V., et al. (2019). [DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter](https://arxiv.org/abs/1910.01108).
+296. Gu, Y., et al. (2023). [MiniLLM: On-Policy Distillation of Large Language Models](https://arxiv.org/abs/2306.08543). *ICLR 2024*.
+297. Agarwal, R., et al. (2023). [On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes](https://arxiv.org/abs/2306.13649). *ICLR 2024*.
+298. Leviathan, Y., et al. (2023). [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192). *ICML 2023*.
+299. Chen, C., et al. (2023). [Accelerating Large Language Model Decoding with Speculative Sampling](https://arxiv.org/abs/2302.01318).
+300. Cai, T., et al. (2024). [Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads](https://arxiv.org/abs/2401.10774).
+301. Li, Y., et al. (2024). [EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty](https://arxiv.org/abs/2401.15077).
+302. Li, Y., et al. (2024). [EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees](https://arxiv.org/abs/2406.16858).
+303. Li, Y., et al. (2025). [EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test](https://arxiv.org/abs/2503.01840).
+304. Fu, Y., et al. (2024). [Break the Sequential Dependency of LLM Inference Using Lookahead Decoding](https://arxiv.org/abs/2402.02057).
+305. Chen, J., Liang, Y. & Liu, Z. (2026). [DFlash: Block Diffusion for Flash Speculative Decoding](https://arxiv.org/abs/2602.06036). *ICML 2026*.
+306. Cheng, X., et al. (2026). [DSpark: Confidence-Scheduled Speculative Decoding with Semi-Autoregressive Generation](https://arxiv.org/abs/2607.05147). *DeepSeek*.
 
 ### 推理服务系统与调度
 
-306. Yu, G.-I., et al. (2022). [Orca: A Distributed Serving System for Transformer-Based Generative Models](https://www.usenix.org/conference/osdi22/presentation/yu). *OSDI 2022*.
-307. Pope, R., et al. (2022). [Efficiently Scaling Transformer Inference](https://arxiv.org/abs/2211.05102).
-308. Kwon, W., et al. (2023). [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180). *SOSP 2023*.
-309. Zheng, L., et al. (2023). [SGLang: Efficient Execution of Structured Language Model Programs](https://arxiv.org/abs/2312.07104).
-310. Holmes, C., et al. (2024). [DeepSpeed-FastGen: High-throughput Text Generation for LLMs via MII and DeepSpeed-Inference](https://arxiv.org/abs/2401.08671).
-311. Agrawal, A., et al. (2024). [Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve](https://arxiv.org/abs/2403.02310). *OSDI 2024*.
-312. Patel, P., et al. (2023). [Splitwise: Efficient generative LLM inference using phase splitting](https://arxiv.org/abs/2311.18677).
-313. Zhong, Y., et al. (2024). [DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving](https://arxiv.org/abs/2401.09670).
-314. Qin, R., et al. (2024). [Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving](https://arxiv.org/abs/2407.00079).
-315. Zhu, R., et al. (2025). [MegaScale-Infer: Serving Mixture-of-Experts at Scale with Disaggregated Expert Parallelism](https://arxiv.org/abs/2504.02263).
-316. Chen, L., et al. (2023). [Punica: Multi-Tenant LoRA Serving](https://arxiv.org/abs/2310.18547).
-317. Sheng, Y., et al. (2023). [S-LoRA: Serving Thousands of Concurrent LoRA Adapters](https://arxiv.org/abs/2311.03285).
-318. Sheng, Y., et al. (2023). [Fairness in Serving Large Language Models](https://arxiv.org/abs/2401.00588).
-319. Srivatsa, V., et al. (2024). [Preble: Efficient Distributed Prompt Scheduling for LLM Serving](https://arxiv.org/abs/2407.00023).
-320. Fu, Y., et al. (2024). [Efficient LLM Scheduling by Learning to Rank](https://arxiv.org/abs/2408.15792).
-321. Lei, Y., et al. (2026). [The Energy Cost of Execution-Idle in GPU Clusters](https://arxiv.org/abs/2604.04745).
+307. Yu, G.-I., et al. (2022). [Orca: A Distributed Serving System for Transformer-Based Generative Models](https://www.usenix.org/conference/osdi22/presentation/yu). *OSDI 2022*.
+308. Pope, R., et al. (2022). [Efficiently Scaling Transformer Inference](https://arxiv.org/abs/2211.05102).
+309. Kwon, W., et al. (2023). [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180). *SOSP 2023*.
+310. Zheng, L., et al. (2023). [SGLang: Efficient Execution of Structured Language Model Programs](https://arxiv.org/abs/2312.07104).
+311. Holmes, C., et al. (2024). [DeepSpeed-FastGen: High-throughput Text Generation for LLMs via MII and DeepSpeed-Inference](https://arxiv.org/abs/2401.08671).
+312. Agrawal, A., et al. (2024). [Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve](https://arxiv.org/abs/2403.02310). *OSDI 2024*.
+313. Patel, P., et al. (2023). [Splitwise: Efficient generative LLM inference using phase splitting](https://arxiv.org/abs/2311.18677).
+314. Zhong, Y., et al. (2024). [DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving](https://arxiv.org/abs/2401.09670).
+315. Qin, R., et al. (2024). [Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving](https://arxiv.org/abs/2407.00079).
+316. Zhu, R., et al. (2025). [MegaScale-Infer: Serving Mixture-of-Experts at Scale with Disaggregated Expert Parallelism](https://arxiv.org/abs/2504.02263).
+317. Chen, L., et al. (2023). [Punica: Multi-Tenant LoRA Serving](https://arxiv.org/abs/2310.18547).
+318. Sheng, Y., et al. (2023). [S-LoRA: Serving Thousands of Concurrent LoRA Adapters](https://arxiv.org/abs/2311.03285).
+319. Sheng, Y., et al. (2023). [Fairness in Serving Large Language Models](https://arxiv.org/abs/2401.00588).
+320. Srivatsa, V., et al. (2024). [Preble: Efficient Distributed Prompt Scheduling for LLM Serving](https://arxiv.org/abs/2407.00023).
+321. Fu, Y., et al. (2024). [Efficient LLM Scheduling by Learning to Rank](https://arxiv.org/abs/2408.15792).
+322. Lei, Y., et al. (2026). [The Energy Cost of Execution-Idle in GPU Clusters](https://arxiv.org/abs/2604.04745).
 
 ### 前沿架构：混合专家、线性注意力、状态空间与多模态
 
-322. Shazeer, N., et al. (2017). [Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer](https://arxiv.org/abs/1701.06538). *ICLR 2017*.
-323. Fedus, W., et al. (2021). [Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity](https://arxiv.org/abs/2101.03961). *JMLR 2022*.
-324. Zhou, Y., et al. (2022). [Mixture-of-Experts with Expert Choice Routing](https://arxiv.org/abs/2202.09368).
-325. Zoph, B., et al. (2022). [ST-MoE: Designing Stable and Transferable Sparse Expert Models](https://arxiv.org/abs/2202.08906).
-326. Komatsuzaki, A., et al. (2022). [Sparse Upcycling: Training Mixture-of-Experts from Dense Checkpoints](https://arxiv.org/abs/2212.05055).
-327. Elango, V., et al. (2026). [LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts](https://arxiv.org/abs/2601.18089).
-328. Cheng, X., et al. (2026). [Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models](https://arxiv.org/abs/2601.07372).
-329. Katharopoulos, A., et al. (2020). [Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention](https://arxiv.org/abs/2006.16236). *ICML 2020*.
-330. Yang, S., et al. (2023). [Gated Linear Attention Transformers with Hardware-Efficient Training](https://arxiv.org/abs/2312.06635).
-331. Yang, S., et al. (2024). [Parallelizing Linear Transformers with the Delta Rule over Sequence Length](https://arxiv.org/abs/2406.06484).
-332. MiniMax. (2025). [MiniMax-01: Scaling Foundation Models with Lightning Attention](https://arxiv.org/abs/2501.08313).
-333. MiniMax. (2025). [MiniMax-M1: Scaling Test-Time Compute Efficiently with Lightning Attention](https://arxiv.org/abs/2506.13585).
-334. Kimi Team. (2025). [Kimi Linear: An Expressive, Efficient Attention Architecture](https://arxiv.org/abs/2510.26692).
-335. Gu, A., Goel, K., & Ré, C. (2021). [Efficiently Modeling Long Sequences with Structured State Spaces](https://arxiv.org/abs/2111.00396). *ICLR 2022*.
-336. Gu, A. & Dao, T. (2023; revised 2024). [Mamba: Linear-Time Sequence Modeling with Selective State Spaces](https://arxiv.org/abs/2312.00752).
-337. Dao, T., & Gu, A. (2024). [Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality](https://arxiv.org/abs/2405.21060). *ICML 2024*.
-338. Waleffe, R., et al. (2024). [An Empirical Study of Mamba-based Language Models](https://arxiv.org/abs/2406.07887).
-339. Lahoti, A., et al. (2026). [Mamba-3: Improved Sequence Modeling using State Space Principles](https://arxiv.org/abs/2603.15569).
-340. Lieber, O., et al. (2024). [Jamba: A Hybrid Transformer-Mamba Language Model](https://arxiv.org/abs/2403.19887).
-341. Behrouz, A., et al. (2024). [Titans: Learning to Memorize at Test Time](https://arxiv.org/abs/2501.00663).
-342. Dosovitskiy, A., et al. (2020). [An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929).
-343. Radford, A., et al. (2021). [Learning Transferable Visual Models From Natural Language Supervision](https://arxiv.org/abs/2103.00020).
-344. Dehghani, M., et al. (2023). [Scaling Vision Transformers to 22 Billion Parameters](https://arxiv.org/abs/2302.05442).
-345. Dehghani, M., et al. (2023). [Patch n' Pack: NaViT, a Vision Transformer for any Aspect Ratio and Resolution](https://arxiv.org/abs/2307.06304).
-346. Alayrac, J.-B., et al. (2022). [Flamingo: a Visual Language Model for Few-Shot Learning](https://arxiv.org/abs/2204.14198). *NeurIPS 2022*.
-347. Li, J., et al. (2023). [BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models](https://arxiv.org/abs/2301.12597). *ICML 2023*.
-348. Liu, H., et al. (2023). [Visual Instruction Tuning (LLaVA)](https://arxiv.org/abs/2304.08485). *NeurIPS 2023*.
-349. Chameleon Team. (2024). [Chameleon: Mixed-Modal Early-Fusion Foundation Models](https://arxiv.org/abs/2405.09818).
-350. Zhou, C., et al. (2024). [Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model](https://arxiv.org/abs/2408.11039).
-351. Wang, P., et al. (2024). [Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution](https://arxiv.org/abs/2409.12191).
-352. Xu, J., et al. (2025). [Qwen2.5-Omni Technical Report](https://arxiv.org/abs/2503.20215).
-353. Wang, D., et al. (2025). [Autoregressive Semantic Visual Reconstruction Helps VLMs Understand Better](https://arxiv.org/abs/2506.09040).
-354. Saharia, C., et al. (2022). [Photorealistic Text-to-Image Diffusion Models with Deep Language Understanding](https://arxiv.org/abs/2205.11487).
-355. Défossez, A., et al. (2022). [High Fidelity Neural Audio Compression](https://arxiv.org/abs/2210.13438).
-356. Défossez, A., et al. (2024). [Moshi: a speech-text foundation model for real-time dialogue](https://arxiv.org/abs/2410.00037).
+323. Shazeer, N., et al. (2017). [Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer](https://arxiv.org/abs/1701.06538). *ICLR 2017*.
+324. Fedus, W., et al. (2021). [Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity](https://arxiv.org/abs/2101.03961). *JMLR 2022*.
+325. Zhou, Y., et al. (2022). [Mixture-of-Experts with Expert Choice Routing](https://arxiv.org/abs/2202.09368).
+326. Zoph, B., et al. (2022). [ST-MoE: Designing Stable and Transferable Sparse Expert Models](https://arxiv.org/abs/2202.08906).
+327. Komatsuzaki, A., et al. (2022). [Sparse Upcycling: Training Mixture-of-Experts from Dense Checkpoints](https://arxiv.org/abs/2212.05055).
+328. Elango, V., et al. (2026). [LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts](https://arxiv.org/abs/2601.18089).
+329. Cheng, X., et al. (2026). [Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models](https://arxiv.org/abs/2601.07372).
+330. Katharopoulos, A., et al. (2020). [Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention](https://arxiv.org/abs/2006.16236). *ICML 2020*.
+331. Yang, S., et al. (2023). [Gated Linear Attention Transformers with Hardware-Efficient Training](https://arxiv.org/abs/2312.06635).
+332. Yang, S., et al. (2024). [Parallelizing Linear Transformers with the Delta Rule over Sequence Length](https://arxiv.org/abs/2406.06484).
+333. MiniMax. (2025). [MiniMax-01: Scaling Foundation Models with Lightning Attention](https://arxiv.org/abs/2501.08313).
+334. MiniMax. (2025). [MiniMax-M1: Scaling Test-Time Compute Efficiently with Lightning Attention](https://arxiv.org/abs/2506.13585).
+335. Kimi Team. (2025). [Kimi Linear: An Expressive, Efficient Attention Architecture](https://arxiv.org/abs/2510.26692).
+336. Gu, A., Goel, K., & Ré, C. (2021). [Efficiently Modeling Long Sequences with Structured State Spaces](https://arxiv.org/abs/2111.00396). *ICLR 2022*.
+337. Gu, A. & Dao, T. (2023; revised 2024). [Mamba: Linear-Time Sequence Modeling with Selective State Spaces](https://arxiv.org/abs/2312.00752).
+338. Dao, T., & Gu, A. (2024). [Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality](https://arxiv.org/abs/2405.21060). *ICML 2024*.
+339. Waleffe, R., et al. (2024). [An Empirical Study of Mamba-based Language Models](https://arxiv.org/abs/2406.07887).
+340. Lahoti, A., et al. (2026). [Mamba-3: Improved Sequence Modeling using State Space Principles](https://arxiv.org/abs/2603.15569).
+341. Lieber, O., et al. (2024). [Jamba: A Hybrid Transformer-Mamba Language Model](https://arxiv.org/abs/2403.19887).
+342. Behrouz, A., et al. (2024). [Titans: Learning to Memorize at Test Time](https://arxiv.org/abs/2501.00663).
+343. Dosovitskiy, A., et al. (2020). [An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929).
+344. Radford, A., et al. (2021). [Learning Transferable Visual Models From Natural Language Supervision](https://arxiv.org/abs/2103.00020).
+345. Dehghani, M., et al. (2023). [Scaling Vision Transformers to 22 Billion Parameters](https://arxiv.org/abs/2302.05442).
+346. Dehghani, M., et al. (2023). [Patch n' Pack: NaViT, a Vision Transformer for any Aspect Ratio and Resolution](https://arxiv.org/abs/2307.06304).
+347. Alayrac, J.-B., et al. (2022). [Flamingo: a Visual Language Model for Few-Shot Learning](https://arxiv.org/abs/2204.14198). *NeurIPS 2022*.
+348. Li, J., et al. (2023). [BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models](https://arxiv.org/abs/2301.12597). *ICML 2023*.
+349. Liu, H., et al. (2023). [Visual Instruction Tuning (LLaVA)](https://arxiv.org/abs/2304.08485). *NeurIPS 2023*.
+350. Chameleon Team. (2024). [Chameleon: Mixed-Modal Early-Fusion Foundation Models](https://arxiv.org/abs/2405.09818).
+351. Zhou, C., et al. (2024). [Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model](https://arxiv.org/abs/2408.11039).
+352. Wang, P., et al. (2024). [Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution](https://arxiv.org/abs/2409.12191).
+353. Xu, J., et al. (2025). [Qwen2.5-Omni Technical Report](https://arxiv.org/abs/2503.20215).
+354. Wang, D., et al. (2025). [Autoregressive Semantic Visual Reconstruction Helps VLMs Understand Better](https://arxiv.org/abs/2506.09040).
+355. Saharia, C., et al. (2022). [Photorealistic Text-to-Image Diffusion Models with Deep Language Understanding](https://arxiv.org/abs/2205.11487).
+356. Défossez, A., et al. (2022). [High Fidelity Neural Audio Compression](https://arxiv.org/abs/2210.13438).
+357. Défossez, A., et al. (2024). [Moshi: a speech-text foundation model for real-time dialogue](https://arxiv.org/abs/2410.00037).
 
 ### 检索、嵌入、推理、智能体、长上下文与可解释性
 
-357. Mikolov, T., et al. (2013). [Efficient Estimation of Word Representations in Vector Space](https://arxiv.org/abs/1301.3781).
-358. Ethayarajh, K. (2019). [How Contextual are Contextualized Word Representations? Comparing the Geometry of BERT, ELMo, and GPT-2 Embeddings](https://arxiv.org/abs/1909.00512). *EMNLP 2019*.
-359. Reimers, N., & Gurevych, I. (2019). [Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks](https://arxiv.org/abs/1908.10084). *EMNLP 2019*.
-360. Li, B., et al. (2020). [On the Sentence Embeddings from Pre-trained Language Models](https://arxiv.org/abs/2011.05864).
-361. Karpukhin, V., et al. (2020). [Dense Passage Retrieval for Open-Domain Question Answering](https://arxiv.org/abs/2004.04906). *EMNLP 2020*.
-362. Xiong, L., et al. (2020). [Approximate Nearest Neighbor Negative Contrastive Learning for Dense Text Retrieval](https://arxiv.org/abs/2007.00808).
-363. Qu, Y., et al. (2020). [RocketQA: An Optimized Training Approach to Dense Passage Retrieval for Open-Domain Question Answering](https://arxiv.org/abs/2010.08191).
-364. Gao, L., et al. (2021). [Scaling Deep Contrastive Learning Batch Size under Memory Limited Setup](https://arxiv.org/abs/2101.06983).
-365. Thakur, N., et al. (2021). [BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models](https://arxiv.org/abs/2104.08663).
-366. Kusupati, A., et al. (2022). [Matryoshka Representation Learning](https://arxiv.org/abs/2205.13147).
-367. Muennighoff, N., et al. (2022). [MTEB: Massive Text Embedding Benchmark](https://arxiv.org/abs/2210.07316).
-368. Wang, L., et al. (2022). [Text Embeddings by Weakly-Supervised Contrastive Pre-training](https://arxiv.org/abs/2212.03533).
-369. Li, Z., et al. (2023). [Towards General Text Embeddings with Multi-stage Contrastive Learning](https://arxiv.org/abs/2308.03281).
-370. Wang, L., et al. (2023). [Improving Text Embeddings with Large Language Models](https://arxiv.org/abs/2401.00368).
-371. Chen, J., et al. (2024). [M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation](https://arxiv.org/abs/2402.03216).
-372. BehnamGhader, P., et al. (2024). [LLM2Vec: Large Language Models Are Secretly Powerful Text Encoders](https://arxiv.org/abs/2404.05961).
-373. Lee, C., et al. (2024). [NV-Embed: Improved Techniques for Training LLMs as Generalist Embedding Models](https://arxiv.org/abs/2405.17428).
-374. Faysse, M., et al. (2024). [ColPali: Efficient Document Retrieval with Vision Language Models](https://arxiv.org/abs/2407.01449). *ICLR 2025*.
-375. Günther, M., et al. (2024). [Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models](https://arxiv.org/abs/2409.04701).
-376. Lewis, P., et al. (2020). [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401).
-377. Wei, J., et al. (2022). [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903). *NeurIPS 2022*.
-378. Kojima, T., et al. (2022). [Large Language Models are Zero-Shot Reasoners](https://arxiv.org/abs/2205.11916). *NeurIPS 2022*.
-379. Wang, X., et al. (2022). [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171). *ICLR 2023*.
-380. Yao, S., et al. (2022). [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629). *ICLR 2023*.
-381. Yao, S., et al. (2023). [Tree of Thoughts: Deliberate Problem Solving with Large Language Models](https://arxiv.org/abs/2305.10601).
-382. Besta, M., et al. (2023). [Graph of Thoughts: Solving Elaborate Problems with Large Language Models](https://arxiv.org/abs/2308.09687).
-383. Lightman, H., et al. (2023). [Let's Verify Step by Step](https://arxiv.org/abs/2305.20050).
-384. Merrill, W., & Sabharwal, A. (2023). [The Expressive Power of Transformers with Chain of Thought](https://arxiv.org/abs/2310.07923). *ICLR 2024*.
-385. Hao, S., et al. (2024). [Training Large Language Models to Reason in a Continuous Latent Space (Coconut)](https://arxiv.org/abs/2412.06769).
-386. Zhu, R.-J., et al. (2025). [Scaling Latent Reasoning via Looped Language Models](https://arxiv.org/abs/2510.25741).
-387. Sesodia, M., et al. (2026). [Inside the Loop: A Mechanistic Study of Looped Transformers on Permutation Traversal](https://arxiv.org/abs/2610.24135). *NeurIPS 2026*.
-388. Brown, B., et al. (2024). [Large Language Monkeys: Scaling Inference Compute with Repeated Sampling](https://arxiv.org/abs/2407.21787).
-389. Snell, C., et al. (2024). [Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters](https://arxiv.org/abs/2408.03314).
-390. Muennighoff, N., et al. (2025). [s1: Simple test-time scaling](https://arxiv.org/abs/2501.19393).
-391. Zhao, A., et al. (2026). [On-Policy Supervised Fine-Tuning for Efficient Reasoning](https://arxiv.org/abs/2602.13407).
-392. Chen, Y., et al. (2025). [Reasoning Models Don't Always Say What They Think](https://arxiv.org/abs/2505.05410). *Anthropic*.
-393. Yao, S., et al. (2024). [τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains](https://arxiv.org/abs/2406.12045).
-394. Fu, D., et al. (2025). [Interaction as Intelligence Part II: Asynchronous Human-Agent Rollout for Long-Horizon Task Training](https://arxiv.org/abs/2510.27630).
-395. Fei, W., et al. (2026). [StateForge: Synthesizing Verifiable Long-Horizon Data for Tool-Using Agents via State-Change Supervision](https://arxiv.org/abs/2611.38108).
-396. Pakhomov, E., et al. (2025). [Convomem Benchmark: Why Your First 150 Conversations Don't Need RAG](https://arxiv.org/abs/2511.10523).
-397. Papineni, K., et al. (2002). [BLEU: a Method for Automatic Evaluation of Machine Translation](https://aclanthology.org/P02-1040/). *ACL 2002*.
-398. Chen, M., et al. (2021). [Evaluating Large Language Models Trained on Code](https://arxiv.org/abs/2107.03374).
-399. Zheng, L., et al. (2023). [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685).
-400. Chiang, W.-L., et al. (2024). [Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference](https://arxiv.org/abs/2403.04132).
-401. Panickssery, A., et al. (2024). [LLM Evaluators Recognize and Favor Their Own Generations](https://arxiv.org/abs/2404.13076).
-402. Wataoka, K., et al. (2024). [Self-Preference Bias in LLM-as-a-Judge](https://arxiv.org/abs/2410.21819).
-403. Bishop, J. A., et al. (2024). [LongDocFACTScore: Evaluating the Factuality of Long Document Abstractive Summarisation](https://aclanthology.org/2024.lrec-main.941/). *LREC-COLING 2024*.
-404. Yang, S., et al. (2023). [Rethinking Benchmark and Contamination for Language Models with Rephrased Samples](https://arxiv.org/abs/2311.04850).
-405. Zhang, H., et al. (2024). [A Careful Examination of Large Language Model Performance on Grade School Arithmetic](https://arxiv.org/abs/2405.00332). *NeurIPS 2024*.
-406. Khandelwal, U., et al. (2018). [Sharp Nearby, Fuzzy Far Away: How Neural Language Models Use Context](https://arxiv.org/abs/1805.04623).
-407. Liu, N. F., et al. (2023). [Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172). *TACL 2024*.
-408. Zhang, Z., et al. (2023). [H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models](https://arxiv.org/abs/2306.14048).
-409. Tang, J., et al. (2024). [Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference](https://arxiv.org/abs/2406.10774). *ICML 2024*.
-410. Li, Y., et al. (2024). [SnapKV: LLM Knows What You are Looking for Before Generation](https://arxiv.org/abs/2404.14469).
-411. Bai, Y., et al. (2023). [LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding](https://arxiv.org/abs/2308.14508). *ACL 2024*.
-412. Zhang, X., et al. (2024). [InfiniteBench: Extending Long Context Evaluation Beyond 100K Tokens](https://arxiv.org/abs/2402.13718). *ACL 2024*.
-413. Xia, Z., et al. (2026). [Highlight-Then-Summarize: Learning to Compress Evidence for Long-Context Understanding](https://arxiv.org/abs/2609.31382).
-414. Hsieh, C.-P., et al. (2024). [RULER: What's the Real Context Size of Your Long-Context Language Models?](https://arxiv.org/abs/2404.06654).
-415. Tenney, I., et al. (2019). [BERT Rediscovers the Classical NLP Pipeline](https://arxiv.org/abs/1905.05950). *ACL 2019*.
-416. Elhage, N., et al. (2022). [Toy Models of Superposition](https://arxiv.org/abs/2209.10652). *Transformer Circuits Thread*.
-417. Olsson, C., et al. (2022). [In-Context Learning and Induction Heads](https://arxiv.org/abs/2209.11895). *Transformer Circuits Thread*.
-418. Gao, L., et al. (2024). [Scaling and evaluating sparse autoencoders](https://arxiv.org/abs/2406.04093).
-419. Lieberum, T., et al. (2024). [Gemma Scope: Open Sparse Autoencoders Everywhere All At Once on Gemma 2](https://arxiv.org/abs/2408.05147).
-420. Paulo, G., & Belrose, N. (2025). [Sparse Autoencoders Trained on the Same Data Learn Different Features](https://arxiv.org/abs/2501.16615).
-421. Google DeepMind Mech Interp Team (2025). [Negative Results for SAEs On Downstream Tasks and Deprioritising SAE Research](https://www.alignmentforum.org/posts/4uXCAJNuPKtKBsi28/negative-results-for-saes-on-downstream-tasks). *AI Alignment Forum*.
-422. Jiralerspong, T., & Bricken, T. (2026). [Cross-Architecture Model Diffing with Crosscoders: Unsupervised Discovery of Differences Between LLMs](https://arxiv.org/abs/2602.11729).
+358. Mikolov, T., et al. (2013). [Efficient Estimation of Word Representations in Vector Space](https://arxiv.org/abs/1301.3781).
+359. Ethayarajh, K. (2019). [How Contextual are Contextualized Word Representations? Comparing the Geometry of BERT, ELMo, and GPT-2 Embeddings](https://arxiv.org/abs/1909.00512). *EMNLP 2019*.
+360. Reimers, N., & Gurevych, I. (2019). [Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks](https://arxiv.org/abs/1908.10084). *EMNLP 2019*.
+361. Li, B., et al. (2020). [On the Sentence Embeddings from Pre-trained Language Models](https://arxiv.org/abs/2011.05864).
+362. Karpukhin, V., et al. (2020). [Dense Passage Retrieval for Open-Domain Question Answering](https://arxiv.org/abs/2004.04906). *EMNLP 2020*.
+363. Xiong, L., et al. (2020). [Approximate Nearest Neighbor Negative Contrastive Learning for Dense Text Retrieval](https://arxiv.org/abs/2007.00808).
+364. Qu, Y., et al. (2020). [RocketQA: An Optimized Training Approach to Dense Passage Retrieval for Open-Domain Question Answering](https://arxiv.org/abs/2010.08191).
+365. Gao, L., et al. (2021). [Scaling Deep Contrastive Learning Batch Size under Memory Limited Setup](https://arxiv.org/abs/2101.06983).
+366. Thakur, N., et al. (2021). [BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models](https://arxiv.org/abs/2104.08663).
+367. Kusupati, A., et al. (2022). [Matryoshka Representation Learning](https://arxiv.org/abs/2205.13147).
+368. Muennighoff, N., et al. (2022). [MTEB: Massive Text Embedding Benchmark](https://arxiv.org/abs/2210.07316).
+369. Wang, L., et al. (2022). [Text Embeddings by Weakly-Supervised Contrastive Pre-training](https://arxiv.org/abs/2212.03533).
+370. Li, Z., et al. (2023). [Towards General Text Embeddings with Multi-stage Contrastive Learning](https://arxiv.org/abs/2308.03281).
+371. Wang, L., et al. (2023). [Improving Text Embeddings with Large Language Models](https://arxiv.org/abs/2401.00368).
+372. Chen, J., et al. (2024). [M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation](https://arxiv.org/abs/2402.03216).
+373. BehnamGhader, P., et al. (2024). [LLM2Vec: Large Language Models Are Secretly Powerful Text Encoders](https://arxiv.org/abs/2404.05961).
+374. Lee, C., et al. (2024). [NV-Embed: Improved Techniques for Training LLMs as Generalist Embedding Models](https://arxiv.org/abs/2405.17428).
+375. Faysse, M., et al. (2024). [ColPali: Efficient Document Retrieval with Vision Language Models](https://arxiv.org/abs/2407.01449). *ICLR 2025*.
+376. Günther, M., et al. (2024). [Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models](https://arxiv.org/abs/2409.04701).
+377. Lewis, P., et al. (2020). [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401).
+378. Wei, J., et al. (2022). [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903). *NeurIPS 2022*.
+379. Kojima, T., et al. (2022). [Large Language Models are Zero-Shot Reasoners](https://arxiv.org/abs/2205.11916). *NeurIPS 2022*.
+380. Wang, X., et al. (2022). [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171). *ICLR 2023*.
+381. Yao, S., et al. (2022). [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629). *ICLR 2023*.
+382. Yao, S., et al. (2023). [Tree of Thoughts: Deliberate Problem Solving with Large Language Models](https://arxiv.org/abs/2305.10601).
+383. Besta, M., et al. (2023). [Graph of Thoughts: Solving Elaborate Problems with Large Language Models](https://arxiv.org/abs/2308.09687).
+384. Lightman, H., et al. (2023). [Let's Verify Step by Step](https://arxiv.org/abs/2305.20050).
+385. Merrill, W., & Sabharwal, A. (2023). [The Expressive Power of Transformers with Chain of Thought](https://arxiv.org/abs/2310.07923). *ICLR 2024*.
+386. Hao, S., et al. (2024). [Training Large Language Models to Reason in a Continuous Latent Space (Coconut)](https://arxiv.org/abs/2412.06769).
+387. Zhu, R.-J., et al. (2025). [Scaling Latent Reasoning via Looped Language Models](https://arxiv.org/abs/2510.25741).
+388. Sesodia, M., et al. (2026). [Inside the Loop: A Mechanistic Study of Looped Transformers on Permutation Traversal](https://arxiv.org/abs/2610.24135). *NeurIPS 2026*.
+389. Brown, B., et al. (2024). [Large Language Monkeys: Scaling Inference Compute with Repeated Sampling](https://arxiv.org/abs/2407.21787).
+390. Snell, C., et al. (2024). [Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters](https://arxiv.org/abs/2408.03314).
+391. Muennighoff, N., et al. (2025). [s1: Simple test-time scaling](https://arxiv.org/abs/2501.19393).
+392. Zhao, A., et al. (2026). [On-Policy Supervised Fine-Tuning for Efficient Reasoning](https://arxiv.org/abs/2602.13407).
+393. Chen, Y., et al. (2025). [Reasoning Models Don't Always Say What They Think](https://arxiv.org/abs/2505.05410). *Anthropic*.
+394. Yao, S., et al. (2024). [τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains](https://arxiv.org/abs/2406.12045).
+395. Fu, D., et al. (2025). [Interaction as Intelligence Part II: Asynchronous Human-Agent Rollout for Long-Horizon Task Training](https://arxiv.org/abs/2510.27630).
+396. Fei, W., et al. (2026). [StateForge: Synthesizing Verifiable Long-Horizon Data for Tool-Using Agents via State-Change Supervision](https://arxiv.org/abs/2611.38108).
+397. Pakhomov, E., et al. (2025). [Convomem Benchmark: Why Your First 150 Conversations Don't Need RAG](https://arxiv.org/abs/2511.10523).
+398. Papineni, K., et al. (2002). [BLEU: a Method for Automatic Evaluation of Machine Translation](https://aclanthology.org/P02-1040/). *ACL 2002*.
+399. Chen, M., et al. (2021). [Evaluating Large Language Models Trained on Code](https://arxiv.org/abs/2107.03374).
+400. Zheng, L., et al. (2023). [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685).
+401. Chiang, W.-L., et al. (2024). [Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference](https://arxiv.org/abs/2403.04132).
+402. Panickssery, A., et al. (2024). [LLM Evaluators Recognize and Favor Their Own Generations](https://arxiv.org/abs/2404.13076).
+403. Wataoka, K., et al. (2024). [Self-Preference Bias in LLM-as-a-Judge](https://arxiv.org/abs/2410.21819).
+404. Bishop, J. A., et al. (2024). [LongDocFACTScore: Evaluating the Factuality of Long Document Abstractive Summarisation](https://aclanthology.org/2024.lrec-main.941/). *LREC-COLING 2024*.
+405. Yang, S., et al. (2023). [Rethinking Benchmark and Contamination for Language Models with Rephrased Samples](https://arxiv.org/abs/2311.04850).
+406. Zhang, H., et al. (2024). [A Careful Examination of Large Language Model Performance on Grade School Arithmetic](https://arxiv.org/abs/2405.00332). *NeurIPS 2024*.
+407. Khandelwal, U., et al. (2018). [Sharp Nearby, Fuzzy Far Away: How Neural Language Models Use Context](https://arxiv.org/abs/1805.04623).
+408. Liu, N. F., et al. (2023). [Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172). *TACL 2024*.
+409. Zhang, Z., et al. (2023). [H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models](https://arxiv.org/abs/2306.14048).
+410. Tang, J., et al. (2024). [Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference](https://arxiv.org/abs/2406.10774). *ICML 2024*.
+411. Li, Y., et al. (2024). [SnapKV: LLM Knows What You are Looking for Before Generation](https://arxiv.org/abs/2404.14469).
+412. Bai, Y., et al. (2023). [LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding](https://arxiv.org/abs/2308.14508). *ACL 2024*.
+413. Zhang, X., et al. (2024). [InfiniteBench: Extending Long Context Evaluation Beyond 100K Tokens](https://arxiv.org/abs/2402.13718). *ACL 2024*.
+414. Xia, Z., et al. (2026). [Highlight-Then-Summarize: Learning to Compress Evidence for Long-Context Understanding](https://arxiv.org/abs/2609.31382).
+415. Hsieh, C.-P., et al. (2024). [RULER: What's the Real Context Size of Your Long-Context Language Models?](https://arxiv.org/abs/2404.06654).
+416. Tenney, I., et al. (2019). [BERT Rediscovers the Classical NLP Pipeline](https://arxiv.org/abs/1905.05950). *ACL 2019*.
+417. Elhage, N., et al. (2022). [Toy Models of Superposition](https://arxiv.org/abs/2209.10652). *Transformer Circuits Thread*.
+418. Olsson, C., et al. (2022). [In-Context Learning and Induction Heads](https://arxiv.org/abs/2209.11895). *Transformer Circuits Thread*.
+419. Gao, L., et al. (2024). [Scaling and evaluating sparse autoencoders](https://arxiv.org/abs/2406.04093).
+420. Lieberum, T., et al. (2024). [Gemma Scope: Open Sparse Autoencoders Everywhere All At Once on Gemma 2](https://arxiv.org/abs/2408.05147).
+421. Paulo, G., & Belrose, N. (2025). [Sparse Autoencoders Trained on the Same Data Learn Different Features](https://arxiv.org/abs/2501.16615).
+422. Google DeepMind Mech Interp Team (2025). [Negative Results for SAEs On Downstream Tasks and Deprioritising SAE Research](https://www.alignmentforum.org/posts/4uXCAJNuPKtKBsi28/negative-results-for-saes-on-downstream-tasks). *AI Alignment Forum*.
+423. Jiralerspong, T., & Bricken, T. (2026). [Cross-Architecture Model Diffing with Crosscoders: Unsupervised Discovery of Differences Between LLMs](https://arxiv.org/abs/2602.11729).
 
 ### 教程、可视化与推荐书籍
 
-423. Jay Alammar. [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/).
-424. Jay Alammar. [The Illustrated GPT-2 (Visualizing Transformer Language Models)](https://jalammar.github.io/illustrated-gpt2/).
-425. Cho, A., et al. (2024). [Transformer Explainer: Learning LLM Transformers with Interactive Visual Explanation and Experimentation](https://arxiv.org/abs/2408.04619). 在线交互版见 [poloclub.github.io/transformer-explainer](https://poloclub.github.io/transformer-explainer/)。
-426. Lilian Weng. [The Transformer Family](https://lilianweng.github.io/posts/2023-01-27-the-transformer-family-v2/).
-427. HuggingFace. [Transformers Documentation](https://huggingface.co/docs/transformers/).
-428. Sebastian Raschka. [LLMs-from-scratch](https://github.com/rasbt/LLMs-from-scratch)（*Build a Large Language Model (From Scratch)*, Manning, 2024 的官方配套代码，Apache-2.0）。本书讲原理，该仓库提供可逐步运行的 PyTorch 实现，二者互补；其 `ch04` 下的 GQA、MLA、SWA、跨层 KV 共享等对照实现，可与[第 10.2 节](../10_inference_optimization/10.2_kv_cache.md)的各条压缩路线对读。
-429. Jurafsky, D. & Martin, J.H. *Speech and Language Processing* (3rd ed.). 见 Transformers and Pretraining 一章（各版草稿章号不同）。
-430. 邱锡鹏. 《神经网络与深度学习》（第二版）. 第 8 章注意力机制与 Transformer。
+424. Jay Alammar. [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/).
+425. Jay Alammar. [The Illustrated GPT-2 (Visualizing Transformer Language Models)](https://jalammar.github.io/illustrated-gpt2/).
+426. Cho, A., et al. (2024). [Transformer Explainer: Learning LLM Transformers with Interactive Visual Explanation and Experimentation](https://arxiv.org/abs/2408.04619). 在线交互版见 [poloclub.github.io/transformer-explainer](https://poloclub.github.io/transformer-explainer/)。
+427. Lilian Weng. [The Transformer Family](https://lilianweng.github.io/posts/2023-01-27-the-transformer-family-v2/).
+428. HuggingFace. [Transformers Documentation](https://huggingface.co/docs/transformers/).
+429. Sebastian Raschka. [LLMs-from-scratch](https://github.com/rasbt/LLMs-from-scratch)（*Build a Large Language Model (From Scratch)*, Manning, 2024 的官方配套代码，Apache-2.0）。本书讲原理，该仓库提供可逐步运行的 PyTorch 实现，二者互补；其 `ch04` 下的 GQA、MLA、SWA、跨层 KV 共享等对照实现，可与[第 10.2 节](../10_inference_optimization/10.2_kv_cache.md)的各条压缩路线对读。
+430. Jurafsky, D. & Martin, J.H. *Speech and Language Processing* (3rd ed.). 见 Transformers and Pretraining 一章（各版草稿章号不同）。
+431. 邱锡鹏. 《神经网络与深度学习》（第二版）. 第 8 章注意力机制与 Transformer。
 
 ### 官方模型、硬件与工程资料
 
-431. OpenAI. [GPT-5 Model Documentation](https://developers.openai.com/api/docs/models/gpt-5).
-432. OpenAI. [Retiring GPT-4o and other ChatGPT models](https://help.openai.com/en/articles/20001051).
-433. Meta AI. [The Llama 4 herd](https://ai.meta.com/blog/llama-4-multimodal-intelligence/).
-434. Google. [Introducing Gemini 1.5](https://blog.google/innovation-and-ai/products/google-gemini-next-generation-model-february-2024/).
-435. Google Cloud. [Our eighth generation TPUs: TPU 8t and TPU 8i](https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/eighth-generation-tpu-agentic-era/).
-436. NVIDIA. [H100 GPU Product Specifications](https://www.nvidia.com/en-us/data-center/h100/).
-437. PyTorch. [DistributedDataParallel Documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html).
-438. Microsoft DeepSpeed Team. (2021). [DeepSpeed: Accelerating large-scale model inference and training via system optimizations and compression](https://www.deepspeed.ai/2021/05/14/inference-release.html).
-439. DeepSpeed. [ZeRO Documentation](https://deepspeed.readthedocs.io/en/stable/zero3.html).
-440. Qwen Team. [Qwen1.5-MoE: Matching 7B Model Performance with 1/3 Activated Parameters](https://qwenlm.github.io/blog/qwen-moe/).
-441. Qwen. [Qwen2-57B-A14B Model Card](https://huggingface.co/Qwen/Qwen2-57B-A14B).
-442. Anthropic. [Extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking). *Claude Platform Docs*.
-443. Anthropic (2025). [Introducing advanced tool use for Claude](https://www.anthropic.com/research/advanced-tool-use).
-444. Aghajohari, M., et al. (2026). [Sampler Replay: Train The Sampler Not The Trainer in Reinforcement Learning with Verifiable Rewards](https://arxiv.org/abs/2611.41862).
+432. OpenAI. [GPT-5 Model Documentation](https://developers.openai.com/api/docs/models/gpt-5).
+433. OpenAI. [Retiring GPT-4o and other ChatGPT models](https://help.openai.com/en/articles/20001051).
+434. Meta AI. [The Llama 4 herd](https://ai.meta.com/blog/llama-4-multimodal-intelligence/).
+435. Google. [Introducing Gemini 1.5](https://blog.google/innovation-and-ai/products/google-gemini-next-generation-model-february-2024/).
+436. Google Cloud. [Our eighth generation TPUs: TPU 8t and TPU 8i](https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/eighth-generation-tpu-agentic-era/).
+437. NVIDIA. [H100 GPU Product Specifications](https://www.nvidia.com/en-us/data-center/h100/).
+438. PyTorch. [DistributedDataParallel Documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html).
+439. Microsoft DeepSpeed Team. (2021). [DeepSpeed: Accelerating large-scale model inference and training via system optimizations and compression](https://www.deepspeed.ai/2021/05/14/inference-release.html).
+440. DeepSpeed. [ZeRO Documentation](https://deepspeed.readthedocs.io/en/stable/zero3.html).
+441. Qwen Team. [Qwen1.5-MoE: Matching 7B Model Performance with 1/3 Activated Parameters](https://qwenlm.github.io/blog/qwen-moe/).
+442. Qwen. [Qwen2-57B-A14B Model Card](https://huggingface.co/Qwen/Qwen2-57B-A14B).
+443. Anthropic. [Extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking). *Claude Platform Docs*.
+444. Anthropic (2025). [Introducing advanced tool use for Claude](https://www.anthropic.com/research/advanced-tool-use).

@@ -18,19 +18,19 @@ The table focuses on open-weight models analyzed in Chapters 12 through 14. For 
 | GPT-2 XL | 2019.02 | Decoder | 1.56B (all active) | 48 | 1,600 | 25 / 25 | 1,024 | Pre-LN, GELU, learned position table |
 | T5-Base / Large | 2019.10 | Enc-Dec | 223M / 738M (all active) | 12+12 / 24+24 | 768 / 1,024 | 12/12, 16/16 | 512 (training) | Text-to-text, RMSNorm, bucketed relative position biases |
 | Llama 2-7B / 70B | 2023.07 | Decoder | 6.7B / 70B (all active) | 32 / 80 | 4,096 / 8,192 | 32/32, 64/8 | 4,096 | Pre-RMSNorm, RoPE, SwiGLU. GQA introduced in 70B |
-| Llama 3-8B / 70B | 2024.04 | Decoder | 8.0B / 70.6B (all active) | 32 / 80 | 4,096 / 8,192 | 32/8, 64/8 | 8,192 | 128K vocabulary, GQA, RoPE base frequency of 500,000 |
+| Llama 3-8B / 70B | 2024.04 | Decoder | 8.0B / 70.6B (all active) | 32 / 80 | 4,096 / 8,192 | 32/8, 64/8 | 8,192 | 128K vocabulary, GQA, RoPE base of 500,000 |
 | Llama 3.1-405B | 2024.07 | Decoder | 405.9B (all active) | 126 | 16,384 | 128 / 8 | 128K | Piecewise RoPE scaling, dense open-weight flagship |
 | Llama 4 Scout | 2025.04 | MoE-Dec | 109B / 17B | 48 | 5,120 | 40 / 8 | 10M | 1 of 16 routed experts + 1 shared, iRoPE (1 layer in every 4 without RoPE) |
 | Llama 4 Maverick | 2025.04 | MoE-Dec | 400B / 17B | 48 | 5,120 | 40 / 8 | 1M | 1 of 128 routed experts + 1 shared, natively multimodal |
 | Mistral 7B | 2023.09 | Decoder | 7.2B (all active) | 32 | 4,096 | 32 / 8 | 8,192 | GQA + sliding-window attention (window of 4,096) |
 | Mixtral 8x7B | 2023.12 | MoE-Dec | 46.7B / 12.9B | 32 | 4,096 | 32 / 8 | 32K | 2 of 8 routed experts, same attention dimensions as Mistral 7B |
-| Gemma 2-27B | 2024.06 | Decoder | 27B (all active) | 46 | 4,608 | 32 / 16 | 8,192 | GeGLU, RMSNorm before and after each sublayer, soft caps on attention and output logits, alternating sliding-window and global layers |
-| Gemma 3-27B | 2025.03 | Decoder | 27B (all active) | 62 | 5,376 | 32 / 16 | 128K | Multimodal, QK-Norm, two RoPE base frequencies, sliding-window and global layers at 5:1 |
+| Gemma 2-27B | 2024.06 | Decoder | 27B (all active) | 46 | 4,608 | 32 / 16 ($$d_h=128$$) | 8,192 | GeGLU, RMSNorm before and after each sublayer, soft caps on attention and output logits, alternating sliding-window and global layers |
+| Gemma 3-27B | 2025.03 | Decoder | 27B (all active) | 62 | 5,376 | 32 / 16 ($$d_h=128$$) | 128K | Multimodal, QK-Norm, two RoPE bases, sliding-window and global layers at 5:1 |
 | DeepSeek-V3 / R1 | 2024.12 / 2025.01 | MoE-Dec | 671B / 37B | 61 | 7,168 | 128 (MLA) | 128K | MLA (512-dimensional latent vector), 8 of 256 experts + 1 shared, FP8, MTP. R1 is the reasoning model trained with RL |
 | DeepSeek-V4-Pro | 2026.04 (preview) / 08 (official) | MoE-Dec | 1.6T / 49B | 61 | 7,168 | 128 / 1 ($$d_h=512$$) | 1M | CSA/HCA hybrid attention, 6 of 384 experts + 1 shared, mHC residual connections, Muon optimizer, MIT license |
 | DeepSeek-V4-Flash | 2026.04 (preview) / 07 (official) | MoE-Dec | 284B / 13B | 43 | 4,096 | 64 / 1 ($$d_h=512$$) | 1M | Same architecture as V4-Pro, 6 of 256 experts + 1 shared, MIT license |
 | Qwen 2.5-72B | 2024.09 | Decoder | 72.7B (all active) | 80 | 8,192 | 64 / 8 | 128K | GQA, biases retained in Q, K, and V, stronger multilingual and coding performance |
-| Qwen3-235B-A22B | 2025.04 | MoE-Dec | 235B / 22B | 94 | 4,096 | 64 / 4 | 32K (128K with YaRN) | 8 of 128 experts, no shared experts, QK-Norm, thinking mode switched within one set of weights |
+| Qwen3-235B-A22B | 2025.04 | MoE-Dec | 235B / 22B | 94 | 4,096 | 64 / 4 ($$d_h=128$$) | 32K (128K with YaRN) | 8 of 128 experts, no shared experts, QK-Norm, thinking mode switched within one set of weights |
 | Qwen3.5-397B-A17B | 2026.02 | Hybrid MoE-Dec | 397B / 17B | 60 (45 linear + 15 full) | 4,096 | 32 / 2 ($$d_h=256$$, full attention layers) | 256K (extensible to about 1M) | Gated DeltaNet and gated full attention at 3:1, 10 of 512 experts + 1 shared |
 | Qwen4-35B-A3B | 2026.12 | Hybrid MoE-Dec | 35B / 3B (plus 20B n-gram + 2B MTP) | 40 (30 linear + 10 sparse) | 2,048 | 16 / 2 ($$d_h=256$$, sparse attention layers) | 1M | Gated DeltaNet alternating with Qwen Sparse Attention, 8 of 256 experts + 1 shared, conditional memory embeddings, Apache 2.0 |
 | Kimi K2 | 2025.07 | MoE-Dec | 1T / 32B | 61 | 7,168 | 64 (MLA) | 128K | 8 of 384 routed experts + 1 shared, dense first layer, trained with MuonClip |
@@ -133,7 +133,7 @@ The compression factor is $$d/(2r)$$. It is 256× at $$r=8$$, 128× at $$r=16$$,
 **How much compute does the LM head use?** Matrix multiplications in one Llama 3 8B decoding step take about 15 billion operations. The LM head accounts for about 7.0%. This fraction increases as the vocabulary grows or the model shrinks.
 
 > [!NOTE]
-> **Advanced: Deriving the 7.0% figure.** Under the counting convention in Section 3.8.8, a matrix multiplication `[a, b] × [b, c]` takes about `2abc` operations. In each Llama 3 8B layer, Q and O each have `4096 × 4096` matrix parameters, K and V each have `4096 × 1024`, and the MLP has three matrices of `4096 × 14336` each. That totals 218,103,808 parameters per layer, or about 6.98 billion across 32 layers. The LM head has `4096 × 128,256 = 525,336,576` parameters, or about 525 million. Matrix multiplications in one decoding step take about `2 × (6.98 + 0.525) billion ≈ 15 billion` operations. The LM head accounts for `5.25 ÷ 75.05 ≈ 7.0%`.
+> **Advanced: Deriving the 7.0% figure.** Under the counting convention in Section 1.4.5, a matrix multiplication `[a, b] × [b, c]` takes about `2abc` operations. In each Llama 3 8B layer, Q and O each have `4096 × 4096` matrix parameters, K and V each have `4096 × 1024`, and the MLP has three matrices of `4096 × 14336` each. That totals 218,103,808 parameters per layer, or about 6.98 billion across 32 layers. The LM head has `4096 × 128,256 = 525,336,576` parameters, or about 525 million. Matrix multiplications in one decoding step take about `2 × (6.98 + 0.525) billion ≈ 15 billion` operations. The LM head accounts for `5.25 ÷ 75.05 ≈ 7.0%`.
 
 #### Section 9.6.3: Deriving the 2.3× to 3× Net Speedup from Diffusion with MoE
 

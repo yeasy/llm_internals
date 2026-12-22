@@ -1,6 +1,6 @@
 ## A.2 PyTorch Implementation Examples
 
-This appendix implements the core components of a Transformer in PyTorch. Afterward, use [A.6](a6_practice_path.md) to check gradients by hand, verify that training resumes exactly where it left off, confirm KV cache equivalence, and check post-training objectives. Then use [A.7](a7_framework_recipes.md) to move to open-source training frameworks and inference services.
+This appendix implements the core components of a Transformer in PyTorch. Afterward, use [A.6](a6_practice_path.md) to check hand-computed gradients, verify that training resumes exactly where it left off, confirm KV cache equivalence, and check post-training objectives. Then use [A.7](a7_framework_recipes.md) to move to open-source training frameworks and inference services.
 
 ### Scaled Dot-Product Attention
 
@@ -133,7 +133,7 @@ class RMSNorm(nn.Module):
         return (x_fp32 * inv_rms).to(dtype=x.dtype) * self.weight
 ```
 
-PyTorch 2.4 and later also provide a built-in `nn.RMSNorm`. With the same `eps`, it gives the same results as the implementation above, so you can use one to check the other. Its default `eps` is the machine epsilon of the input data type, so pass `eps` explicitly when comparing.
+PyTorch 2.4 and later also provide a built-in `nn.RMSNorm`. With the same `eps`, it gives the same results as the implementation above, so you can use one to check the other. Its default `eps` is the machine epsilon of the precision used for the computation. FP16 and BF16 inputs are upcast to FP32 first, so for them it is about $$1.2\times10^{-7}$$. Pass `eps` explicitly when comparing.
 
 ### Rotary Position Embeddings (RoPE)
 

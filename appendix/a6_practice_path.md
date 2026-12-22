@@ -222,7 +222,7 @@ python -m unittest tests.test_post_training -v
 
 SFT 的 `labels` 形状是 `[B,T]`，被忽略位置不计入损失。必须把掩码与**预测目标所在位置**对齐，不能把用户输入掩掉后误删应被监督的第一个回答词元。真实聊天模板的角色边界和结束符规则见 [8.1 节](../08_alignment/8.1_sft.md)。
 
-LoRA 对输入宽度 $$d_{in}$$、输出宽度 $$d_{out}$$ 的线性层采用 $$A\in\mathbb{R}^{r\times d_{in}}$$、$$B\in\mathbb{R}^{d_{out}\times r}$$，其中 $$r$$ 为秩，增量权重为 $$(\alpha/r)BA$$。当 $$B=0$$ 时初始输出不变；首步 $$A$$ 的梯度也为零，因此不能用“每个适配器张量首步都必须改变”验收。初始化与缩放约定见 [PEFT LoRA](https://huggingface.co/docs/peft/package_reference/lora)。
+LoRA 对输入宽度 $$d_{in}$$、输出宽度 $$d_{out}$$ 的线性层采用 $$A\in\mathbb{R}^{r\times d_{in}}$$、$$B\in\mathbb{R}^{d_{out}\times r}$$，其中 $$r$$ 为秩，增量权重为 $$(\alpha/r)BA$$，与 [8.4 节](../08_alignment/8.4_peft.md)的写法互为转置。当 $$B=0$$ 时初始输出不变；首步 $$A$$ 的梯度也为零，因此不能用“每个适配器张量首步都必须改变”验收。初始化与缩放约定见 [PEFT LoRA](https://huggingface.co/docs/peft/package_reference/lora)。
 
 DPO 的完整损失和参考模型含义见 [8.3 节](../08_alignment/8.3_dpo.md)。实验输入的是已经计算好的回答对数概率；实际训练还需要从词元 logits 中选择目标概率、屏蔽 Prompt 与填充、按回答求和，不能把整段对话无差别求和。
 

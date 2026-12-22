@@ -190,7 +190,7 @@ restored = PeftModel.from_pretrained(
 
 #### 合并 SFT 适配器
 
-如果下一阶段需要完整 SFT 权重，确认重载结果后再合并。本片段适用于非量化基座，合并结果沿用基座的加载精度，因此重载时应显式指定 `dtype`：Transformers v4 省略该参数时按 FP32 加载，导出的文件会大一倍；v5 起默认沿用检查点中记录的精度。若要减小合并的舍入误差，可在 FP32 下计算 $$W_0 + (\alpha/r)BA$$，再转回 BF16。合并后，用同一批提示在目标推理引擎上重跑保留集评测，并比较合并权重与动态加载 LoRA 的贪心输出。接口见 [PEFT 合并说明](https://huggingface.co/docs/peft/package_reference/tuners#peft.tuners.tuners_utils.BaseTuner.merge_and_unload)。
+如果下一阶段需要完整 SFT 权重，确认重载结果后再合并。本片段适用于非量化基座，合并结果沿用基座的加载精度，因此重载时应显式指定 `dtype`：Transformers v4 省略该参数时按 FP32 加载，导出的文件会大一倍；v5 起默认沿用检查点中记录的精度。若要减小合并的舍入误差，可在 FP32 下计算 $$W_0 + (\alpha/r)AB$$，再转回 BF16。合并后，用同一批提示在目标推理引擎上重跑保留集评测，并比较合并权重与动态加载 LoRA 的贪心输出。接口见 [PEFT 合并说明](https://huggingface.co/docs/peft/package_reference/tuners#peft.tuners.tuners_utils.BaseTuner.merge_and_unload)。
 
 ```python
 from transformers import AutoTokenizer
@@ -363,7 +363,7 @@ RLVR 需要两个条件：题目有多条推导路径，验证器能防作弊。
 python3 examples/rlvr_countdown_verifier.py
 ```
 
-下面把同一个验证函数接入 TRL 的 `GRPOTrainer`。片段沿用单卡 SFT 示例的导入、目录、模型和 LoRA 设置，在完整 SFT 或指令权重上运行；脚本放在仓库根目录，才能导入 `examples`。`use_vllm=True` 需另装 vLLM；更大规模的采样可改用 [verl 的异步训练模式](https://verl.readthedocs.io/en/latest/advance/v1_async_trainer.html)，系统问题见 [8.7 节](../08_alignment/8.7_online_rl_systems.md)。
+下面把同一个验证函数接入 TRL 的 `GRPOTrainer`。片段沿用单卡 SFT 示例的导入、目录、模型和 LoRA 设置，在完整 SFT 或指令权重上运行；脚本放在仓库根目录，才能导入 `examples`。`use_vllm=True` 需另装 vLLM（TRL v1.7.0 支持 0.14.0 至 0.23.0），不要与 A.7.5 的服务环境共用；更大规模的采样可改用 [verl 的异步训练模式](https://verl.readthedocs.io/en/latest/advance/v1_async_trainer.html)，系统问题见 [8.7 节](../08_alignment/8.7_online_rl_systems.md)。
 
 ```python
 from trl import GRPOConfig, GRPOTrainer
@@ -419,7 +419,7 @@ grpo.save_model(str(run_dir / "grpo-final"))
 
 1. **聊天模板与特殊词元**：多轮 SFT 用 `assistant_only_loss=True` 时，聊天模板须含 `{% generation %}` 标记，而许多模型自带的模板没有。TRL 会为 Qwen3 等已收录的模型族自动换用训练模板，其他模型需要自行补写，或改用按角色标记定位的 collator（见 [8.1.2 节](../08_alignment/8.1_sft.md)）。对带 `<think>...</think>` 的推理模型，还要约定多轮历史是否保留旧轮次的思考内容。清洗数据时，剔除用户输入中伪造的角色结束符，以及合成数据中残留的拒答套话和截断的句子。
 2. **序列打包与样本隔离**：TRL 启用 `packing=True` 时，默认策略 `bfd` 为每条样本重置 `position_ids`，由注意力实现据此识别样本边界；`wrapped` 把样本连成一条词元流，不做隔离。TRL v1.7.0 只对 FlashAttention 系列实现保证 `bfd` 的隔离，其他实现会给出跨样本污染的警告。开训前用两条短样本检查：改动前一条，不应改变后一条的 logits（见 [8.1.4 节](../08_alignment/8.1_sft.md)）。
-3. **混入通用数据防退化**：垂直任务的训练集不宜只含单一格式的样本，应混入一部分通用指令、多轮对话、代码与安全数据，以减轻原有能力的退化。InstructGPT 在 SFT 阶段混入 10% 的预训练语料，可作起点；具体比例由独立的回归集确定（见 [8.5.1 节](../08_alignment/8.5_practice.md)）。
+3. **混入通用数据防退化**：垂直任务的训练集不宜只含单一格式的样本，应混入一部分通用指令、多轮对话、代码与安全数据，以减轻原有能力的退化。InstructGPT 用 SFT 为 PPO 准备初始模型时混入 10% 的预训练语料，比例可作参考；具体比例由独立的回归集确定（见 [8.5.1 节](../08_alignment/8.5_practice.md)）。
 4. **按验证集选检查点，测试集只用一次**：训练多轮时设 `eval_strategy="steps"`，保留验证指标最优的检查点；验证损失反弹后，不要直接采用最后一步的权重。根据某个集合的错例补过数据后，该集合就只能当验证集用，最终放行依据另行封存的测试集和配对回归集（见 [8.5.5 节](../08_alignment/8.5_practice.md)）。
 5. **分步上线**：离线通过后，先用影子流量检查真实分布下的输出长度、TTFT/TPOT 与解析失败率，再做小流量灰度发布，最后用 A/B 实验比较采纳率、重试率与转人工率；把线上错例脱敏后补入回归集。
 

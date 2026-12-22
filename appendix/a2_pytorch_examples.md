@@ -131,7 +131,7 @@ class RMSNorm(nn.Module):
         return (x_fp32 * inv_rms).to(dtype=x.dtype) * self.weight
 ```
 
-PyTorch 2.4 起也提供内置的 `nn.RMSNorm`，`eps` 相同时与上述实现结果一致，可以相互验证。它的 `eps` 默认取输入数据类型的机器精度，对照时要显式传入。
+PyTorch 2.4 起也提供内置的 `nn.RMSNorm`，`eps` 相同时与上述实现结果一致，可以相互验证。它的 `eps` 默认取计算精度的机器精度（FP16、BF16 输入先升到 FP32，约为 $$1.2\times10^{-7}$$），对照时要显式传入。
 
 ### 旋转位置编码
 

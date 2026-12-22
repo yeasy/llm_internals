@@ -337,12 +337,12 @@ TRL 的 `DPOTrainer` 把 $$\beta$$、损失变体与参考对数概率的预计�
 
 - [9.3.8 节](../09_decoding/9.3_sampling.md)的指数竞赛（对每个词元抽 $$q_i \sim \text{Exp}(1)$$，取 $$p_i/q_i$$ 的 argmax），PyTorch 自己也用。`torch.multinomial` 在只抽 1 个样本或无放回抽样时，走的正是 `q = empty_like(p).exponential_(1)`、相除、argmax 这条快速路径，源码注释写明它来自 Gumbel-Softmax。vLLM 旧采样器的 `random_sample` 自己实现了一遍，文档字符串给的理由是 `torch.multinomial` 会引入 CPU 与 GPU 的同步；自己实现还便于给个别请求换上独立的随机数发生器。
 - Softmax 强制用 FP32。FP16 能表示的最小正数约 `6 × 10⁻⁸`，比它小的概率直接变成 0；BF16 只有 7 位尾数，相对精度约 0.8%。12.8 万项的长尾在半精度下会整段失真，vLLM 在处理链一开始就把 logits 转成 FP32，另有 `use_fp64_gumbel` 选项让噪声用 FP64。
-- vLLM v0.29.0 的默认采样器按整批请求选路径。FlashInfer 可用，批内有请求指定了 Top-k 或 Top-p，且没有贪心请求、没有显式 `seed`、不要求返回处理后的 `logprobs` 时，由 FlashInfer 的拒绝采样内核一步完成截断与抽样，免去 9.3.3 的整表排序；其余情况先截断，再由 Triton 内核 `gumbel_sample` 给 logits 加 Gumbel 噪声后取 argmax。拒绝采样是指先抽出一个候选，不满足条件就丢弃重抽，直到抽中满足条件的为止。两条路径只是统计等价，同一个种子下的输出不保证相同。旧采样器的对应实现是 `TopKTopPSampler` 的 `forward_cuda` 与 `forward_native`，v0.34.0 起删除。
+- vLLM v0.29.0 的默认采样器按整批请求选路径。FlashInfer 可用，批内有请求指定了 Top-k 或 Top-p，且没有贪心请求、没有显式 `seed`、不要求返回处理后的 `logprobs` 时，由 FlashInfer 的拒绝采样内核一步完成截断与抽样；其余情况先截断，再由 Triton 内核 `gumbel_sample` 给 logits 加 Gumbel 噪声后取 argmax。拒绝采样是指先抽出一个候选，不满足条件就丢弃重抽，直到抽中满足条件的为止。两条路径只是统计等价，同一个种子下的输出不保证相同。旧采样器的对应实现是 `TopKTopPSampler` 的 `forward_cuda` 与 `forward_native`，v0.34.0 起删除。
 - 词表沿张量并行切分时，裸的全词表抽样可以用“每卡局部最大值加一次全局带下标的 max 规约”完成。一旦有 Top-p、禁词表或约束掩码，就需要全局的候选集合或概率质量，实际通信收益取决于框架的实现。
 
 #### 9.3.9 节：vLLM 逐请求种子
 
-**种子。** 采样的随机性来自抽样时加入的噪声（[9.3.8 节](../09_decoding/9.3_sampling.md)）。vLLM v0.29.0 的默认采样器由种子、位置与词元号直接算出噪声，未设 `seed` 的请求在加入时随机分到一个种子。旧采样器为带 `seed` 的请求单独建一个随机数发生器，只改写噪声中属于它的那一行；源码里的 TODO 写明这条路径逐请求处理、较慢。同一个种子只在同一引擎、同一条代码路径下可复现，换引擎或换路径都不保证。
+**种子。** 采样的随机性来自抽样时加入的噪声（[9.3.8 节](../09_decoding/9.3_sampling.md)）。vLLM v0.29.0 的默认采样器由种子、位置与词元号直接算出噪声，未设 `seed` 的请求在加入时随机分到一个种子。旧采样器为带 `seed` 的请求单独建一个随机数发生器，只改写噪声中属于它的那一行；源码里的 TODO 写明这条路径逐请求处理、较慢。固定种子只固定噪声。要逐词元复现，还需要同一引擎与版本、同样的硬件、同一条代码路径，并且 logits 不随批的组成变化（9.3.9）。
 
 #### 9.4.7 节：vLLM structured_outputs 字段与后端
 
@@ -432,9 +432,9 @@ TensorRT-LLM 现行版本的 PyTorch 后端直接加载 checkpoint，不需要�
 
 | 11.3 节的机制 | vLLM 里的名字 | 说明 |
 | --- | --- | --- |
-| 水位线 | `watermark` | 准入时保持空闲的 KV 块比例 |
+| 水位线 | `watermark` | 准入时保持空闲的 KV 块比例，默认 0，即关闭 |
 | 整条 Prompt 放得下才准入 | `scheduler_reserve_full_isl` | 防止分块 Prefill 下的过度准入 |
-| 在途上限 | `max_num_queued_reqs`、`max_num_queued_tokens` | 前者限等待加运行的请求总数，后者限处于 Prefill 阶段的 Prompt 词元总量；超限的新请求返回 HTTP 503 |
+| 在途上限 | `max_num_queued_reqs`、`max_num_queued_tokens` | 前者限等待加运行的请求总数，后者限处于 Prefill 阶段的 Prompt 词元总量，默认都不限；超限的新请求返回 HTTP 503 |
 | 状态机 | `RequestStatus.WAITING`、`RUNNING`、`PREEMPTED`、`FINISHED_*` | 被抢占时 `num_computed_tokens` 置 0 并放回等待队列，FCFS 下插在队首 |
 | 调度记账 | `num_computed_tokens`、`num_tokens_with_spec` | 源码注释说明调度器没有 Prefill 与 Decode 两个阶段，只有前者追赶后者 |
 | 观测 | `vllm:num_preemptions`、`vllm:num_requests_waiting`、`vllm:kv_cache_usage_perc` | 对应 11.3.5 的抢占计数、11.3.6 的排队区与容量上限 |
@@ -500,7 +500,7 @@ Megatron-LM 把两种切法写成 `ColumnParallelLinear` 和 `RowParallelLinear`
 | `--data-parallel-size` | 数据并行度，稠密模型下即副本数 |
 | `--enable-expert-parallel` | 打开后专家层用专家并行，并行度等于 `TP × DP`；不打开时专家层在同一个 `DP × TP` 组内按张量并行切 |
 
-vLLM 的并行参数与 11.8 节四种多卡方式的对应（v0.29.0）。worker 进程数为 `TP × PP`。
+vLLM 的并行参数与 11.8 节四种多卡方式的对应（v0.29.0）。每个 DP rank 的 worker 进程数为 `TP × PP`，总数再乘 DP。
 
 #### 11.9.7 节：分离式部署的三个实现
 
@@ -518,14 +518,14 @@ vLLM 的并行参数与 11.8 节四种多卡方式的对应（v0.29.0）。worke
 
 1. 输入处理：`Renderer`（`vllm/renderers/`，方法 `render_chat`）套模板并分词；`InputProcessor` 校验采样参数、LoRA 与长度，产出 `EngineCoreRequest`。
 2. 跨进程提交：`AsyncLLM` 为请求建输出队列；`EngineCoreClient` 用 msgpack 序列化，经 ZMQ 套接字发给引擎核心。过线的是词元 ID、采样参数、可选的 LoRA 与缓存盐，不含文本。
-3. 调度：引擎核心的输入线程把请求放进 `input_queue`，主线程的忙循环 `run_busy_loop` 交给 `Scheduler.add_request`。循环体是 `schedule()`、`execute_model()`、`update_from_output()`；开启异步调度时是 `step_with_batch_queue()`，否则是 `step()`。排批时向 `KVCacheManager` 申请块，产出 `SchedulerOutput`。
+3. 调度：引擎核心的输入线程把请求放进 `input_queue`，主线程的忙循环 `run_busy_loop` 交给 `Scheduler.add_request`。循环体是 `schedule()`、`execute_model()`、`update_from_output()`；允许多个批同时在途时（异步调度或流水线并行）是 `step_with_batch_queue()`，否则是 `step()`。排批时向 `KVCacheManager` 申请块，产出 `SchedulerOutput`。
 4. 下发：多卡时 `MultiprocExecutor` 经共享内存消息队列一次广播给全部 worker；单卡时 `UniProcExecutor` 把 worker 建在引擎核心进程内。
 5. 前向与采样：`GPUModelRunner`。
 6. 回传：只有最后一个流水级的 TP rank 0 把 `ModelRunnerOutput` 传回。
 7. 更新：`update_from_output()` 记新词元、检查停止条件、释放已结束请求的块；新词元 ID 经输出线程和 ZMQ 回到 API 服务进程。
 8. 反分词与流式输出：`OutputProcessor`。
 
-**进程数。** [架构文档](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/design/arch_overview.md)给出的进程数是“API 服务数 + 引擎核心数 + GPU 数”：`-tp 4` 的单机部署为 6 个；数据并行时每个 DP rank 一个引擎核心，另加一个协调进程，`-tp 2 -dp 4` 为 17 个。物理核数少于进程数时吞吐和延迟明显变差，见[优化文档的 CPU 资源一节](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/configuration/optimization.md#cpu-resources-for-gpu-deployments)。
+**进程数。** [架构文档](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/design/arch_overview.md)给出的进程数是“API 服务数 + 引擎核心数 + GPU 数”：`-tp 4` 的单机部署为 6 个；数据并行时每个 DP rank 一个引擎核心，API 服务数默认也等于 DP，另加一个协调进程，`-tp 2 -dp 4` 为 4+4+8+1 = 17 个。物理核数少于进程数时吞吐和延迟明显变差，见[优化文档的 CPU 资源一节](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/configuration/optimization.md#cpu-resources-for-gpu-deployments)。
 
 **启动时的显存实测。** 顺序是：加载权重；`profile_run` 用 `max_num_batched_tokens` 个假词元跑一次前向记录峰值；`gpu_worker.py` 的 `determine_available_memory` 按 `M_KV = u × M_total − M_weights − M_peak − M_graph` 算出 KV 字节数（`u` 即 `gpu_memory_utilization`，默认 0.92）；`kv_cache_utils.py` 取整为块数；一次性分配；捕获 CUDA Graph。启动日志打印 `GPU KV cache size: N tokens` 与 `Maximum concurrency for <max_model_len> tokens per request: Kx`，后者等于块数除以单请求满长所需块数。`--kv-cache-memory-bytes` 可跳过实测直接指定 KV 字节数。
 
@@ -573,7 +573,7 @@ vLLM 的并行参数与 11.8 节四种多卡方式的对应（v0.29.0）。worke
 | `--async-scheduling` | 兼容即开启 | 调度与前向重叠 |
 | `--compilation-config` 的 `cudagraph_mode` | `FULL_AND_PIECEWISE` | 哪些批回放整图或分段图 |
 | `--enforce-eager` | 关 | 关掉全部 CUDA Graph |
-| `--tensor-parallel-size`、`--pipeline-parallel-size`、`--enable-expert-parallel` | 1、1、关 | 三种并行；worker 数为 `TP × PP` |
+| `--tensor-parallel-size`、`--pipeline-parallel-size`、`--enable-expert-parallel` | 1、1、关 | 三种并行；每个 DP rank 的 worker 数为 `TP × PP` |
 | `--enable-lora`、`--max-loras`、`--max-lora-rank` | 关、1、16 | 同一批内的适配器数与秩上限 |
 | `--structured-outputs-config` | 后端 `auto` | 语法掩码由哪个后端计算 |
 | `--kv-transfer-config` | 无 | KV connector：分离式部署与 KV 卸载共用的通路 |
@@ -600,7 +600,7 @@ vLLM v0.29.0 的主要启动参数与默认值，取自 `vllm/config/` 下各配
 
 SGLang 后端的三个组件。`Scheduler` 主循环的四步依次是 `ingest_requests`、`get_next_batch_to_run`、`run_batch`、`process_batch_result`；默认主循环是 `event_loop_overlap`，下一批的输入词元经 `FutureMap` 留在 GPU 上。
 
-**三张表。** 源码里的 `RadixAttention` 类（`layers/radix_attention.py`）只是模型中的注意力层，把计算转交给 FlashInfer、FlashAttention、Triton 等后端；前缀复用逻辑在 `mem_cache/`。KV 池 `MHATokenToKVPool` 每层一个 `k_buffer[N + page_size, n_kv, d_h]` 与同形的 `v_buffer`，多出的一页是占位页；`req_to_token`（由 `ReqToTokenPool` 持有，int32，`[请求数 + 1, 最大上下文]`）是块大小为 1 的块表；树节点 `TreeNode` 存 `key`（词元段）、`value`（int64 槽位下标）、`children`、`lock_ref`、`last_access_time`，备份到主机内存的一份记在 `host_value`。树的操作对应 `match_prefix`、`_split_node`、`insert`、`inc_lock_ref`/`dec_lock_ref`、`cache_unfinished_req`、`cache_finished_req`、`evict`；“可淘汰”“受保护”的计数是 `evictable_size_` 与 `protected_size_`。
+**三张表。** 源码里的 `RadixAttention` 类（`layers/radix_attention.py`）只是模型中的注意力层，把计算转交给 FlashInfer、FlashAttention、Triton 等后端；前缀复用逻辑在 `mem_cache/`。KV 池 `MHATokenToKVPool` 每层一个 `k_buffer[N + page_size, n_kv, d_h]` 与同形的 `v_buffer`，多出的一页是占位页。`req_to_token`（由 `ReqToTokenPool` 持有，int32，`[请求数 + 1, 最大上下文]`）是块大小为 1 的块表。以 `radix_cache.py` 的 `RadixCache` 为例，树节点 `TreeNode` 存 `key`（词元段）、`value`（int64 槽位下标）、`children`、`lock_ref`、`last_access_time`，备份到主机内存的一份记在 `host_value`。树的操作对应 `match_prefix`、`_split_node`、`insert`、`inc_lock_ref`/`dec_lock_ref`、`cache_unfinished_req`、`cache_finished_req`、`evict`；“可淘汰”“受保护”的计数是 `evictable_size_` 与 `protected_size_`。
 
 v0.5.20 的默认工厂返回 `UnifiedRadixCache`，把全注意力、滑动窗口和 Mamba 状态三类缓存挂在同一棵树上；`radix_cache.py` 的 `RadixCache` 只处理全注意力，不到一千行，适合入门阅读。
 
@@ -692,7 +692,7 @@ BERT 两档规格对应的配置键。论文称词表为 30,000 个 WordPiece �
 - **Longformer。** `LongformerConfig.attention_window` 是每层一个值的列表，发布权重里 12 层全是 512；前向另收一个 `global_attention_mask` 指定哪些位置走全局。全局注意力另用一套投影 `Q_g / K_g / V_g`，与窗口注意力的 `Q_s / K_s / V_s` 分开学。发布配置的 `max_position_embeddings` 是 4,098，比 4,096 多两行，沿用 RoBERTa 的位置偏移约定；4,096 行由原来的 512 行复制 8 次得到，每份内部相邻位置的嵌入与原表相同，只有两份拷贝相接的 7 处不连续。
 - **Longformer 的三种实现。** 纯 PyTorch 的循环版省显存但很慢，只用于测试；分块版支持非空洞的情形，用于预训练与微调；另有一个用 TVM 生成的自定义 CUDA 核，用在语言建模实验上。论文在自回归语言建模实验里还用了逐层增大的窗口与少数头上的空洞（dilation），这两项没有用在预训练的编码器上。论文给出的感受野 `L × w` 是左右两侧合计的宽度近似，不是单向传播距离。
 - **BigBird。** `BigBirdConfig.attention_type` 取 `"block_sparse"` 或 `"original_full"`，配合 `block_size` 与 `num_random_blocks`。`google/bigbird-roberta-base` 的取值是 `block_size = 64`、`num_random_blocks = 3`、`max_position_embeddings = 4096`、`vocab_size = 50358`；论文的 BigBird-itc 变体（把序列中已有的若干词元设为全局词元）取全局 `g = 2 × b`、窗口 `w = 3 × b`，`b` 即块大小。
-- **回退门槛。** `transformers` 的实现要求序列长度至少为 `(5 + 2 × num_random_blocks) × block_size`，默认值下是 704；低于它就打印警告并把 `attention_type` 切回 `original_full`。
+- **回退门槛。** `transformers` 的实现要求序列长度大于 `(5 + 2 × num_random_blocks) × block_size`，默认值下是 704；不超过它就打印警告并把 `attention_type` 切回 `original_full`。
 
 #### 12.4.1 节：ModernBERT 的配置键
 
@@ -751,7 +751,7 @@ Llama 3 8B 的配置字段与模块名对照。Llama 1 与 Llama 2 的 7B 的 `i
 #### 14.2.1 节：MoE 前向六步在框架里的对应
 
 - Hugging Face Transformers：DeepSeek-V3 的 MoE 层是 `DeepseekV3MoE`，第 2、3 步在其 `gate` 子模块（打分、sigmoid、top-k 与归一化），第 5 步在 `experts`。
-- vLLM：`FusedMoE` 把第 4–6 步实现为“按专家排序 → 分组 → 分组 GEMM”三段内核。
+- vLLM（v0.29.0）：入口是工厂函数 `FusedMoEFactory`。以 Triton 路径为例，第 4 步由 `moe_align_block_size` 按专家排序并对齐成块，第 5 步做分组 GEMM，第 6 步还原顺序并加权求和。
 - Megablocks 一类 dropless 实现改用变长分组 GEMM，把置换和变长一起交给内核，不设容量上限。
 
 DeepSeek-V3 的相关配置键（`config.json`）：`hidden_size = 7168`、`intermediate_size = 18432`（前 3 层稠密 FFN）、`moe_intermediate_size = 2048`、`n_routed_experts = 256`、`n_shared_experts = 1`、`num_experts_per_tok = 8`、`num_hidden_layers = 61`、`first_k_dense_replace = 3`。
@@ -796,7 +796,7 @@ LLaVA 系列在嵌入层查表得到 `inputs_embeds` 之后，由宿主代码把
 
 #### 14.8.6 节：TransformerLens 的钩子名与形状
 
-TransformerLens 4.0 起用 `TransformerBridge.boot_transformers("gpt2")` 加载模型，3.x 及以前用 `HookedTransformer`。两者的 `run_with_cache` 都是一次前向就把全部中间激活缓存下来，按钩子名取用；下列名字在 4.0 里作为别名保留：
+TransformerLens 3.0 引入 `TransformerBridge.boot_transformers("gpt2")` 作为推荐的加载入口，4.0 移除了旧的 `HookedTransformer`。两者的 `run_with_cache` 都是一次前向就把全部中间激活缓存下来，按钩子名取用；下列名字在 4.0 里作为别名保留：
 
 - `blocks.{l}.hook_resid_pre`、`hook_resid_mid`、`hook_resid_post`：残差流的三个位置，形状 `[batch, pos, d_model]`。
 - `blocks.{l}.attn.hook_pattern`：Softmax 之后的注意力权重，形状 `[batch, head_index, query_pos, key_pos]`；检测归纳头只需要它。
