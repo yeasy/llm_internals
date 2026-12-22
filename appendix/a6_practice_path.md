@@ -250,7 +250,7 @@ python3 examples/rlvr_countdown_verifier.py
 | `examples/continuous_batching_toy.py` | 微型离散事件仿真器，在泊松到达的异构负载下对比静态批处理、纯 Decode 连续批处理，以及计入 Prefill 开销与有限 KV 预算下的 LIFO 抢占重算 | 异构负载（64 请求，`B_max=8`）下，纯 Decode 吞吐由 `161.9` 升至 `530.3 tok/s`（`3.28x`），P95 延迟降低 `80.4%`；计入 Prefill 与 KV 上限后，`KV=8192` 下吞吐 `418.8 tok/s`、槽位利用率 `79.5%`、0 抢占，`KV=2048` 下触发 `8` 次抢占、吞吐跌至 `215.4 tok/s` 且 P95 TTFT 由 `2289.2 ms` 升至 `8436.8 ms`（约 3.7 倍） | 简化的线性 Prefill/Decode 时长模型不包含分块预填充、前缀缓存命中、分页碎片与 CUDA Graph 填充开销 |
 | `examples/rlvr_countdown_verifier.py` | 验证 Countdown 目标数算术的 AST 白名单安全求值、精确有理数 `Fraction` 防浮点假阴性、五类作弊或异常输入的拦截，以及 8 样本组内 GRPO 与 Dr.GRPO 优势差异 | 对 `[3, 3, 8, 8] -> 24`，`8 / (3 - 8 / 3)` 精确判对，不受浮点舍入影响；直接写 `24`、重复用数、代码注入、多标签与除零五类输入全部判 0；GRPO 优势为 `+1.732 / -0.577`，Dr.GRPO 为 `+0.75 / -0.25` | 仅演示单步纯文本验证器与组内优势算术，不包含异步 rollout 采样、策略更新与代码沙箱隔离 |
 
-**验收与对照。** 运行后逐项核对：将 `flash_attention_toy.py` 的分块尺寸改为不能整除 `N` 的值，误差仍应保持在双精度舍入量级；修改 `speculative_decoding_toy.py` 的草稿分布 $$q$$，观察接受率 $$\alpha$$ 下降而输出边缘分布仍与 $$p$$ 严格一致；收紧 `continuous_batching_toy.py` 的 `max_kv_tokens`，观察抢占次数与尾延迟上升；向 `rlvr_countdown_verifier.py` 传入新构造的作弊表达式，核对 AST 白名单与多重集校验能否拦截。
+**验收与对照。** 运行后逐项核对：将 `flash_attention_toy.py` 的分块尺寸改为不能整除 `N` 的值，误差仍应保持在双精度舍入量级；修改 `speculative_decoding_toy.py` 的草稿分布 $$q$$，观察接受率 $$\alpha$$ 下降而输出边缘分布仍与 $$p$$ 严格一致；收紧 `continuous_batching_toy.py` 的 `max_kv_tokens`，观察尾延迟上升、抢占从无到有；向 `rlvr_countdown_verifier.py` 传入新构造的作弊表达式，核对 AST 白名单与多重集校验能否拦截。
 
 ### A.6.7 从会运行到会判断：三个综合项目
 
