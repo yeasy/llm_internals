@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 404" width="720" height="404" role="img" aria-labelledby="t d" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
   <title id="t">Ring Attention 的序列分片与 KV 环形传递</title>
-  <desc id="d">序列均分给 4 张卡，每张卡保留本地的 Q 段，KV 块沿 GPU 0、1、2、3 再回到 0 的方向传递；每一步对手中的 KV 块算注意力，局部结果用在线 Softmax 合并。</desc>
+  <desc id="d">序列均分给 4 张卡，每张卡保留本地的 Q 段，KV 块沿 GPU 0、1、2、3 再回到 0 的方向传递；每一步用当前持有的 KV 块算注意力，局部结果用在线 Softmax 合并。</desc>
   <defs>
     <marker id="a12936a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#12936a"/></marker>
   </defs>
@@ -44,7 +44,7 @@
   <text x="238" y="182" font-size="14" fill="#141413" text-anchor="start">本地的 Q 段保持不动</text>
   <circle cx="220" cy="205" r="10" fill="#4a3aa7"/>
   <text x="220" y="210" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="600">2</text>
-  <text x="238" y="210" font-size="14" fill="#141413" text-anchor="start">对手中的 KV 块算注意力，并把它传走</text>
+  <text x="238" y="210" font-size="14" fill="#141413" text-anchor="start">用当前的 KV 块算注意力，再传给下一张卡</text>
   <circle cx="220" cy="233" r="10" fill="#4a3aa7"/>
   <text x="220" y="238" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="600">3</text>
   <text x="238" y="238" font-size="14" fill="#141413" text-anchor="start">用在线 Softmax 合并局部结果</text>

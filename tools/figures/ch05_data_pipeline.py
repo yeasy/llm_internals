@@ -6,7 +6,7 @@
 数值全部取自 FineWeb 论文（arXiv 2406.17557）对 96 个 Common Crawl 快照的自报口径：
 基础过滤后约 36T 词元（GPT-2 分词器计）；按快照分别做 MinHash 近似去重后剩 20T；
 再叠加 C4 过滤子集与自定义启发式过滤，得到 15T 的 FineWeb。
-最下面一条是论文的反例：改成跨全部快照的全局去重只剩 4T，且留下来的数据更差。
+最下面一条是论文的反例：改成跨全部快照的全局去重只剩 4T；单看老快照 2013-48，留下的数据比被删掉的更差。
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def main() -> None:
     line(ax, (14, 212), (706, 212), color="#dcdbd6")
     first = STEPS[0][1]
     bar(ax, 228, "反例：同一份 36T，跨全部快照做全局去重", GLOBAL_DEDUP, "neutral",
-        f"只保留 {GLOBAL_DEDUP / first:.0%}，留下的数据比被删掉的更差")
+        f"只保留 {GLOBAL_DEDUP / first:.0%}；老快照 2013-48 中，留下的比删掉的更差")
     text(ax, X0, 276, "条形长度与词元数成正比", SMALL, MUTED, ha="left")
     save(fig, OUTPUT)
 
