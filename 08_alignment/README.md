@@ -14,4 +14,4 @@
 - [8.6 节](8.6_evaluation.md)：不同打分方式有哪些统计噪声与偏置，怎样让两次分数可比？
 - [8.7 节](8.7_online_rl_systems.md)：采样与训练分离后，如何诊断和控制数值失配、权重陈旧与重要性权重的方差？
 
-框架配方（MLX、TRL、PEFT 与托管训练）与小张量练习见[附录 A.6](../appendix/a6_practice_path.md)与[附录 A.7](../appendix/a7_framework_recipes.md)。
+小张量练习见[附录 A.6](../appendix/a6_practice_path.md)，TRL、PEFT 与 verl 等框架的配方见[附录 A.7](../appendix/a7_framework_recipes.md)。

@@ -26,10 +26,10 @@ def main() -> None:
     label(ax, 0.0, 12.6, "一个线性层加上 LoRA 旁路（Llama 3 8B 的 W_Q，d = 4096，r = 16）",
           ha="left", fontsize=FS_NAME, bold=True)
 
-    # 主干与旁路同宽、左右对齐；W 是一整块，A、B 是两条窄边。
+    # 主干与旁路同宽、左右对齐；W_0 是一整块，A、B 是两条窄边。
     ym, yw, yb, h = 8.1, 9.7, 6.5, 1.4
     x_c = box(ax, 0.0, ym, 2.6, h, "输入 x\n[1, 4096]", kind="data")
-    w_c = box(ax, 3.9, yw, 7.9, h, "W（冻结）\n[4096, 4096]", kind="neutral")
+    w_c = box(ax, 3.9, yw, 7.9, h, "$W_0$（冻结）\n[4096, 4096]", kind="neutral")
     a_c = box(ax, 3.9, yb, 2.75, h, "A（可训练）\n[4096, 16]", kind="weight")
     v_c = box(ax, 7.2, yb, 1.3, h, "v\n[1, 16]", kind="data", fontsize=FS_SMALL)
     b_c = box(ax, 9.05, yb, 2.75, h, "B（可训练）\n[16, 4096]", kind="weight")
@@ -50,12 +50,12 @@ def main() -> None:
           fontsize=FS_SMALL, color=MUTED)
     label(ax, w_c[0], yb - 0.45, "旁路：4 × 4096 × 16 ≈ 26 万次运算，占主干 0.78%",
           fontsize=FS_SMALL, color=MUTED)
-    label(ax, 14.6, 10.7, "$y = xW + \\frac{\\alpha}{r}\\,xAB$", fontsize=FS_NAME, color=ACCENT)
+    label(ax, 14.6, 10.7, "$y = xW_0 + \\frac{\\alpha}{r}\\,xAB$", fontsize=FS_NAME, color=ACCENT)
 
     # 下半：显存分区
     label(ax, 0.0, 4.55, "这一层的显存各归谁", ha="left", fontsize=FS_NAME, bold=True)
-    items = (("W 的权重\n冻结，仍要读", "neutral", 2 * 4096 * 4096 / 1e6),
-             ("W 的梯度与\n优化器状态", "plain", 0.0),
+    items = (("$W_0$ 的权重\n冻结，仍要读", "neutral", 2 * 4096 * 4096 / 1e6),
+             ("$W_0$ 的梯度与\n优化器状态", "plain", 0.0),
              ("A、B 的权重、梯度\n与优化器状态", "weight", 16 * 2 * 4096 * 16 / 1e6),
              ("前向激活\nLoRA 也要保存", "data", None))
     for i, (txt, kind, mb) in enumerate(items):

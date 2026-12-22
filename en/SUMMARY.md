@@ -68,11 +68,11 @@
 
 * [Chapter 8: Post-Training: From Instruction Tuning to Reinforcement Learning for Reasoning](08_alignment/README.md)
   * [8.1 Supervised Fine-Tuning: Teaching Models How to Respond](08_alignment/8.1_sft.md)
-  * [8.2 Reinforcement Learning: How Models Learn from Their Own Responses](08_alignment/8.2_rlhf.md)
-  * [8.3 Direct Preference Optimization: Learning by Comparing Two Responses](08_alignment/8.3_dpo.md)
-  * [8.4 Parameter-Efficient Fine-Tuning: Why Updating Every Parameter Is Unnecessary](08_alignment/8.4_peft.md)
-  * [8.5 How Fine-Tuning Can Go Wrong: Four Failure Modes and One Common Criterion](08_alignment/8.5_practice.md)
-  * [8.6 Post-Training Evaluation: How Scores Are Calculated](08_alignment/8.6_evaluation.md)
+  * [8.2 Reinforcement Learning: From Scalar Feedback to Policy Updates](08_alignment/8.2_rlhf.md)
+  * [8.3 Direct Preference Optimization: Updating the Policy Directly from Pairwise Comparisons](08_alignment/8.3_dpo.md)
+  * [8.4 Parameter-Efficient Fine-Tuning: Low-Rank Adaptation, Quantization, and Capacity Limits](08_alignment/8.4_peft.md)
+  * [8.5 Fine-Tuning Failure Modes and Stopping Criteria](08_alignment/8.5_practice.md)
+  * [8.6 Post-Training Evaluation: Scoring Rules, Statistical Noise, and Bias Control](08_alignment/8.6_evaluation.md)
   * [8.7 Online Reinforcement Learning Systems](08_alignment/8.7_online_rl_systems.md)
   * [Chapter Summary](08_alignment/summary.md)
 

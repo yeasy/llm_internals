@@ -6,7 +6,7 @@
 <text x="6" y="24" font-size="15" fill="#141413" font-weight="700">PPO-based RLHF: the current policy samples responses online</text>
 <rect x="6" y="44" width="124" height="72" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
 <text x="68" y="65.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Preference pairs</text>
-<text x="68" y="84.68" font-size="13" fill="#141413" text-anchor="middle">Prompt, chosen,</text>
+<text x="68" y="84.68" font-size="13" fill="#141413" text-anchor="middle">Prompt, preferred,</text>
 <text x="68" y="103.53" font-size="13" fill="#141413" text-anchor="middle">rejected</text>
 <rect x="152" y="44" width="124" height="72" rx="4" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.5"/>
 <text x="214" y="65.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Reward model</text>
@@ -34,7 +34,7 @@
 <text x="6" y="212" font-size="15" fill="#141413" font-weight="700">Offline DPO: fixed preference pairs, no sampling, no reward model</text>
 <rect x="6" y="232" width="124" height="72" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
 <text x="68" y="253.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Preference pairs</text>
-<text x="68" y="272.68" font-size="13" fill="#141413" text-anchor="middle">Prompt, chosen,</text>
+<text x="68" y="272.68" font-size="13" fill="#141413" text-anchor="middle">Prompt, preferred,</text>
 <text x="68" y="291.53" font-size="13" fill="#141413" text-anchor="middle">rejected</text>
 <rect x="152" y="232" width="124" height="72" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
 <text x="214" y="253.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Log probabilities</text>
