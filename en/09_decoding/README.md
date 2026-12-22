@@ -2,6 +2,8 @@
 
 A forward pass produces a row of scores, or logits. Decoding converts them into a token in six stages. It applies constraints and biases, imposes penalties, adjusts the temperature, truncates the distribution, selects a token, and checks whether to stop. The next step conditions on the selected token.
 
+The same scores can lead to very different text. In one machine translation experiment, exact search found that the most probable output was an empty string for more than half the sentences. The same sampling parameters give different distributions in engines with different default orders. Even at temperature 0, numerical differences caused by changing batch sizes can split one prompt into dozens of distinct outputs.
+
 Greedy decoding, beam search, sampling, and constrained decoding each affect a specific stage. Test-time scaling repeats or extends the process. Diffusion language models relax the requirement to generate one token at a time from left to right. Comparing the two approaches helps distinguish the costs inherent in generation from those specific to autoregressive decoding.
 
 - As the model generates text one token at a time, what does it recompute at each step, and what does it reuse? ([Section 9.1](9.1_autoregressive_decode.md))

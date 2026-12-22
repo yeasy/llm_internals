@@ -20,7 +20,7 @@ def run_step(lr=0.1):
     targets = torch.tensor([2, 0])
     logits = x @ weight + bias
     probabilities = logits.softmax(-1)
-    # Mean cross-entropy: L = -sum(log P[row, target])) / N.
+    # Mean cross-entropy: L = -sum(log P[row, target]) / N.
     loss = -logits.log_softmax(-1)[torch.arange(2), targets].mean()
     # dZ = (P - one_hot(y)) / N; the 1/N matches the mean reduction.
     dz = (probabilities - F.one_hot(targets, num_classes=3)) / x.size(0)

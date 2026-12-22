@@ -21,6 +21,7 @@ EPOCH = [0, 1, 2, 3, 4]
 TARGET = [35.0, 41.0, 47.5, 50.5, 51.5]
 GENERAL = [68.8, 68.2, 67.0, 64.6, 60.6]
 RATIO = [0.10, 0.18, 0.80, 4.00]
+LIMIT = 0.5                     # 正文约定的交换比上限
 
 
 def main() -> None:
@@ -39,10 +40,10 @@ def main() -> None:
     ax2.set_ylim(58, 71)
 
     ax.axvline(2, color=ACCENT, lw=1.4, ls=":")
-    ax.annotate("停点：第 3 轮起交换比翻了几倍", xy=(2, 47.5), xytext=(0.25, 52.5),
+    ax.annotate("停点：第 3 轮超过上限", xy=(2, 47.5), xytext=(0.25, 52.5),
                 fontsize=FS_SMALL, color=ACCENT,
                 arrowprops=dict(arrowstyle="-|>", color=ACCENT, lw=1.2))
-    ax.set_title("同一次微调，两条曲线一起看", fontsize=FS_NAME, color=INK, pad=8)
+    ax.set_title("同一次微调的收益与损失", fontsize=FS_NAME, color=INK, pad=8)
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
     ax.legend(h1 + h2, l1 + l2, fontsize=FS_SMALL, loc="lower right", frameon=False)
@@ -52,9 +53,10 @@ def main() -> None:
 
     bx.bar(EPOCH[1:], RATIO, width=0.32, color=ACCENT, alpha=0.8)
     for e, r in zip(EPOCH[1:], RATIO):
-        bx.text(e, r + 0.12, f"{r:.2f}", ha="center", fontsize=FS_SMALL, color=ACCENT)
-    bx.axhline(1.0, color=MUTED, lw=1.0, ls="--")
-    bx.text(0.1, 1.15, "交换比 = 1：通用掉 1 点换目标域涨 1 点", fontsize=FS_SMALL, color=MUTED)
+        # 低于上限的柱子，数值标在虚线之上，避免压线。
+        bx.text(e, max(r, LIMIT) + 0.12, f"{r:.2f}", ha="center", fontsize=FS_SMALL, color=ACCENT)
+    bx.axhline(LIMIT, color=MUTED, lw=1.0, ls="--", zorder=0)
+    bx.text(-0.1, LIMIT + 0.15, "约定上限 0.5", fontsize=FS_SMALL, color=MUTED)
     bx.set_ylabel("交换比（点/点）", fontsize=FS_TEXT)
     bx.set_xlabel("训练轮次", fontsize=FS_TEXT)
     bx.set_xticks(EPOCH)

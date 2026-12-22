@@ -4,7 +4,7 @@
 输出：09_decoding/_images/ch09_beam_tree.png
 
 教学分布：第 1 步 A 0.5、B 0.4、C 0.1；第 2 步的条件分布见 P2。
-联合概率由脚本相乘得到，与正文表 9-4 一致。
+联合概率由脚本相乘得到，与正文表 9-5 一致。
 """
 
 from __future__ import annotations

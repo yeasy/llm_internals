@@ -28,7 +28,7 @@ CW, CH = 1.55, 0.86
 
 def row(ax, y, values, kinds, *, fontsize=FS_SMALL):
     for j, v in enumerate(values):
-        fs = fontsize - 2.5 if len(v) > 7 else fontsize
+        fs = fontsize - 4.2 if len(v) > 7 else fontsize
         box(ax, 1.9 + j * CW, y, CW - 0.08, CH, v, kind=kinds[j], fontsize=fs, rounded=False)
 
 

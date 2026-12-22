@@ -34,7 +34,8 @@ def row(ax, y, cells, *, kind="data", edge=None, fontsize=FS_CELL, start=0):
         if text is None:
             centers.append(None)
             continue
-        cx, cy = box(ax, x, y, CW, CH, text, kind=kind, fontsize=fontsize)
+        size = fontsize - 1.8 if len(text) > 8 else fontsize  # 长标记缩小，避免超出方框
+        cx, cy = box(ax, x, y, CW, CH, text, kind=kind, fontsize=size)
         centers.append((cx, cy))
     if edge:
         pass

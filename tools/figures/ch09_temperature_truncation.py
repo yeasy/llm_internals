@@ -3,7 +3,7 @@
 正文位置：09_decoding/9.3_sampling.md
 输出：09_decoding/_images/ch09_temperature_truncation.png
 
-logits 固定为 [2, 1, 0, -1, -2]；Top-p 取 0.9，Min-p 取 0.1。数值与正文表 9-6 一致。
+logits 固定为 [2, 1, 0, -1, -2]；Top-p 取 0.9，Min-p 取 0.1。数值与正文表 9-7 一致。
 """
 
 from __future__ import annotations

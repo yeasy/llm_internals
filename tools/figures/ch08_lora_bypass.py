@@ -5,7 +5,7 @@
 
 上：一个线性层的数据流，按行向量写法标出每个矩阵的形状（Llama 3 8B 的
 `W_Q`，d = 4096、r = 16）。灰色是冻结权重，橙色是可训练权重，蓝色是数据。
-下：同一层里三份显存各归谁，说明冻结基座省掉的是梯度与优化器状态，激活照留。
+下：同一层里三份显存各归谁，说明冻结基座省掉的是梯度与优化器状态，激活仍要预留。
 """
 
 from __future__ import annotations
@@ -32,19 +32,21 @@ def main() -> None:
     # 主干
     w_c = box(ax, 4.0, 9.7, 3.4, 1.3, "W（冻结）\n[4096, 4096]", kind="neutral")
     # 旁路
-    a_c = box(ax, 3.6, 6.4, 2.3, 1.3, "A（可训练）\n[4096, 16]", kind="weight")
-    v_c = box(ax, 6.4, 6.4, 1.6, 1.3, "v\n[1, 16]", kind="data")
-    b_c = box(ax, 8.5, 6.4, 2.3, 1.3, "B（可训练）\n[16, 4096]", kind="weight")
+    a_c = box(ax, 3.4, 6.4, 2.6, 1.3, "A（可训练）\n[4096, 16]", kind="weight",
+              fontsize=FS_SMALL - 0.8)
+    v_c = box(ax, 6.5, 6.4, 1.6, 1.3, "v\n[1, 16]", kind="data")
+    b_c = box(ax, 8.6, 6.4, 2.6, 1.3, "B（可训练）\n[16, 4096]", kind="weight",
+              fontsize=FS_SMALL - 0.8)
 
     add_c = box(ax, 11.6, 8.2, 1.5, 1.3, "+", kind="new", fontsize=18)
     y_c = box(ax, 14.0, 8.2, 2.5, 1.3, "输出 y\n[1, 4096]", kind="data")
 
     arrow(ax, (2.8, 8.85), (4.0, w_c[1]), color=DATA_EDGE, rad=-0.18)
-    arrow(ax, (2.8, 8.85), (3.6, a_c[1]), color=DATA_EDGE, rad=0.18)
+    arrow(ax, (2.8, 8.85), (3.4, a_c[1]), color=DATA_EDGE, rad=0.18)
     arrow(ax, (7.4, w_c[1]), (11.6, 9.0), color=MASK_EDGE, rad=-0.12)
-    arrow(ax, (5.9, a_c[1]), (6.4, v_c[1]), color=WEIGHT_EDGE)
-    arrow(ax, (8.0, v_c[1]), (8.5, b_c[1]), color=DATA_EDGE)
-    arrow(ax, (10.8, b_c[1]), (11.6, 8.5), color=WEIGHT_EDGE, rad=0.12)
+    arrow(ax, (6.0, a_c[1]), (6.5, v_c[1]), color=WEIGHT_EDGE)
+    arrow(ax, (8.1, v_c[1]), (8.6, b_c[1]), color=DATA_EDGE)
+    arrow(ax, (11.2, b_c[1]), (11.75, 8.2), color=WEIGHT_EDGE, rad=0.12)
     arrow(ax, (13.1, add_c[1]), (14.0, y_c[1]), color=NEW_EDGE)
 
     label(ax, 5.7, 11.4, "主干：一次 [1, 4096] × [4096, 4096]，2 × 4096 × 4096 ≈ 3,355 万次运算",
@@ -58,11 +60,11 @@ def main() -> None:
     items = (("W 的权重\n冻结，仍要读", "neutral", 2 * 4096 * 4096 / 1e6),
              ("W 的梯度与\n优化器状态", "plain", 0.0),
              ("A、B 的权重、梯度\n与优化器状态", "weight", 16 * 2 * 4096 * 16 / 1e6),
-             ("前向激活\n三种微调一样多", "data", None))
+             ("前向激活\nLoRA 也要保存", "data", None))
     for i, (txt, kind, mb) in enumerate(items):
         c = box(ax, 0.2 + i * 4.35, 1.5, 3.95, 1.7, txt, kind=kind, fontsize=FS_SMALL - 0.5)
         if mb is None:
-            note = "不随方法变"
+            note = "按全参微调估算"
         elif mb == 0.0:
             note = "LoRA 下完全不存"
         else:

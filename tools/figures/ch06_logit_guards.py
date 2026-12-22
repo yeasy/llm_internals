@@ -21,7 +21,7 @@ from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("06_training_techniques", "ch06_logit_guards.png")
 
-H = 2.2          # 方框高度
+H = 2.7          # 方框高度
 GAP = 1.0        # 方框之间的水平间隔
 
 
@@ -55,12 +55,12 @@ def lane_title(ax, y, title, note):
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(9.8, 5.9))
+    fig, ax = plt.subplots(figsize=(9.8, 6.1))
 
-    label(ax, 0.0, 21.6, "四类约束落在三个互不相同的位置（soft-cap 分两个落点）", ha="left",
+    label(ax, 0.0, 22.4, "四类约束落在三个互不相同的位置（soft-cap 分两个落点）", ha="left",
           fontsize=FS_TITLE, bold=True)
 
-    lane_title(ax, 19.4, "① 注意力内部的前向", "每层、每个头各做一次")
+    lane_title(ax, 20.0, "① 注意力内部的前向", "每层、每个头各做一次")
     chain(ax, 15.6, [
         ("q, k", "data", 3.2),
         ("QK-Norm\n先归一化 q、k", "guard", 7.0),
@@ -69,19 +69,19 @@ def main() -> None:
         ("Softmax", "neutral", 4.4),
     ])
 
-    lane_title(ax, 13.2, "② 最终输出与损失", "每步一次，作用在词表维上")
+    lane_title(ax, 13.8, "② 最终输出与损失", "每步一次，作用在词表维上")
     chain(ax, 9.4, [
         ("末层输出\n× W_vocab", "weight", 5.6),
         ("logits\n[B, T, V]", "data", 5.6),
         ("final\nlogit soft-cap", "guard", 6.8),
         ("Softmax\n配分函数 Z", "neutral", 5.8),
     ])
-    guard(ax, 17.2, 5.0, 7.4, "z-loss\n把 log Z 拉回 0")
-    arrow(ax, (23.6, 9.4), (21.8, 7.2), color=ACCENT)
-    label(ax, 25.2, 6.1, "不改前向，只多一项损失", ha="left",
+    guard(ax, 17.2, 4.6, 7.4, "z-loss\n把 log Z 拉回 0")
+    arrow(ax, (23.6, 9.4), (21.8, 4.6 + H), color=ACCENT)
+    label(ax, 25.2, 4.6 + H / 2, "不改前向，只多一项损失", ha="left",
           fontsize=FS_SMALL, color=MUTED)
 
-    lane_title(ax, 3.4, "③ 优化器更新之后", "不进前向，直接改权重")
+    lane_title(ax, 4.0, "③ 优化器更新之后", "不进前向，直接改权重")
     chain(ax, -0.4, [
         ("本步刚更新的\nW_Q、W_K", "weight", 6.4),
         ("QK-clip\n$\\gamma=\\min(1,\\ \\tau/S_{\\max})$", "guard", 9.4),
@@ -92,7 +92,7 @@ def main() -> None:
     label(ax, 25.4, -0.4, "逐头的最大 attention logit", ha="left",
           fontsize=FS_SMALL, color=MUTED)
 
-    finish(fig, ax, OUTPUT, xlim=(-0.6, 39.0), ylim=(-1.6, 22.6))
+    finish(fig, ax, OUTPUT, xlim=(-0.6, 39.0), ylim=(-1.6, 23.4))
 
 
 if __name__ == "__main__":

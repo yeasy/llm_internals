@@ -64,7 +64,8 @@ def verify_countdown(
         return 0.0, "empty or oversized expression"
     try:
         tree = ast.parse(expr, mode="eval")
-    except SyntaxError:
+    except (SyntaxError, ValueError):
+        # A lone surrogate raises UnicodeEncodeError, a subclass of ValueError.
         return 0.0, "syntax error"
 
     used: list[int] = []

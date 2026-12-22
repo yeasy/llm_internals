@@ -15,7 +15,7 @@
   </defs>
   <rect x="0" y="0" width="1120" height="540" fill="#f8fafc"/>
   <text class="title" x="60" y="54">Sampling the next token: textbook prefix-sum vs. parallel Gumbel-Max</text>
-  <text class="sub" x="60" y="82">Both draw from the same categorical distribution p; Gumbel-Max trades the serial prefix-sum for element-wise ops plus one argmax.</text>
+  <text class="sub" x="60" y="82">Both draw from the same categorical distribution p; Gumbel-Max replaces the prefix sum and search with element-wise ops plus one argmax.</text>
 
   <!-- Lane A: multinomial -->
   <text class="label" x="60" y="140">Prefix-sum (textbook): cumulative-sum + search</text>
@@ -25,7 +25,7 @@
 
   <rect class="box" x="290" y="158" width="240" height="68" fill="#fee2e2" stroke="#dc2626"/>
   <text class="text" x="310" y="190">prefix-sum cumsum(p)</text>
-  <text class="small" x="310" y="212">serial dependency across V</text>
+  <text class="small" x="310" y="212">each entry depends on all before it</text>
 
   <rect class="box" x="600" y="158" width="250" height="68" fill="#fee2e2" stroke="#dc2626"/>
   <text class="text" x="620" y="190">first cumsum &gt; u</text>
@@ -37,7 +37,7 @@
   <path class="path" stroke="#64748b" d="M 220 192 L 286 192"/>
   <path class="path" stroke="#64748b" d="M 530 192 L 596 192"/>
   <path class="path" stroke="#64748b" d="M 850 192 L 916 192"/>
-  <text class="small" x="290" y="252">Tensor-parallel vocab split &#8594; all-gather logits or cross-GPU scan: O(V) communication.</text>
+  <text class="small" x="290" y="252">Tensor-parallel vocab split &#8594; all-gather logits, O(V), or exchange per-GPU totals, O(world_size), then search on one GPU.</text>
 
   <!-- divider -->
   <line x1="60" y1="288" x2="1060" y2="288" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6 6"/>

@@ -2,9 +2,9 @@
 
 Run: python3 examples/speculative_decoding_toy.py
 Pure Python standard library only (no PyTorch, no downloads).
-Analytically proves that accepting a draft token x ~ q with probability min(1, p(x)/q(x))
-and otherwise resampling from norm(max(0, p - q)) reproduces the exact target distribution p
-(max absolute error < 1e-14), cross-checked with fixed-seed Monte Carlo sampling.
+Computes the exact output distribution when a draft token x ~ q is accepted with probability
+min(1, p(x)/q(x)) and otherwise resampled from norm(max(0, p - q)), and checks that it equals the
+target distribution p (max absolute error < 1e-14). Fixed-seed Monte Carlo sampling cross-checks it.
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ import random
 def _validate_probs(probs: list[float], name: str) -> None:
     if not probs:
         raise ValueError(f"{name} must be non-empty")
-    if any(p < 0.0 for p in probs):
-        raise ValueError(f"{name} contains negative probabilities")
+    if not all(p >= 0.0 for p in probs):  # also rejects NaN
+        raise ValueError(f"{name} contains negative or NaN probabilities")
     total = sum(probs)
     if abs(total - 1.0) > 1e-9:
         raise ValueError(f"{name} must sum to 1 (got {total})")
@@ -50,10 +50,11 @@ def expected_acceptance_rate(
     _validate_probs(draft_probs, "draft_probs")
     if len(target_probs) != len(draft_probs):
         raise ValueError("target_probs and draft_probs must have the same length")
-    return sum(
+    alpha = sum(
         q * min(1.0, p / q) if q > 0.0 else 0.0
         for p, q in zip(target_probs, draft_probs)
     )
+    return min(1.0, alpha)  # rounding can push the sum slightly above 1
 
 
 def analytical_marginal_distribution(

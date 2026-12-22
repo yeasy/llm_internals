@@ -1,8 +1,6 @@
 # Chapter 6: Principles of Training Techniques
 
-Once the pretraining objective and architecture are set, the next challenge is efficient convergence. Adam moves each parameter by an amount on the order of the learning rate $$\eta$$ per step. The upper bound on the relative step size depends only on $$\beta$$. A learning rate schedule varies the step size over time. Gradient clipping and constraints on logits protect the optimizer state and keep numerical values within range.
-
-The timescale of weight decay, $$1/(\eta\lambda)$$, and the way μP scales the learning rate with model width also affect update size. Batch size and sequence length determine how much data each step processes and how much GPU memory it requires.
+One idea runs through this chapter: **a large-scale pretraining recipe mainly controls the numerical scale and signal-to-noise ratio of each parameter update**. Even with the objective and architecture fixed, training can fail when values drift out of range or waste compute when the batch size is poorly chosen. With Adam, for example, a single gradient spike of 20 times the usual size raises the second moment about 21-fold and affects updates for dozens of steps. GPU memory is another hard constraint. For GPT-3 6.7B, full-parameter training needs about 107 GB for model states, and activations for an 8K sequence take about 380 GB without optimization. These constraints determine the choice of optimizer, learning rate, stabilization methods, and batch size schedule.
 
 The chapter addresses four questions. Passages marked “Advanced” discuss implementation details or draw on material from [Chapter 7](../07_distributed_training/README.md) onward. They are optional on a first reading.
 

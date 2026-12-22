@@ -3,8 +3,8 @@
 正文位置：08_alignment/8.2_rlhf.md
 输出：08_alignment/_images/ch08_ppo_iteration.png
 
-左侧是采样阶段（推理引擎持有策略权重的副本），中间是三个只读模型各自交出
-什么，右侧是逐词元奖励、GAE 与裁剪目标，回到对策略和价值的更新。
+左侧是采样阶段（推理引擎持有策略权重的副本），中间是参考、奖励、价值三个模型
+各自的输出，右侧是逐词元奖励、GAE 与裁剪目标，回到对策略和价值的更新。
 橙色是被更新的权重，灰色是冻结权重，蓝色是数据，青绿是本轮新算出来的量。
 """
 
@@ -29,13 +29,13 @@ def main() -> None:
     x0 = 0.4
     label(ax, x0 + BW / 2, 15.3, "1 采样（rollout）", fontsize=FS_NAME, bold=True, color=ACCENT)
     p_c = box(ax, x0, 13.2, BW, BH, "策略 $\\pi_\\theta$\n被更新", kind="weight", fontsize=FS_TEXT)
-    o_c = box(ax, x0, 10.9, BW, BH, "一批提示词 x\n各采样一个回答 o", kind="data", fontsize=FS_TEXT)
+    o_c = box(ax, x0, 10.9, BW, BH, "一批提示词 x\n各采样一个回答 y", kind="data", fontsize=FS_TEXT)
     arrow(ax, (p_c[0], 13.2), (o_c[0], 10.9 + BH), color=WEIGHT_EDGE)
     label(ax, x0 + BW / 2, 10.5, "权重先同步给推理引擎", fontsize=FS_SMALL, color=MUTED)
 
-    # ---- 第 2 步：三个只读模型
+    # ---- 第 2 步：参考、奖励与价值模型各做一次前向
     x1 = x0 + BW + 1.5
-    label(ax, x1 + BW / 2, 15.3, "2 三个只读模型各算一遍", fontsize=FS_NAME, bold=True, color=ACCENT)
+    label(ax, x1 + BW / 2, 15.3, "2 三个模型各算一遍", fontsize=FS_NAME, bold=True, color=ACCENT)
     ref_c = box(ax, x1, 13.2, BW, BH, "参考 $\\pi_{ref}$（冻结）\n每位 log-prob", kind="neutral")
     rm_c = box(ax, x1, 11.2, BW, BH, "奖励 $r_\\varphi$（冻结）\n只给末位一个标量", kind="neutral")
     v_c = box(ax, x1, 9.2, BW, BH, "价值 $V_\\psi$\n每位一个估值，被更新", kind="weight")
@@ -47,7 +47,7 @@ def main() -> None:
     label(ax, x2 + BW / 2, 15.3, "3 拼奖励、算优势", fontsize=FS_NAME, bold=True, color=ACCENT)
     r_c = box(ax, x2, 13.2, BW, BH,
               "逐词元奖励 $r_t$\nKL 惩罚 + 末位 RM 分", kind="new")
-    a_c = box(ax, x2, 11.2, BW, BH, "GAE\n$\\hat{A}_t$、回报 $R_t$", kind="new")
+    a_c = box(ax, x2, 11.2, BW, BH, "GAE\n$\\hat{A}_t$、回报 $\\hat{R}_t$", kind="new")
     l_c = box(ax, x2, 9.2, BW, BH, "裁剪目标 + 价值损失", kind="new")
     arrow(ax, (x1 + BW, ref_c[1]), (x2, r_c[1]), color=NEW_EDGE, rad=-0.1)
     arrow(ax, (x1 + BW, rm_c[1]), (x2, r_c[1]), color=NEW_EDGE, rad=-0.1)
