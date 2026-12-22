@@ -56,8 +56,8 @@ def main() -> None:
 
     ybot = top - ROUNDS * pitch
     label(ax, 0.0, ybot - 0.45,
-          "橙色与蓝色合起来是本轮的前缀：与上一轮的前缀逐字节相同，\n"
-          "命中前缀缓存就不必重算。青绿色才是本轮真正新增的部分。",
+          "橙色与蓝色合起来是上一轮的全部输入，\n"
+          "命中前缀缓存就不必重算。青绿色是本轮新增的部分。",
           ha="left", fontsize=FS_TEXT, color=ACCENT)
     label(ax, 0.0, ybot - 2.0,
           "引擎并不在工具等待期间挂起请求：上一轮结束，\n"

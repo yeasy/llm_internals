@@ -1,66 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660">
   <defs>
     <style>
       .title { font: 700 26px Arial, Helvetica, sans-serif; fill: #0f172a; }
-      .label { font: 700 18px Arial, Helvetica, sans-serif; fill: #0f172a; }
-      .text { font: 16px Arial, Helvetica, sans-serif; fill: #334155; }
-      .small { font: 14px Arial, Helvetica, sans-serif; fill: #475569; }
-      .gpu { fill: #ffffff; stroke: #64748b; stroke-width: 2; rx: 18; }
-      .tile { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5; rx: 10; }
-      .kv { fill: #dcfce7; stroke: #16a34a; stroke-width: 1.5; rx: 10; }
+      .label { font: 700 20px Arial, Helvetica, sans-serif; fill: #0f172a; }
+      .text { font: 18px Arial, Helvetica, sans-serif; fill: #334155; }
+      .small { font: 17px Arial, Helvetica, sans-serif; fill: #475569; }
+      .mid { text-anchor: middle; }
+      .gpu { fill: #ffffff; stroke: #64748b; stroke-width: 2; }
+      .tile { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5; }
+      .kv { fill: #dcfce7; stroke: #16a34a; stroke-width: 1.5; }
     </style>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M 0 0 L 6 3 L 0 6 z" fill="#475569"/>
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="1200" height="760" fill="#f8fafc"/>
+  <rect x="0" y="0" width="1200" height="660" fill="#f8fafc"/>
   <text class="title" x="70" y="70">Ring Attention and sequence sharding</text>
-  <text class="small" x="70" y="100">Each device keeps its local Q shard, while K/V blocks circulate around the ring and are merged with online softmax.</text>
+  <text class="small" x="70" y="108">Four GPUs split the sequence. Each keeps its local Q; K/V blocks circulate, and online softmax merges the partial results.</text>
 
-  <rect class="gpu" x="150" y="170" width="280" height="180"/>
-  <rect class="gpu" x="770" y="170" width="280" height="180"/>
-  <rect class="gpu" x="770" y="430" width="280" height="180"/>
-  <rect class="gpu" x="150" y="430" width="280" height="180"/>
+  <rect class="gpu" x="150" y="170" width="280" height="150" rx="18"/>
+  <text class="label mid" x="290" y="212">GPU 0</text>
+  <rect class="tile" x="172" y="240" width="112" height="44" rx="10"/>
+  <text class="text mid" x="228" y="268">Q shard 0</text>
+  <rect class="kv" x="296" y="240" width="112" height="44" rx="10"/>
+  <text class="text mid" x="352" y="268">KV block</text>
 
-  <text class="label" x="250" y="205">GPU 0</text>
-  <text class="label" x="870" y="205">GPU 1</text>
-  <text class="label" x="870" y="465">GPU 2</text>
-  <text class="label" x="250" y="465">GPU 3</text>
+  <rect class="gpu" x="770" y="170" width="280" height="150" rx="18"/>
+  <text class="label mid" x="910" y="212">GPU 1</text>
+  <rect class="tile" x="792" y="240" width="112" height="44" rx="10"/>
+  <text class="text mid" x="848" y="268">Q shard 1</text>
+  <rect class="kv" x="916" y="240" width="112" height="44" rx="10"/>
+  <text class="text mid" x="972" y="268">KV block</text>
 
-  <rect class="tile" x="190" y="225" width="90" height="36"/>
-  <rect class="kv" x="300" y="225" width="90" height="36"/>
-  <text class="text" x="218" y="248">Q 0..N/4</text>
-  <text class="text" x="331" y="248">KV tile</text>
+  <rect class="gpu" x="770" y="430" width="280" height="150" rx="18"/>
+  <text class="label mid" x="910" y="472">GPU 2</text>
+  <rect class="tile" x="792" y="500" width="112" height="44" rx="10"/>
+  <text class="text mid" x="848" y="528">Q shard 2</text>
+  <rect class="kv" x="916" y="500" width="112" height="44" rx="10"/>
+  <text class="text mid" x="972" y="528">KV block</text>
 
-  <rect class="tile" x="810" y="225" width="90" height="36"/>
-  <rect class="kv" x="920" y="225" width="90" height="36"/>
-  <text class="text" x="838" y="248">Q N/4</text>
-  <text class="text" x="951" y="248">KV tile</text>
+  <rect class="gpu" x="150" y="430" width="280" height="150" rx="18"/>
+  <text class="label mid" x="290" y="472">GPU 3</text>
+  <rect class="tile" x="172" y="500" width="112" height="44" rx="10"/>
+  <text class="text mid" x="228" y="528">Q shard 3</text>
+  <rect class="kv" x="296" y="500" width="112" height="44" rx="10"/>
+  <text class="text mid" x="352" y="528">KV block</text>
 
-  <rect class="tile" x="810" y="485" width="90" height="36"/>
-  <rect class="kv" x="920" y="485" width="90" height="36"/>
-  <text class="text" x="838" y="508">Q N/2</text>
-  <text class="text" x="951" y="508">KV tile</text>
+  <line x1="430" y1="215" x2="764" y2="215" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
+  <line x1="910" y1="320" x2="910" y2="424" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
+  <line x1="770" y1="535" x2="436" y2="535" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
+  <line x1="290" y1="430" x2="290" y2="326" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
 
-  <rect class="tile" x="190" y="485" width="90" height="36"/>
-  <rect class="kv" x="300" y="485" width="90" height="36"/>
-  <text class="text" x="218" y="508">Q 3N/4</text>
-  <text class="text" x="331" y="508">KV tile</text>
+  <text class="small mid" x="600" y="200">send KV block</text>
+  <text class="small" x="926" y="381">send KV block</text>
+  <text class="small mid" x="600" y="566">send KV block</text>
+  <text class="small" text-anchor="end" x="274" y="381">send KV block</text>
 
-  <line x1="430" y1="260" x2="770" y2="260" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
-  <line x1="910" y1="350" x2="910" y2="430" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
-  <line x1="770" y1="520" x2="430" y2="520" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
-  <line x1="290" y1="430" x2="290" y2="350" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
-
-  <text class="small" x="520" y="245">send KV block</text>
-  <text class="small" x="928" y="395">send KV block</text>
-  <text class="small" x="500" y="546">send KV block</text>
-  <text class="small" x="307" y="395">send KV block</text>
-
-  <rect class="gpu" x="450" y="285" width="300" height="170"/>
-  <text class="label" x="475" y="325">Each GPU, at every step</text>
-  <text class="text" x="475" y="365">1. Keep local queries in place.</text>
-  <text class="text" x="475" y="395">2. Attend to the incoming KV block.</text>
-  <text class="text" x="475" y="425">3. Merge via online softmax.</text>
+  <rect class="gpu" x="440" y="290" width="320" height="170" rx="18"/>
+  <text class="label" x="462" y="328">Each GPU, at every step</text>
+  <text class="text" x="462" y="366">1. Keep local queries in place.</text>
+  <text class="text" x="462" y="398">2. Attend to the current KV block.</text>
+  <text class="text" x="462" y="430">3. Merge via online softmax.</text>
 </svg>

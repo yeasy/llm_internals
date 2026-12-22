@@ -44,8 +44,8 @@ def main() -> None:
     y2 = y1 - 2.6
     label(ax, 0.0, y2 + CH + 0.45, "② 路由打分：X 乘路由矩阵，再逐格取 sigmoid",
           ha="left", fontsize=FS_TEXT, bold=True)
-    box(ax, 0.0, y2, 5.0, CH, "W_g[7168, 256]", "weight", fontsize=FS_NAME)
-    label(ax, 5.4, y2 + CH / 2, "→ 亲和度 s[6, 256]", ha="left", fontsize=FS_NAME)
+    box(ax, 0.0, y2, 5.6, CH, "W_g[7168, 256]", "weight", fontsize=FS_NAME)
+    label(ax, 6.0, y2 + CH / 2, "→ 亲和度 s[6, 256]", ha="left", fontsize=FS_NAME)
 
     # ③ top-k
     y3 = y2 - 2.6
@@ -82,7 +82,7 @@ def main() -> None:
           "⑤ 分组 GEMM：每组一次矩阵乘法，各组行数不同、权重不同", ha="left",
           fontsize=FS_TEXT, bold=True)
     for e, (cx, nrow) in enumerate(centers):
-        box(ax, cx - 2.0, y5, 4.0, CH, f"W_e{e}[7168, 2048]", "weight", fontsize=FS_SMALL)
+        box(ax, cx - 2.5, y5, 5.0, CH, f"W_e{e}[7168, 2048]", "weight", fontsize=FS_SMALL)
         arrow(ax, (cx, y5 + CH + 1.15), (cx, y5 + CH + 0.15), color=DATA_EDGE)
         label(ax, cx, y5 - 0.5, f"{nrow} 行", fontsize=FS_SMALL, color=MUTED)
 
@@ -94,7 +94,7 @@ def main() -> None:
         box(ax, t * CW, y6, CW, CH, f"y{t + 1}", "data", fontsize=FS_NAME, rounded=False)
     label(ax, T * CW + 0.5, y6 + CH / 2, "Y[6, 7168]，与 X 同形状", ha="left",
           fontsize=FS_NAME)
-    box(ax, 19.6, y6, 5.6, CH, "共享专家：对每一行都算", "weight", fontsize=FS_SMALL)
+    box(ax, 19.4, y6, 6.4, CH, "共享专家：对每一行都算", "weight", fontsize=FS_SMALL)
 
     label(ax, 0.0, y6 - 1.35,
           "④ 与 ⑥ 是一对互逆的置换。专家并行下它们各是一次 all-to-all，"

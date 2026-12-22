@@ -35,13 +35,13 @@ def main() -> None:
 
     # 图像方格
     g = 6
-    cell = 0.42
+    cell = 0.35
     gx, gy = 0.0, top - bh
     for i in range(g):
         for j in range(g):
             ax.add_patch(Rectangle((gx + j * cell, gy + bh - (i + 1) * cell), cell, cell,
                                    facecolor=DATA_FACE, edgecolor=DATA_EDGE, lw=0.7))
-    label(ax, gx + g * cell / 2, gy - 0.5, "切成 14×14 的块，24 行 24 列",
+    label(ax, gx, gy - 0.5, "切成 14×14 的块，24 行 24 列", ha="left",
           fontsize=FS_SMALL, color=MUTED)
 
     x = gx + g * cell + gap

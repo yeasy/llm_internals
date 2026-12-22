@@ -40,7 +40,7 @@ def main() -> None:
         ("阶段 1\n冷启动 SFT",
          "输入数千条长思维链数据，微调基座模型\n产出：可读的格式与起手能力"),
         ("阶段 2\n面向推理的 RL",
-         "奖励 = 答案是否正确 + 格式是否合规\n收敛前再加一项语言一致性奖励"),
+         "奖励 = 答案是否正确 + 格式是否合规\n另加一项语言一致性奖励"),
         ("阶段 3\n拒绝采样 + SFT",
          "从阶段 2 的检查点采样筛出 60 万条推理样本\n"
          "加 20 万条非推理样本，合计约 80 万条"),
@@ -70,15 +70,18 @@ def main() -> None:
           "阶段 3 不在阶段 2 的检查点上续训\n而是用这 80 万条重新微调 Base，训练 2-3 个 epoch",
           fontsize=FS_S, color=ACCENT)
 
-    # 对照支线：R1-Zero 跳过阶段 1、3、4
+    # 对照支线：R1-Zero 跳过阶段 1、3、4，得到的是另一个模型
     x_zero = XT - 0.5
-    ax.plot([x_zero, x_zero], [top + 0.5, y_end + 0.5], color=MUTED, lw=1.3, zorder=1)
-    arrow(ax, (x_zero, y_end + 0.5), (XT, y_end + 0.5), color=MUTED, lw=1.3)
+    y_zero = y_end - 0.7
+    ax.plot([XT, x_zero, x_zero], [top + 0.5, top + 0.5, y_zero], color=MUTED,
+            lw=1.3, zorder=1)
+    arrow(ax, (x_zero, y_zero), (XD, y_zero), color=MUTED, lw=1.3)
+    box(ax, XD, y_zero - 0.5, WT, 1.0, "DeepSeek-R1-Zero", "weight", fontsize=FS)
     ax.text(x_zero - 0.3, (top + y_end) / 2 + 0.5,
             "R1-Zero：跳过阶段 1、3、4，直接在 Base 上做规则奖励的 RL",
             fontsize=FS_S, color=MUTED, ha="center", va="center", rotation=90, zorder=6)
 
-    finish(fig, ax, OUTPUT, xlim=(-2.2, 17.0), ylim=(y_end - 0.4, top + 2.0))
+    finish(fig, ax, OUTPUT, xlim=(-2.2, 17.0), ylim=(y_zero - 0.8, top + 2.0))
 
 
 if __name__ == "__main__":
