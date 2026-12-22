@@ -56,7 +56,7 @@
 | Gemini 1.5 Pro / Flash | 2024.02 | Pro 为 MoE-Dec；Flash 为并行分支稠密 Dec | 1M–2M | 率先将百万级原生多模态上下文推向生产 |
 | Gemini 2.5 Pro | 2025.03–06 | 原生多模态稀疏 MoE-Dec | 1M | 论文公开全系采用原生多模态 MoE 与蒸馏 Flash 路线（现已弃用） |
 | Gemini 3.5 / 3.8 Flash | 2026.05–09 | 原生多模态（细节未公开） | 1M | 高吞吐编码与智能体 Flash 系列；3.5 已弃用并自动路由至 3.6，3.8 为稳定档 |
-| Gemini 4 Carbon / Hydrogen / Neon | 2026.11 | 原生多模态（细节未公开） | 1M | 当前 Gemini 4 代际（Carbon 为旗舰推理，Hydrogen 面向日常编码，默认 64K 输出、长解码可达 1M） |
+| Gemini Carbon / Neon / Helium | 2026.11–2026.12 | 原生多模态（细节未公开） | 1M | 当前 Gemini 代际（Carbon 为旗舰推理，Helium 接替 Hydrogen 面向大批量任务，默认 64K 输出、长解码可达 1M） |
 
 表 A-2：代表性闭源模型演进里程碑。选型时勿直接沿用表中历史代际，应结合 [A.5](a5_volatile_facts.md) 核对当前官方目录与弃用状态。
 
