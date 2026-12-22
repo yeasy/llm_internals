@@ -1,8 +1,8 @@
 ## A.7 开源框架工程实践
 
-本附录把第 7、8、11 章的机制接到三条工程工作流：先用本地数据完成一次可检查的微调，再按显存与通信瓶颈扩展分布式训练，最后用统一客户端比较推理服务的质量与成本。正文各章迁出的源码类名、配置键与启动参数独立收录于 [A.9](a9_impl_reference.md)。判断依据是相同任务、相同预算下的实测结果，不是框架名称。
+本附录把第 7、8、11 章的机制接到三条工程工作流：先用本地数据完成一次可检查的微调，再按显存与通信瓶颈扩展分布式训练，最后用统一客户端比较推理服务的质量与成本。选择框架时，以相同任务、相同预算下的实测结果为准。正文各章迁出的源码类名、配置键与启动参数收录于 [A.9](a9_impl_reference.md)。
 
-以下 CUDA 训练配方与服务压测按各自隔离环境准备，完整脚本与集成片段均已标明边界。动手前先保存依赖版本与启动命令，并按业务目标预设验收门槛。
+CUDA 训练配方与服务压测各用独立环境，完整脚本与集成片段分别标明。这些 GPU 配方按官方文档与源码核对过接口，未在本书环境中实跑；动手前先保存依赖版本与启动命令，并按业务目标预设验收门槛。
 
 ### A.7.1 先冻结实验契约 <a href="#a7-experiment-setup" id="a7-experiment-setup"></a>
 
@@ -33,7 +33,7 @@ nvidia-smi > "$RUN_DIR/gpu.txt"
 | 门禁 | 最小对照与证据 | 不合格时的动作 |
 | --- | --- | --- |
 | 正确性 | 少量样本的标签、掩码、输出；保存后重载一致 | 暂停扩展训练，先修数据流 |
-| 质量 | 原模型、SFT、候选方法在同一保留集的逐题结果 | 查退化任务与数据分布，不只追 loss |
+| 质量 | 原模型、SFT、候选方法在同一保留集的逐题结果 | 查退化任务与数据分布，不只看 loss |
 | 资源 | 有效训练词元/秒、峰值显存、GPU 小时 | 对照 profiler 找瓶颈，再改一个因素 |
 | 服务 | 错误率、TTFT/TPOT 分位数、输出吞吐、质量 | 在满足质量与延迟约束下比较成本 |
 | 恢复 | 中断重启后的步数、优化器与采样位置 | 未通过恢复演练不扩大训练预算 |
@@ -77,7 +77,7 @@ tok = AutoTokenizer.from_pretrained(model_dir, local_files_only=True)
 if tok.eos_token is None:
     raise ValueError("本例要求分词器定义 eos_token")
 if tok.pad_token is None:
-    # 严禁静默将 pad_token 设为 eos_token，否则 collator 把 pad 置 -100 时可能误抹真 EOS。
+    # 不要让 pad_token 与 eos_token 相同：按词元编号屏蔽填充位的 collator 会把真正的 EOS 一并屏蔽。
     vocab = tok.get_vocab()
     for candidate in ("<|finetune_right_pad_id|>", "<|pad|>", "<pad>"):
         if candidate in vocab and vocab[candidate] != tok.eos_token_id:
@@ -114,12 +114,14 @@ for split in data:
             raise ValueError(f"{split} 第 {index} 条有 {len(full_ids)} 个词元，超过 {max_length}")
         if full_ids[:len(prompt_ids)] != prompt_ids or len(full_ids) == len(prompt_ids):
             raise ValueError(f"{split} 第 {index} 条的聊天模板无法分出回答位置")
+use_lora = os.environ.get("USE_LORA", "1") == "1"
+# LoRA 的基座冻结，可用 BF16；全参数训练的参数兼作主权重，须为 FP32。
 model = AutoModelForCausalLM.from_pretrained(
-    model_dir, local_files_only=True, torch_dtype=torch.bfloat16,
+    model_dir, local_files_only=True,
+    dtype=torch.bfloat16 if use_lora else torch.float32,
 )
 model.config.use_cache = False
-use_lora = os.environ.get("USE_LORA", "1") == "1"
-# 对齐 8.4 节口径：全线性层挂 LoRA 时默认学习率通常高于全参数微调约一个数量级。
+# LoRA 的学习率通常比全参数微调高约一个数量级，见 8.4 节。
 default_lr = 2e-4 if use_lora else 2e-5
 lr = float(os.environ.get("LEARNING_RATE", str(default_lr)))
 lora = LoraConfig(
@@ -162,7 +164,7 @@ python sft_local.py
 USE_LORA=0 RUN_DIR=/absolute/path/to/full-tuning-control python sft_local.py
 ```
 
-脚本中的学习率、秩与步数是冒烟配置，不是任务最优值。LoRA 只训练低秩增量，激活和基座前向成本仍在；`all-linear` 的支持与排除规则见 [PEFT LoRA 接口](https://huggingface.co/docs/peft/package_reference/lora)。正式比较应固定样本顺序、有效训练词元数和评测集，再分别给两种方法相同的调参预算，而不是要求它们共用一个最优学习率。
+脚本中的学习率、秩与步数是冒烟配置，不是任务最优值。脚本用 `bf16=True` 开启自动混合精度：全参数对照以 FP32 加载权重，若改用 BF16 加载，学习率 $$2\times10^{-5}$$ 的小更新会大量被舍入吞掉，见 [7.6 节](../07_distributed_training/7.6_mixed_precision.md)。LoRA 只训练低秩增量，激活和基座前向成本仍在；`all-linear` 的支持与排除规则见 [PEFT LoRA 接口](https://huggingface.co/docs/peft/package_reference/lora)。正式比较应固定样本顺序、有效训练词元数和评测集，再分别给两种方法相同的调参预算，而不是要求它们共用一个最优学习率。
 
 **验收。** 首批打印的监督文本应包含答案而不包含问题；再抽查边界样本的 EOS、特殊词元与实际截断结果。十步内 loss 与梯度须有限，验证集可评估，LoRA 可训练参数应少于总参数。随后选一个小训练子集检验能否过拟合；若做不到，先检查监督标签、优化器和数据，再扩大数据量。
 
@@ -176,7 +178,7 @@ from transformers import AutoModelForCausalLM
 from peft import PeftModel
 
 base = AutoModelForCausalLM.from_pretrained(
-    os.environ["MODEL_DIR"], local_files_only=True, torch_dtype=torch.bfloat16,
+    os.environ["MODEL_DIR"], local_files_only=True, dtype=torch.bfloat16,
 )
 restored = PeftModel.from_pretrained(
     base, str(Path(os.environ["RUN_DIR"]) / "sft-final"),
@@ -188,7 +190,7 @@ restored = PeftModel.from_pretrained(
 
 #### 合并 SFT 适配器
 
-如果下一阶段需要完整 SFT 权重，确认重载结果后再执行合并。本片段适用于非量化基座；合并时若追求更低数值漂移，可在 FP32 下完成 $$W_0 + (\alpha/r)BA$$ 再转回 BF16，切勿漏传 `torch_dtype=torch.bfloat16` 导致静默导出体积翻倍的 FP32 权重。合并完成后，务必在目标推理引擎（vLLM/SGLang）上用同一批提示重跑保留集评测，核查合并权重与动态 LoRA（SGMV/Punica）在贪心分叉点上的差异。[PEFT 合并接口](https://huggingface.co/docs/peft/package_reference/peft_model#peft.PeftModel.merge_and_unload)
+如果下一阶段需要完整 SFT 权重，确认重载结果后再合并。本片段适用于非量化基座，合并结果沿用基座的加载精度，因此重载时应显式指定 `dtype`：Transformers v4 省略该参数时按 FP32 加载，导出的文件会大一倍；v5 起默认沿用检查点中记录的精度。若要减小合并的舍入误差，可在 FP32 下计算 $$W_0 + (\alpha/r)BA$$，再转回 BF16。合并后，用同一批提示在目标推理引擎上重跑保留集评测，并比较合并权重与动态加载 LoRA 的贪心输出。接口见 [PEFT 合并说明](https://huggingface.co/docs/peft/package_reference/tuners#peft.tuners.tuners_utils.BaseTuner.merge_and_unload)。
 
 ```python
 from transformers import AutoTokenizer
@@ -210,13 +212,13 @@ AutoTokenizer.from_pretrained(
 
 **目标与环境。** 先在单机多卡保持更新语义，再减少每卡模型状态。DDP 复制模型并同步梯度；FSDP2 分片参数、梯度与优化器状态。选择前先区分峰值来自状态、激活还是临时工作区，见 [7.2 节](../07_distributed_training/7.2_zero.md)。激活已经占主导时，分片并不直接解决主要问题。
 
-若单卡容纳完整模型，可以把前述单卡脚本作为 DDP 起点，由 Trainer 管理分布式训练。与单卡比较时须通过 `GRAD_ACCUM` 同步减半累积步数，保持名义全局批量恒定，不能把扩大批量的效果误算成并行收益：
+若单卡容纳完整模型，可以把前述单卡脚本作为 DDP 起点，由 Trainer 管理分布式训练。与单卡比较时，用 `GRAD_ACCUM` 把累积步数减半，使名义全局批量不变，以免把扩大批量的效果算作并行收益：
 
 ```bash
 GRAD_ACCUM=2 torchrun --standalone --nproc_per_node=2 sft_local.py
 ```
 
-对自己编写的训练循环，下面是**集成片段，不是完整脚本**。调用者必须提供各 rank 相同初始化的模型与分片后的 DataLoader；`blocks` 必须由目标架构明确提供，不能猜测属性路径。调用点位于创建模型之后、优化器之前；二选一，不能叠加 DDP 与 FSDP2。注意：若模型本身大到单卡乃至单机 CPU 内存难以按进程各自完整实例化，必须改用 `with torch.device("meta"):` 建空骨架、`fully_shard` 切分后再 `to_empty()` 并加载分片权重，否则多 rank 并发初始化会直接打爆宿主机内存。接口与初始化顺序见 [DDP 教程](https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html)和 [FSDP2 教程](https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html)。
+对自己编写的训练循环，下面是**集成片段，不是完整脚本**。调用者必须提供各 rank 相同初始化的模型与分片后的 DataLoader；`blocks` 必须由目标架构明确提供，不能猜测属性路径。调用点位于创建模型之后、优化器之前；二选一，不能叠加 DDP 与 FSDP2。若主机内存容不下每个进程各建一份完整模型，应先在 `with torch.device("meta"):` 下建立空骨架，经 `fully_shard` 切分后再调用 `to_empty()` 并加载分片权重。片段中的混合精度策略以 BF16 计算、以 FP32 归约梯度，模型参数应以 FP32 传入。接口与初始化顺序见 [DDP 教程](https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html)和 [FSDP2 教程](https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html)。
 
 ```python
 import os
@@ -255,15 +257,15 @@ def prepare(model, blocks, mode):
 
 #### Megatron-Core：把并行布局接到训练循环
 
-[Megatron-Core](https://docs.nvidia.com/megatron-core/developer-guide/latest/)提供可组合的 Transformer 层、并行通信、流水线调度和分布式优化器；Megatron-LM 是使用这些构件的参考训练实现。它适合需要张量并行（TP）、流水线并行（PP）、上下文并行（CP）或专家并行（EP）的模型与集群，不能只给前面的 Trainer 加一个开关就完成迁移。并行机制见第 7 章，这里关注构件如何形成完整任务。
+[Megatron-Core](https://docs.nvidia.com/megatron) 提供可组合的 Transformer 层、并行通信、流水线调度和分布式优化器；Megatron-LM 是使用这些构件的参考训练实现。它适合需要张量并行（TP）、流水线并行（PP）、上下文并行（CP）或专家并行（EP）的模型与集群，不能只给前面的 Trainer 加一个开关就完成迁移。并行机制见第 7 章，这里关注构件如何形成完整任务。
 
-**输入与运行路径。** 先准备模型结构、分词器、数据划分、精度和并行配置；从头预训练可随机初始化，微调则需要映射到目标架构的预训练权重。Megatron-LM 的经典预训练数据路径将文本预处理为 `.bin`/`.idx`，不是直接把前述 SFT JSONL 当成训练输入，见[快速入门](https://docs.nvidia.com/megatron-core/developer-guide/latest/get-started/quickstart.html)。启动器创建各 rank，初始化通信组；模型按 TP/PP 等布局实例化，数据加载器按数据并行（DP）分样本；流水线调度器组织微批的前向与反向，优化器完成同步后的更新，检查点系统保存各 rank 的状态。先沿官方最小训练循环接通这条路径，再接真实数据与完整模型。
+**输入与运行路径。** 先准备模型结构、分词器、数据划分、精度和并行配置；从头预训练可随机初始化，微调则需要映射到目标架构的预训练权重。Megatron-LM 的经典预训练数据路径将文本预处理为 `.bin`/`.idx`，不是直接把前述 SFT JSONL 当成训练输入，见[快速入门](https://docs.nvidia.com/megatron/quickstart)。启动器创建各 rank，初始化通信组；模型按 TP/PP 等布局实例化，数据加载器按数据并行（DP）分样本；流水线调度器组织微批的前向与反向，优化器完成同步后的更新，检查点系统保存各 rank 的状态。先沿官方最小训练循环接通这条路径，再接真实数据与完整模型。
 
-**拓扑示例。** 对不启用 CP、EP 的稠密模型，16 卡可组成 `TP=4、PP=2、DP=2`：每个副本有两段流水线，每段四卡切张量，两个副本读取不同样本。这只是可检查的布局示意，不是通用最优配置。TP 优先放在高带宽互连域内；PP 要评估阶段负载与微批数量，长序列激活压力再考虑 CP，MoE 才评估 EP，依据[并行策略](https://docs.nvidia.com/megatron-core/developer-guide/latest/user-guide/parallelism-guide.html)与[性能指南](https://docs.nvidia.com/nemo/megatron-bridge/latest/performance-guide.html)。扩卡后先确认实际通信组与预期一致，再测暴露的通信时间、流水线空泡和有效词元吞吐。
+**拓扑示例。** 对不启用 CP、EP 的稠密模型，16 卡可组成 `TP=4、PP=2、DP=2`：每个副本有两段流水线，每段四卡切张量，两个副本读取不同样本。这只是可检查的布局示意，不是通用最优配置。TP 优先放在高带宽互连域内；PP 要评估阶段负载与微批数量，长序列激活压力再考虑 CP，MoE 才评估 EP，依据[并行策略](https://docs.nvidia.com/megatron/parallelism-guide)与[性能指南](https://docs.nvidia.com/nemo/megatron-bridge/latest/performance-guide.html)。扩卡后先确认实际通信组与预期一致，再测暴露的通信时间、流水线空泡和有效词元吞吐。
 
-**检查点与导出。** 分布式训练检查点用于恢复模型、优化器及训练进度；完整恢复还要保存并核对随机数与数据采样状态，见 [7.7 节](../07_distributed_training/7.7_checkpoint.md)。能否换拓扑续训，还受[优化器检查点格式](https://docs.nvidia.com/megatron-core/developer-guide/latest/api-guide/core/dist_checkpointing.html)与[数据加载状态](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/checkpointing.html)限制，不能从“支持分片加载”推断全部状态可任意重分片。交给 vLLM、SGLang 或 TensorRT-LLM 前，要另行导出目标格式；[Megatron Bridge](https://docs.nvidia.com/nemo/megatron-bridge/latest/bridge-tech-details.html)为受支持架构处理配置、参数名称、QKV 布局与并行分片的转换。导出后用相同输入词元比较 logits 或确定性输出，并在保留集复评；文件能加载不等于转换正确。
+**检查点与导出。** 分布式训练检查点用于恢复模型、优化器及训练进度；完整恢复还要保存并核对随机数与数据采样状态，见 [7.7 节](../07_distributed_training/7.7_checkpoint.md)。能否换拓扑续训，还受[优化器检查点格式](https://docs.nvidia.com/megatron/api-guide/core/dist-checkpointing)与[数据加载状态](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/checkpointing.html)限制，不能从“支持分片加载”推断全部状态可任意重分片。交给 vLLM、SGLang 或 TensorRT-LLM 前，要另行导出目标格式；[Megatron Bridge](https://docs.nvidia.com/nemo/megatron-bridge/latest/bridge-tech-details.html)为受支持架构处理配置、参数名称、QKV 布局与并行分片的转换。导出后用相同输入词元比较 logits 或确定性输出，并在保留集复评；文件能加载不等于转换正确。
 
-**验收与排障。** 先做小批的一步更新对照和同拓扑中断恢复，再扩大规模。loss 异常先查词元、掩码与损失分母；启动长时间等待先查[数据索引构建与共享缓存](https://docs.nvidia.com/megatron-core/developer-guide/latest/user-guide/data-loading.html)；计算卡死查首个报错 rank、通信组与 collective 次序；GPU 空等查流水线不均衡、微批不足与数据供给。多种并行同时打开会扩大排查空间，应逐项加入并留下对照。
+**验收与排障。** 先做小批的一步更新对照和同拓扑中断恢复，再扩大规模。loss 异常先查词元、掩码与损失分母；启动长时间等待先查[数据索引构建与共享缓存](https://docs.nvidia.com/megatron/data-loading)；计算卡死查首个报错 rank、通信组与 collective 次序；GPU 空等查流水线不均衡、微批不足与数据供给。多种并行同时打开会扩大排查空间，应逐项加入并留下对照。
 
 #### DeepSpeed：按状态开销选择 ZeRO 与卸载
 
@@ -306,7 +308,7 @@ dpo = DPOTrainer(
         output_dir=str(run_dir / "dpo"), max_steps=50,
         per_device_train_batch_size=1, gradient_accumulation_steps=4,
         learning_rate=5e-6, beta=0.1,
-        max_prompt_length=256, max_length=512,
+        max_length=512,  # 提示与回答合计；超长时从末尾截断
         bf16=True, fp16=False, logging_steps=5,
         eval_strategy="steps", eval_steps=10,
         save_strategy="steps", save_steps=10, load_best_model_at_end=True,
@@ -317,16 +319,16 @@ dpo.train()
 dpo.save_model(str(run_dir / "dpo-final"))
 ```
 
-训练结束后，`dpo-final` 保存验证集最优适配器。若采用长度归一化变体（如 SimPO，见 [8.3 节](../08_alignment/8.3_dpo.md)），$$\beta$$ 需同步按量级调高。
+训练结束后，`dpo-final` 保存验证损失最低的检查点对应的适配器。若改用长度归一化的损失，$$\beta$$ 须相应调大，见 [8.3.5 节](../08_alignment/8.3_dpo.md)。
 
-**验收与排障。** 训练期必须同时盯紧四条日志曲线：`rewards/chosen`、`rewards/rejected`、`rewards/margins` 与 `logps/chosen`。若 `rewards/margins` 上涨而 `logps/chosen` 单调下滑，说明已经发生[似然位移](../08_alignment/8.3_dpo.md)（模型靠把劣回答压得更低拉大相对差，而非提高好回答概率），应调大 $$\beta$$、降低学习率或混入少量 SFT 锚定损失。同时核对截断后 `chosen` 与 `rejected` 的差异段是否被裁掉，并在独立保留集评估盲测胜率、长度分布与通用能力回退。
+**验收与排障。** 训练时同时记录 `rewards/chosen`、`rewards/rejected`、`rewards/margins` 与 `logps/chosen` 四条曲线。若 `rewards/margins` 上涨而 `logps/chosen` 持续下降，就发生了[似然位移](../08_alignment/8.3_dpo.md)：差距来自劣回答被压得更低，优回答的概率并未提高。此时可尝试调大 $$\beta$$、降低学习率或加入少量 SFT 损失。还要核对截断是否裁掉了 `chosen` 与 `rejected` 的差异段，并在独立保留集上评估盲测胜率、长度分布与通用能力回退。
 
 <a id="rl-step-verify"></a>
 <a id="capital-reward-update"></a>
 
 #### 三词元单步策略梯度核验
 
-在接入在线 RL 框架前，先用 10 行 PyTorch 核对 [8.2.1 节](../08_alignment/8.2_rlhf.md#score-to-update)的标量奖励反传算术（纯张量计算验证，非真实 RL 任务）：
+接入在线 RL 框架前，先用一小段 PyTorch 核对 [8.2.1 节](../08_alignment/8.2_rlhf.md#score-to-update)中标量奖励如何反传。它只验证张量计算，不是真实的 RL 任务：
 
 ```python
 import torch
@@ -346,22 +348,22 @@ probs = logits.detach().softmax(dim=0)
 print([round(100 * p, 2) for p in probs.tolist()])  # [40.3, 29.85, 29.85]
 ```
 
-手算采用总体标准差（0.5），得到优势 $$[+1, -1, +1, -1]$$；TRL v1.7.0 默认采用样本标准差加极小量，同一组优势约为 $$[+0.866, -0.866, +0.866, -0.866]$$，更新方向一致。
+手算采用总体标准差（0.5），得到优势 $$[+1, -1, +1, -1]$$；[TRL v1.7.0](https://github.com/huggingface/trl/blob/v1.7.0/trl/trainer/grpo_trainer.py) 默认除以样本标准差加 $$10^{-4}$$，同一组优势约为 $$[+0.866, -0.866, +0.866, -0.866]$$，更新方向一致。
 
 <a id="grpo-countdown-recipe"></a>
 <a id="grpo-capital-recipe"></a>
 
 #### 用确定性 AST 验证器做 Countdown RLVR
 
-真实 RLVR 必须建立在**存在多条推导路径、且验证器防作弊**的任务上——封闭式事实背诵（如“某国首都”）会背则整组全对零方差、不会则在大词表里几乎撞不出，不适合做 RLVR。一线常用的最小验证基准是 **Countdown（目标数四则运算）**：给定一组正整数与目标值（例如 `[3, 3, 8, 8]` 凑 `24`），要求模型将表达式写在 `<answer>...</answer>` 中，每个给定整数恰好使用一次且仅用加减乘除。
+RLVR 需要两个条件：题目有多条推导路径，验证器能防作弊。封闭式事实题（如“某国首都”）不合适：模型若已记住答案，整组全对；若不知道，又几乎不可能采样到正确答案，两种情况下组内奖励方差都为零。常用的小型任务是 **Countdown（目标数四则运算）**：给定一组正整数与目标值（例如用 `[3, 3, 8, 8]` 算出 `24`），要求模型把表达式写在 `<answer>...</answer>` 中，每个给定整数恰好使用一次，且只用加减乘除。
 
-仓库中的零依赖脚本 `examples/rlvr_countdown_verifier.py` 演示了生产级验证器的四条底线：① **禁用 `eval()`**，改用 Python `ast.parse` 白名单求值，拦截任意代码注入；② **校验输入数字多重集**，拦截直接写目标数 `24` 或重复用数 `8+8+8` 的奖励作弊；③ **使用精确有理数 `Fraction`**，避免 `8 / (3 - 8 / 3)` 在浮点误差下出现 `23.99999999999999 != 24` 的假阴性；④ **严格要求唯一 `<answer>` 块**，拦截罗列多个候选答案套利。在仓库根目录运行即可核对五类对抗作弊与 GRPO / Dr.GRPO 优势差异：
+仓库中的脚本 `examples/rlvr_countdown_verifier.py` 只用标准库，演示验证器的四项基本要求：① **禁用 `eval()`**，用 `ast.parse` 解析后只对白名单内的节点求值，拦截代码注入；② **校验输入数字的多重集**，拦截直接写目标数 `24` 或重复用数 `8+8+8` 的作弊；③ **使用精确有理数 `Fraction`**，避免 `8 / (3 - 8 / 3)` 因浮点误差得到 `23.99999999999999` 而误判为错；④ **只接受唯一的 `<answer>` 块**，防止罗列多个候选答案。在仓库根目录运行，可核对五类作弊或异常输入的判定，以及 GRPO 与 Dr.GRPO 的优势差异：
 
 ```bash
 python3 examples/rlvr_countdown_verifier.py
 ```
 
-将同一套验证函数接入 TRL `GRPOTrainer`（在完整 SFT 或指令权重上运行；生产规模 rollout 应开启 `use_vllm=True` 或迁移至 [verl 异步 RL 配方](https://verl.readthedocs.io/en/latest/start/quickstart.html)，见 [8.7 节](../08_alignment/8.7_online_rl_systems.md)）：
+下面把同一个验证函数接入 TRL 的 `GRPOTrainer`。片段沿用单卡 SFT 示例的导入、目录、模型和 LoRA 设置，在完整 SFT 或指令权重上运行；脚本放在仓库根目录，才能导入 `examples`。`use_vllm=True` 需另装 vLLM；更大规模的采样可改用 [verl 的异步训练模式](https://verl.readthedocs.io/en/latest/advance/v1_async_trainer.html)，系统问题见 [8.7 节](../08_alignment/8.7_online_rl_systems.md)。
 
 ```python
 from trl import GRPOConfig, GRPOTrainer
@@ -396,30 +398,30 @@ grpo.train()
 grpo.save_model(str(run_dir / "grpo-final"))
 ```
 
-每条 `countdown_train.jsonl` 记录包含 `prompt`、`numbers` 与 `target` 字段。配置采用 TRL v1.7.0 的 `loss_type="dapo"`（批内有效词元统一归一化，消除 [8.2.4 节](../08_alignment/8.2_rlhf.md#rl-verifiable-rewards)的长度偏置）并将组大小设为 8 以稳定组内方差；需要独立价值头与 GAE 的完整 PPO 可直接参考 [verl 的 GSM8K/MATH 起手配方](https://verl.readthedocs.io/en/latest/start/quickstart.html)（`python3 -m verl.trainer.main_ppo`）。
+每条 `countdown_train.jsonl` 记录包含 `prompt`、`numbers` 与 `target` 字段。`loss_type="dapo"` 是 TRL v1.7.0 的默认值，对批内全部有效词元统一归一化，避免 [8.2.4 节](../08_alignment/8.2_rlhf.md#rl-verifiable-rewards)的长度偏置；每组采样 8 条，使组内均值与方差的估计更稳定。需要价值模型与 GAE 的完整 PPO，可参考 [verl 的 GSM8K 配方](https://verl.readthedocs.io/en/latest/start/quickstart.html)（`python3 -m verl.trainer.main_ppo`）。
 
-**上线前先攻击自己的验证器。** 开训前，把空串、多标签、除零、等价分数/小数写法、超长重复与注入代码全部喂进验证器做单元测试。开训后持续监控四项指标：组内全对或全错比例（决定有效梯度占比）、回答长度漂移、截断率与留出题集上的无偏 pass@$$k$$；奖励分上涨而留出集 pass@1 停滞，几乎总是验证器存在漏洞或训练分布过窄。
+**先攻击自己的验证器。** 开训前，用空串、多标签、除零、分数与小数的等价写法、超长重复和注入代码对验证器做单元测试。开训后持续监控四项指标：组内全对或全错的比例（决定有效梯度占比）、回答长度漂移、截断率，以及留出题集上的无偏 pass@$$k$$。若奖励上涨而留出集 pass@1 停滞，先查验证器漏洞和训练分布是否过窄。
 
 <a id="own-model-sft"></a>
 
 #### 微调前置门禁、数据模板核查与灰度上线清单
 
-真实业务中，大量“想做微调”的需求在进入训练前就应当被拦截。立项前先按四道门禁排查：
+许多微调需求可以用更简单的办法解决。立项前先对照下表：
 
 | 业务诉求 | 优先工程方案 | 何时才真正启动微调 |
 | --- | --- | --- |
-| 固定字段 JSON / 枚举抽取 | 推理引擎[约束解码](../11_serving/11.7_constrained_decoding.md)（`json_schema`）加现成强基座 | 高并发降本：需要把大模型或 API 能力蒸馏到 1.5B–7B 小模型 |
+| 固定字段 JSON / 枚举抽取 | 推理引擎[约束解码](../11_serving/11.7_constrained_decoding.md)（`json_schema`）加现成强基座 | 高并发下需要降低成本，把大模型或 API 的能力蒸馏到 1.5B–7B 的小模型 |
 | 私有知识、实时政策或文档问答 | 向量检索（[12.4 节](../12_encoder_models/12.4_modern_retrieval.md)）与工具调用 | 领域术语与推理习惯严重偏离预训练分布，检索后仍频繁误用 |
 | 规则与风格指令遵循不稳 | 精简系统提示、少量高质量示范或切换更强模型 | 数千词元固定规则造成过高前缀延迟，需内化进权重 |
 | 复杂数学、代码与多步工具推理 | 推理模型加合理思考预算（[9.5 节](../09_decoding/9.5_test_time_scaling.md)） | 提示已触顶，且能构造防作弊确定性验证器执行 RLVR |
 
-确需启动微调时，按以下五项工程检查落地：
+确需微调时，逐项完成以下五项检查：
 
-1. **聊天模板与特殊词元核查**：抽查真实 `tokenizer_config.json`——许多开源模型默认 Jinja 模板不含 TRL `assistant_only_loss=True` 所需的 `{% generation %}` 标记，多轮 SFT 常须补全模板或编写按角色头词元定位的自定义 collator；对带 `<think>...</think>` 的推理模型，须明确约定多轮历史中是否剥离旧轮次思考链、只保留最终回答。清洗数据时剔除用户输入中伪造的角色结束符，以及合成数据中残余的拒答套话与截断尾句。
-2. **序列打包与注意力后端绑定**：启用 `packing=True` 提速时，必须显式设置 `attn_implementation="flash_attention_2"`（或确认所用 PyTorch SDPA/FlexAttention 路径支持块对角 4D 文档掩码），否则不同样本拼接后会静默发生跨样本注意力泄漏。
-3. **通用数据回放防退化**：垂直任务 SFT 严禁只喂单一窄格式样本；实践中常在训练集中混入 **10%–30% 通用指令、多轮对话、代码与安全回放数据**，防止模型退化为丧失通用推理能力的窄格式复读机。
-4. **按验证集早停选优，冻结测试集单次验收**：长轮次微调必须设 `eval_strategy="steps"` 并保留验证指标最优检查点，严禁在验证损失反弹后拿末步过拟合权重上线；任何针对错例补数据的集合均已退化为验证集，最终放行须依赖另行封存的测试集与配对通用回归集（见 [8.5.5 节](../08_alignment/8.5_practice.md)）。
-5. **从离线评测到线上灰度闭环**：离线过关后依次经过 **Shadow 影子流量回放**（核查线上真实分布下的输出长度膨胀、TTFT/TPOT 变化与解析失败率）→ **Canary 小流量灰度** → **A/B 业务指标验收**（采纳率、重试率、转人工率），并把线上坏例持续回流进配对回归集。
+1. **聊天模板与特殊词元**：多轮 SFT 用 `assistant_only_loss=True` 时，聊天模板须含 `{% generation %}` 标记，而许多模型自带的模板没有。TRL 会为 Qwen3 等已收录的模型族自动换用训练模板，其他模型需要自行补写，或改用按角色标记定位的 collator（见 [8.1.2 节](../08_alignment/8.1_sft.md)）。对带 `<think>...</think>` 的推理模型，还要约定多轮历史是否保留旧轮次的思考内容。清洗数据时，剔除用户输入中伪造的角色结束符，以及合成数据中残留的拒答套话和截断的句子。
+2. **序列打包与样本隔离**：TRL 启用 `packing=True` 时，默认策略 `bfd` 为每条样本重置 `position_ids`，由注意力实现据此识别样本边界；`wrapped` 把样本连成一条词元流，不做隔离。TRL v1.7.0 只对 FlashAttention 系列实现保证 `bfd` 的隔离，其他实现会给出跨样本污染的警告。开训前用两条短样本检查：改动前一条，不应改变后一条的 logits（见 [8.1.4 节](../08_alignment/8.1_sft.md)）。
+3. **混入通用数据防退化**：垂直任务的训练集不宜只含单一格式的样本，应混入一部分通用指令、多轮对话、代码与安全数据，以减轻原有能力的退化。InstructGPT 在 SFT 阶段混入 10% 的预训练语料，可作起点；具体比例由独立的回归集确定（见 [8.5.1 节](../08_alignment/8.5_practice.md)）。
+4. **按验证集选检查点，测试集只用一次**：训练多轮时设 `eval_strategy="steps"`，保留验证指标最优的检查点；验证损失反弹后，不要直接采用最后一步的权重。根据某个集合的错例补过数据后，该集合就只能当验证集用，最终放行依据另行封存的测试集和配对回归集（见 [8.5.5 节](../08_alignment/8.5_practice.md)）。
+5. **分步上线**：离线通过后，先用影子流量检查真实分布下的输出长度、TTFT/TPOT 与解析失败率，再做小流量灰度发布，最后用 A/B 实验比较采纳率、重试率与转人工率；把线上错例脱敏后补入回归集。
 
 ### A.7.5 用同一客户端比较两个服务引擎
 
@@ -441,12 +443,12 @@ python -m sglang.launch_server --model-path "$MODEL_DIR" \
   --context-length 2048 --mem-fraction-static 0.8 --disable-radix-cache
 ```
 
-两轮均用固定版本的 SGLang 压测客户端，通过同一个 OpenAI-compatible completions 协议测量。下面的 `--backend vllm` 选择该协议客户端，并不要求被测服务只能是 vLLM；接口定义见[压测指南](https://docs.sglang.io/docs/developer_guide/bench_serving)。随机词元负载在本地生成，不下载公共数据集。
+两轮均用固定版本的 SGLang 压测客户端，通过同一个 OpenAI-compatible completions 协议测量。下面的 `--backend vllm` 选择该协议客户端，并不要求被测服务只能是 vLLM；接口定义见[压测指南](https://docs.sglang.io/docs/developer_guide/server_traffic)。随机词元负载在本地生成，不下载公共数据集。命令按 SGLang v0.5.20 编写；v1.0.0 删除了旧入口 `sglang.bench_serving`，v1.0.1 又把模块改名为 `sglang.benchmark.server_traffic`，本例所用参数不变。
 
 ```bash
 export ENGINE=vllm  # 第二轮改为 sglang
 for RATE in 1 2 4; do
-  python -m sglang.bench_serving \
+  python -m sglang.benchmark.serving \
     --backend vllm --base-url http://127.0.0.1:8000 \
     --model "$MODEL_DIR" --tokenizer "$MODEL_DIR" \
     --dataset-name random-ids --random-input-len 256 --random-output-len 64 \
@@ -457,9 +459,9 @@ for RATE in 1 2 4; do
 done
 ```
 
-`random-ids` 使用本地随机整数词元；不要换成 `random`，后者在缺少本地数据时可能下载 ShareGPT，见[官方数据生成实现](https://github.com/sgl-project/sglang/blob/main/python/sglang/benchmark/datasets/random.py)。词元解码成文本再重新分词后，长度可能变化，应以服务端实际计数核对。
+`random-ids` 使用本地随机整数词元；不要换成 `random`，后者在缺少本地数据时可能下载 ShareGPT，见[官方数据生成实现](https://github.com/sgl-project/sglang/blob/v0.5.20/python/sglang/benchmark/datasets/random.py)。词元解码成文本再重新分词后，长度可能变化，应以服务端实际计数核对。
 
-这是容量冒烟负载。固定长度、强制输出预算的随机请求只回答性能问题，不能回答真实质量或生产容量。正式比较再增加本地脱敏的请求轨迹，保留输入/输出长度分布、到达时间、共享前缀与取消行为；确认两端实际处理的 token 数一致。禁用前缀缓存用于第一轮消融，再启用缓存并重放相同真实前缀；冷缓存与热缓存分开报告。
+这是容量冒烟负载。固定长度、强制输出预算的随机请求只回答性能问题，不能回答真实质量或生产容量。正式比较再增加本地脱敏的请求轨迹，保留输入/输出长度分布、到达时间、共享前缀与取消行为；确认两端实际处理的 token 数一致。第一轮禁用前缀缓存作为对照，再启用缓存并重放相同的真实前缀；冷缓存与热缓存分开报告。
 
 固定并发上限会限制实际到达率。出现客户端等待时，不能把目标 `request-rate` 当成服务已承接的速率；同时记录实际发出率、完成率、失败数与客户端 CPU/网络负载。每个测点先预热，再重复运行，保留各轮结果与运行顺序，不能挑最快的一轮。
 
@@ -474,7 +476,7 @@ $$
 
 单词元响应没有 TPOT，应单列而非填零。p95 TTFT 是请求 TTFT 样本的第 95 百分位；p95 TPOT 是请求内平均出词时间的第 95 百分位。它们都不是“95% 的词元间隔”，一次流式返回多个词元时更要保留分块计时口径，详见 [11.13 节](../11_serving/11.13_best_practices.md)。
 
-若测量窗口长度为 $$T$$，成功完成请求集合为 $$S$$，输出吞吐定义为 $$Q_{\mathrm{out}}=\sum_{i\in S}n_i/T$$。同时报告失败率与在途未完成数，不能把失败请求直接丢掉制造高吞吐。“p95 吞吐”只有在定义了固定窗口的吞吐时间序列后才有意义；通常更有用的是指定到达率下的 p95 延迟和整体吞吐。
+若测量窗口长度为 $$T$$，成功完成请求集合为 $$S$$，输出吞吐定义为 $$Q_{\mathrm{out}}=\sum_{i\in S}n_i/T$$。同时报告失败率与在途未完成数，不能剔除失败请求来抬高吞吐。“p95 吞吐”只有在定义了固定窗口的吞吐时间序列后才有意义；通常更有用的是指定到达率下的 p95 延迟和整体吞吐。
 
 质量由冻结测试集的任务指标衡量；性能配置改变后仍要重测。显存同时记录引擎的 KV 池容量、设备进程占用及训练张量峰值，它们不是同一指标。成本用完成同一合格工作量所需 GPU 小时衡量；云端再乘实际资源单价，重试、失败和预热都计入预算。
 
@@ -490,7 +492,7 @@ $$
 
 ### A.7.7 专家决策与排障清单
 
-工程经验的价值在于缩小搜索空间。以下清单把前文机制转成排查顺序；它不承诺通用最优参数，也不以本文配方代替目标环境的验证。
+以下清单把前文机制转成排查顺序，用来缩小搜索空间；其中没有通用的最优参数，配方仍须在目标环境中验证。
 
 #### 训练：先排除无效工作，再减少资源开销
 
@@ -506,7 +508,7 @@ $$
 
 有正确示范而模型不会遵循任务时，先做 SFT；显存或多任务维护预算有限时，再评估 LoRA。LoRA 是参数更新方式，可与 SFT、DPO 组合，不是另一种监督信号。有可信偏好对时考虑 DPO；能构造可靠在线奖励并承担采样成本时考虑 GRPO，参见 [8.5 节](../08_alignment/8.5_practice.md)。
 
-先看失败题是否真正缺能力，再看标签与奖励能否区分好坏。DPO 要检查被截断的偏好差异；GRPO 要同时看奖励方差、输出长度和独立正确率，参见 [DPO](https://huggingface.co/docs/trl/dpo_trainer)与 [GRPO](https://huggingface.co/docs/trl/grpo_trainer)接口。格式得分上涨、答案更长或组内全同分，都不能单独证明能力增长；为奖励设计反例，比继续调学习率更能发现失真。
+先看失败题是否真正缺能力，再看标签与奖励能否区分好坏。DPO 要检查被截断的偏好差异；GRPO 要同时看奖励方差、输出长度和独立正确率，参见 [DPO](https://huggingface.co/docs/trl/dpo_trainer)与 [GRPO](https://huggingface.co/docs/trl/grpo_trainer)接口。格式得分上涨、答案更长或组内全同分，都不能单独证明能力增长；要发现这类失真，应为奖励设计反例，而不是继续调学习率。
 
 #### 推理：让优化匹配请求分布
 
@@ -520,4 +522,4 @@ $$
 
 这些边界对应 [vLLM 前缀缓存](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/)、[量化支持](https://docs.vllm.ai/en/latest/features/quantization/)、[并行部署](https://docs.vllm.ai/en/latest/serving/parallelism_scaling/)、[PD 分离](https://docs.vllm.ai/en/latest/features/disagg_prefill/)和[投机解码](https://docs.vllm.ai/en/latest/features/speculative_decoding/)。按 [11.13 节](../11_serving/11.13_best_practices.md)先固定服务目标，再逐项加入优化；若复杂度增加而合格请求成本未降，应保留较简单的配置。
 
-正文第 2 至第 14 章涉及的各框架源码类名、配置键与版本锁定参数，集中对照见 [A.9 主流框架实现与配置对照](a9_impl_reference.md)。
+正文各章涉及的框架源码类名、配置键与锁定版本的参数，集中对照见 [A.9 主流框架实现与配置对照](a9_impl_reference.md)。

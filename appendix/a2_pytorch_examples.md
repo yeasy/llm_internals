@@ -1,8 +1,6 @@
 ## A.2 PyTorch 实现示例
 
-以下代码展示了 Transformer 核心组件的 PyTorch 实现。
-
-完成本附录后，继续用 [A.6](a6_practice_path.md) 核对手算梯度、精确恢复训练、KV 缓存等价性与后训练目标，再用 [A.7](a7_framework_recipes.md) 迁移到开源训练框架和推理服务。
+以下是 Transformer 核心组件的 PyTorch 实现。读完后可用 [A.6](a6_practice_path.md) 核对手算梯度、精确恢复训练、KV 缓存等价性与后训练目标，再按 [A.7](a7_framework_recipes.md) 迁移到开源训练框架和推理服务。
 
 ### 缩放点积注意力
 
@@ -117,7 +115,7 @@ class FeedForward(nn.Module):
 
 ### RMSNorm
 
-与 [3.6 节](../03_components/3.6_layer_norm.md)的公式对应：不做去均值，仅以均方根缩放后乘可学习增益。与 Hugging Face 的 `LlamaRMSNorm`（见 [A.9](a9_impl_reference.md)）一致，前向先转 `float32` 计算平方均值与逆平方根，再转回输入精度，防止半精度下平方和上溢或下溢。
+与 [3.6 节](../03_components/3.6_layer_norm.md)的公式对应：不减均值，只除以均方根，再乘可学习增益。与 Hugging Face 的 `LlamaRMSNorm`（见 [A.9](a9_impl_reference.md)）一样，前向先转为 `float32` 计算平方均值与平方根的倒数，再转回输入精度，以免 FP16 下平方上溢或下溢、BF16 下精度不足。
 
 ```python
 class RMSNorm(nn.Module):
@@ -127,13 +125,13 @@ class RMSNorm(nn.Module):
         self.eps = eps
 
     def forward(self, x):
-        # 在 FP32 下求均方根，避免 BF16/FP16 平方和溢出，再转回原 dtype
+        # 在 FP32 下求均方根：FP16 平方易溢出，BF16 有效位不足；算完转回原 dtype
         x_fp32 = x.float()
         inv_rms = torch.rsqrt(x_fp32.pow(2).mean(dim=-1, keepdim=True) + self.eps)
         return (x_fp32 * inv_rms).to(dtype=x.dtype) * self.weight
 ```
 
-PyTorch 2.4 起也提供内置的 `nn.RMSNorm`，行为与上述实现一致，可直接相互对照验证。
+PyTorch 2.4 起也提供内置的 `nn.RMSNorm`，`eps` 相同时与上述实现结果一致，可以相互验证。它的 `eps` 默认取输入数据类型的机器精度，对照时要显式传入。
 
 ### 旋转位置编码
 
@@ -154,6 +152,8 @@ def apply_rope(x, cos, sin):
     """对形如 (..., seq_len, d) 的 Q 或 K 应用 RoPE"""
     if x.size(-1) % 2 != 0:
         raise ValueError("RoPE requires an even head dimension")
+    if cos.size(0) < x.size(-2):
+        raise ValueError("RoPE table is shorter than the sequence")
     x1, x2 = x[..., 0::2], x[..., 1::2]              # 相邻两维构成一个二维子空间
     c = cos[: x.size(-2)].to(device=x.device, dtype=x.dtype)
     s = sin[: x.size(-2)].to(device=x.device, dtype=x.dtype)
@@ -163,7 +163,7 @@ def apply_rope(x, cos, sin):
     return out
 ```
 
-可以直接验证 4.3 节的核心性质，即旋转后的注意力分数只依赖相对位置：
+下面验证 4.3 节的核心性质，即旋转后的注意力分数只依赖相对位置：
 
 ```python
 d = 8
@@ -180,9 +180,9 @@ print(torch.allclose(s1, s2, atol=1e-5))  # True：分数只随 m-n 变化
 
 ### 现代解码器块
 
-前面几节分别实现了原始 Transformer 的多头注意力与两矩阵前馈网络。2023 年以来的主流开源解码器（如 Llama 3、Mistral、Qwen）普遍把它们替换为 **Pre-RMSNorm + 分组查询注意力（GQA）+ 带位置偏移的 RoPE + SwiGLU**，并且去掉线性层偏置（详见 [3.7 节](../03_components/3.7_full_architecture.md)与 [13.2 节](../13_decoder_models/13.2_llama.md)）。
+前面几节分别实现了原始 Transformer 的多头注意力与两矩阵前馈网络。2023 年以来的主流开源解码器（如 Llama 3、Mistral、Qwen）普遍改用 **Pre-RMSNorm、分组查询注意力（GQA）、RoPE 与 SwiGLU**，并去掉大部分线性层的偏置（详见 [3.7 节](../03_components/3.7_full_architecture.md)与 [13.2 节](../13_decoder_models/13.2_llama.md)）。
 
-下面的实现复用上文的 `RMSNorm`、`apply_rope` 与 `scaled_dot_product_attention`，将这套现代解码器块拼成可直接前向运行与增量缓存解码的最小模块：
+下面的实现复用上文的 `RMSNorm`、`apply_rope` 与 `scaled_dot_product_attention`，组成一个最小的现代解码器块，支持完整前向与带缓存的增量解码：
 
 ```python
 class SwiGLU(nn.Module):
@@ -204,7 +204,7 @@ class GroupedQueryAttention(nn.Module):
     def __init__(self, d_model, n_heads, n_kv_heads):
         super().__init__()
         if d_model % n_heads != 0 or n_heads % n_kv_heads != 0:
-            raise ValueError("d_model must divide by n_heads, and n_heads by n_kv_heads")
+            raise ValueError("d_model must be divisible by n_heads, and n_heads by n_kv_heads")
         self.n_heads = n_heads
         self.n_kv_heads = n_kv_heads
         self.n_rep = n_heads // n_kv_heads
@@ -232,19 +232,19 @@ class GroupedQueryAttention(nn.Module):
             v = torch.cat([past_v, v], dim=-2)
         new_cache = (k, v)
 
-        # 按组复制 K、V 以对齐 Q 头数（教学写法；生产内核如 FlashAttention 或
-        # PyTorch F.scaled_dot_product_attention(..., enable_gqa=True) 直接广播读取，
-        # 不会在显存中物化重复副本）
+        # 按组复制 K、V 以对齐 Q 头数（教学写法）。生产内核如 FlashAttention 直接按组读取，
+        # 不在显存中生成副本；PyTorch 的 F.scaled_dot_product_attention(..., enable_gqa=True)
+        # 只在 CUDA 的 FlashAttention 后端如此，数学后端仍会复制
         if self.n_rep > 1:
             k_full = k.repeat_interleave(self.n_rep, dim=1)
             v_full = v.repeat_interleave(self.n_rep, dim=1)
         else:
             k_full, v_full = k, v
 
-        # 注意：此处调用上文自定义 scaled_dot_product_attention，其因果掩码按
-        # diagonal = k_len - q_len 对齐右下角，支持分块预填充；若替换为原生
-        # F.scaled_dot_product_attention(..., is_causal=True) 且 kv_cache 非空、
-        # seq_len > 1，原生 is_causal 会按左上角截断导致历史位置屏蔽出错，须改传显式 mask。
+        # 注意：此处调用上文自定义的 scaled_dot_product_attention，其因果掩码按
+        # diagonal = k_len - q_len 对齐右下角，支持分块预填充。原生的
+        # F.scaled_dot_product_attention(..., is_causal=True) 按左上角对齐，kv_cache 非空
+        # 且 seq_len > 1 时会错误屏蔽历史位置，须改传显式掩码
         out, _ = scaled_dot_product_attention(q, k_full, v_full, is_causal=(seq_len > 1))
         out = out.transpose(1, 2).contiguous().view(bsz, seq_len, self.n_heads * self.d_h)
         return self.w_o(out), new_cache
@@ -269,7 +269,7 @@ class ModernDecoderBlock(nn.Module):
         return x, new_cache
 ```
 
-两处实现细节直接影响正确性：其一，RoPE 必须按 `start_pos` 切片角度表，否则逐词元 Decode 时每个新词元都会被旋转成位置 0；其二，缓存中保存的是未展开的 `n_kv_heads` 组张量，只在注意力计算前按组广播或复制，才能兑现 GQA 的显存节省。上述代码演示单序列无填充情形，生产引擎还会叠加分页块表与融合注意力内核（见 [10.3 节](../10_inference_optimization/10.3_flash_attention.md)与 [11.4 节](../11_serving/11.4_kv_memory_management.md)）。
+有两处细节要注意。第一，RoPE 必须按 `start_pos` 截取角度表，否则逐词元 Decode 时每个新词元都按位置 0 旋转，结果出错。第二，缓存保存的是未复制的 `n_kv_heads` 组张量，计算注意力之前才按组复制，否则 GQA 省下的缓存就没有了。代码适用于等长、无填充的批次，生产引擎还要加上分页块表与融合注意力内核（见 [10.3 节](../10_inference_optimization/10.3_flash_attention.md)与 [11.4 节](../11_serving/11.4_kv_memory_management.md)）。
 
 ### 完整实验：训练、保存、加载与生成
 
@@ -366,14 +366,14 @@ generation: 2+3=5。
 #### 4. 观察逐词元生成
 
 ```text
-输入「2+3=」   → 最后位置的分数 → 选择「5」
-输入「2+3=5」  → 最后位置的分数 → 选择「。」
-输入「2+3=5。」→ 最后位置的分数 → 选择 <eos> → 停止
+输入 "2+3="    → 最后位置的分数 → 选择 "5"
+输入 "2+3=5"   → 最后位置的分数 → 选择 "。"
+输入 "2+3=5。" → 最后位置的分数 → 选择 <eos> → 停止
 ```
 
 每轮通过全部两层后，才选出一个新词元；选出的词元追加到输入，再开始下一轮。生成期间参数不更新，使用 `eval()` 和 `no_grad()`；脚本采用贪心选择，遇到结束词元、长度上限或新增词元数量上限即停止。
 
-为便于逐行阅读，本实验每轮重算完整前缀，**没有实现 KV Cache**。它演示自回归依赖关系，但不能据此理解为高效 Decode 也会重算整个历史；使用缓存时只输入最新词元，详见 [3.8 节](../03_components/3.8_gpt_inference_flow.md)。
+为便于逐行阅读，本实验每轮重算完整前缀，**没有实现 KV Cache**。它只演示自回归的依赖关系；高效的 Decode 使用缓存，每步只输入最新词元，详见 [3.8 节](../03_components/3.8_gpt_inference_flow.md)。
 
 配套测试检查目标错位、因果掩码、参数更新、损失下降、保存前后输出一致及生成结果：
 

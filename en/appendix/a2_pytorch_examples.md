@@ -1,8 +1,6 @@
 ## A.2 PyTorch Implementation Examples
 
-The following code shows how to implement the core components of a Transformer in PyTorch.
-
-After completing this appendix, use [A.6](a6_practice_path.md) to check gradients by hand, verify that training resumes exactly where it left off, confirm KV cache equivalence, and check post-training objectives. Then use [A.7](a7_framework_recipes.md) to move to open-source training frameworks and inference services.
+This appendix implements the core components of a Transformer in PyTorch. Afterward, use [A.6](a6_practice_path.md) to check gradients by hand, verify that training resumes exactly where it left off, confirm KV cache equivalence, and check post-training objectives. Then use [A.7](a7_framework_recipes.md) to move to open-source training frameworks and inference services.
 
 ### Scaled Dot-Product Attention
 
@@ -118,7 +116,7 @@ class FeedForward(nn.Module):
 
 ### RMSNorm
 
-Following the formula in [Section 3.6](../03_components/3.6_layer_norm.md), RMSNorm divides the input by its root mean square without subtracting the mean, then multiplies the result by a learnable gain. Like `LlamaRMSNorm` in Hugging Face (see [A.9](a9_impl_reference.md)), the forward pass converts the input to `float32` to compute the mean square and the inverse square root, then converts back to the input precision. This prevents the sum of squares from overflowing or underflowing in half precision.
+Following the formula in [Section 3.6](../03_components/3.6_layer_norm.md), RMSNorm divides the input by its root mean square without subtracting the mean, then multiplies the result by a learnable gain. Like `LlamaRMSNorm` in Hugging Face (see [A.9](a9_impl_reference.md)), the forward pass converts the input to `float32` to compute the mean square and the inverse square root, then converts back to the input precision. This avoids overflow and underflow of squares in FP16 and insufficient precision in BF16.
 
 ```python
 class RMSNorm(nn.Module):
@@ -128,13 +126,14 @@ class RMSNorm(nn.Module):
         self.eps = eps
 
     def forward(self, x):
-        # Compute the RMS in FP32 so that squares do not overflow in BF16/FP16, then restore the dtype
+        # Compute the RMS in FP32: squares overflow easily in FP16, and BF16 has too few
+        # significant bits. Then restore the dtype
         x_fp32 = x.float()
         inv_rms = torch.rsqrt(x_fp32.pow(2).mean(dim=-1, keepdim=True) + self.eps)
         return (x_fp32 * inv_rms).to(dtype=x.dtype) * self.weight
 ```
 
-PyTorch 2.4 and later also provide a built-in `nn.RMSNorm` with the same behavior as the implementation above. You can compare the two directly to verify the results.
+PyTorch 2.4 and later also provide a built-in `nn.RMSNorm`. With the same `eps`, it gives the same results as the implementation above, so you can use one to check the other. Its default `eps` is the machine epsilon of the input data type, so pass `eps` explicitly when comparing.
 
 ### Rotary Position Embeddings (RoPE)
 
@@ -155,6 +154,8 @@ def apply_rope(x, cos, sin):
     """Apply RoPE to Q or K with shape (..., seq_len, d)."""
     if x.size(-1) % 2 != 0:
         raise ValueError("RoPE requires an even head dimension")
+    if cos.size(0) < x.size(-2):
+        raise ValueError("RoPE table is shorter than the sequence")
     x1, x2 = x[..., 0::2], x[..., 1::2]              # Each adjacent pair of dimensions forms a 2D subspace
     c = cos[: x.size(-2)].to(device=x.device, dtype=x.dtype)
     s = sin[: x.size(-2)].to(device=x.device, dtype=x.dtype)
@@ -164,7 +165,7 @@ def apply_rope(x, cos, sin):
     return out
 ```
 
-You can directly verify the key property from Section 4.3. After rotation, attention scores depend only on relative position.
+The following code verifies the key property from Section 4.3. After rotation, attention scores depend only on relative position.
 
 ```python
 d = 8
@@ -181,7 +182,7 @@ Note that production implementations such as those in Llama and Hugging Face typ
 
 ### Modern Decoder Block
 
-The preceding sections implement the multi-head attention and two-matrix feedforward network of the original Transformer. Since 2023, widely used open-weight decoders such as Llama 3, Mistral, and Qwen have generally replaced them with **pre-layer RMSNorm, grouped-query attention (GQA), RoPE with a position offset, and SwiGLU**, and removed the biases from most linear layers. See [Section 3.7](../03_components/3.7_full_architecture.md) and [Section 13.2](../13_decoder_models/13.2_llama.md).
+The preceding sections implement the multi-head attention and two-matrix feedforward network of the original Transformer. Since 2023, widely used open-weight decoders such as Llama 3, Mistral, and Qwen have generally switched to **pre-layer RMSNorm, grouped-query attention (GQA), RoPE, and SwiGLU** and removed the biases from most linear layers. See [Section 3.7](../03_components/3.7_full_architecture.md) and [Section 13.2](../13_decoder_models/13.2_llama.md).
 
 The following implementation reuses `RMSNorm`, `apply_rope`, and `scaled_dot_product_attention` from above to assemble a minimal decoder block that supports both a full forward pass and incremental decoding with a cache:
 
@@ -205,7 +206,7 @@ class GroupedQueryAttention(nn.Module):
     def __init__(self, d_model, n_heads, n_kv_heads):
         super().__init__()
         if d_model % n_heads != 0 or n_heads % n_kv_heads != 0:
-            raise ValueError("d_model must divide by n_heads, and n_heads by n_kv_heads")
+            raise ValueError("d_model must be divisible by n_heads, and n_heads by n_kv_heads")
         self.n_heads = n_heads
         self.n_kv_heads = n_kv_heads
         self.n_rep = n_heads // n_kv_heads
@@ -235,9 +236,10 @@ class GroupedQueryAttention(nn.Module):
         new_cache = (k, v)
 
         # Repeat K and V within each group to match the number of Q heads. This is for
-        # teaching. Production kernels such as FlashAttention or PyTorch's
-        # F.scaled_dot_product_attention(..., enable_gqa=True) broadcast the reads
-        # and do not materialize the copies in GPU memory.
+        # teaching. Production kernels such as FlashAttention read K and V by group
+        # without creating copies in GPU memory. In PyTorch,
+        # F.scaled_dot_product_attention(..., enable_gqa=True) does so only with the
+        # FlashAttention backend on CUDA. The math backend still makes the copies.
         if self.n_rep > 1:
             k_full = k.repeat_interleave(self.n_rep, dim=1)
             v_full = v.repeat_interleave(self.n_rep, dim=1)
@@ -273,7 +275,7 @@ class ModernDecoderBlock(nn.Module):
         return x, new_cache
 ```
 
-Two implementation details determine whether the results are correct. First, RoPE must slice the angle table by `start_pos`. Otherwise, token-by-token decoding rotates every new token as if it were at position 0. Second, the cache stores the unexpanded tensors for the `n_kv_heads` groups. Broadcasting or copying them within each group only just before the attention calculation preserves the memory savings of GQA. The code handles a single sequence without padding. Production engines add paged block tables and fused attention kernels (see [Section 10.3](../10_inference_optimization/10.3_flash_attention.md) and [Section 11.4](../11_serving/11.4_kv_memory_management.md)).
+Two details need attention. First, RoPE must slice the angle table by `start_pos`. Otherwise, token-by-token decoding rotates every new token as if it were at position 0, and the results are wrong. Second, the cache stores the tensors for the `n_kv_heads` groups without copies and copies them within each group only just before the attention calculation. This preserves the cache savings of GQA. The code handles batches of equal-length sequences without padding. Production engines also need paged block tables and fused attention kernels (see [Section 10.3](../10_inference_optimization/10.3_flash_attention.md) and [Section 11.4](../11_serving/11.4_kv_memory_management.md)).
 
 ### Complete Experiment: Training, Saving, Loading, and Generation
 
@@ -377,7 +379,7 @@ Input "2+3=5。" → Scores at the last position → Select <eos> → Stop
 
 Each iteration passes the input through both layers before selecting one new token. The script appends that token to the input and starts the next iteration. During generation, the script uses `eval()` and `no_grad()` and leaves the parameters unchanged. It selects tokens greedily and stops when it encounters the end-of-sequence token, reaches the sequence length limit, or generates the maximum number of new tokens.
 
-To keep the code easy to follow line by line, this experiment recomputes the full prefix at every iteration and **does not implement a KV cache**. It illustrates autoregressive dependencies. Efficient decoding need not recompute the entire history. With a cache, the model takes only the latest token as input. See [Section 3.8](../03_components/3.8_gpt_inference_flow.md) for details.
+To keep the code easy to follow line by line, this experiment recomputes the full prefix at every iteration and **does not implement a KV cache**. It only illustrates autoregressive dependencies. Efficient decoding uses a cache, and each step takes only the latest token as input. See [Section 3.8](../03_components/3.8_gpt_inference_flow.md) for details.
 
 The accompanying tests check the target offset, causal masking, parameter updates, loss reduction, output consistency before and after saving, and generation results.
 

@@ -101,7 +101,7 @@ HF 的 `LlamaDecoderLayer.forward` 里出现两次 `residual = hidden_states` �
 
 #### 3.7.4 节：现代层在 `config.json` 里的字段
 
-表 3-12 第三列的多项设置可对照 `config.json` 中的字段：`hidden_act`（FFN 激活）、`rms_norm_eps`（RMSNorm）、`intermediate_size`（FFN 宽度）、`rope_theta`（RoPE）、`num_key_value_heads`（GQA）、`attention_bias` 与 `mlp_bias`（偏置）、`tie_word_embeddings`（权重绑定）。
+表 3-12 第三列的多项设置可对照 `config.json` 中的字段：`hidden_act`（FFN 激活）、`rms_norm_eps`（RMSNorm）、`intermediate_size`（FFN 宽度）、`rope_theta`（RoPE，见 4.3.6 节条目）、`num_key_value_heads`（GQA）、`attention_bias` 与 `mlp_bias`（偏置）、`tie_word_embeddings`（权重绑定）。
 
 偏置一行常被记反：原始 Transformer 的多头注意力投影不带偏置，只有 FFN 的 $$\max(0, xW_1+b_1)W_2+b_2$$ 带两个。给注意力投影加上偏置的是 GPT-2 一路：HF 实现里这些投影是 `Conv1D`，该模块无条件持有一个 `bias` 参数。
 
@@ -124,7 +124,7 @@ OPT 的位置表长度是 $$L_{\mathrm{max}} + 2$$，查表时位置号统一加
 
 #### 4.3.5 节：Llama 3.1 的分段缩放
 
-Llama 3.1 的 `rope_scaling` 写着 `rope_type = "llama3"`、`factor = 8`、`low_freq_factor = 1`、`high_freq_factor = 4`、`original_max_position_embeddings = 8192`。记 $$s = 8$$、$$f_{\text{lo}} = 1$$、$$f_{\text{hi}} = 4$$、$$L_0 = 8192$$：波长 $$\lambda < L_0/f_{\text{hi}} = 2048$$ 的对不动，$$\lambda > L_0/f_{\text{lo}} = 8192$$ 的对频率除以 8，两者之间按波长线性过渡：
+Llama 3.1 的 `rope_scaling` 写着 `rope_type = "llama3"`、`factor = 8`、`low_freq_factor = 1`、`high_freq_factor = 4`、`original_max_position_embeddings = 8192`。记 $$s = 8$$、$$f_{\text{lo}} = 1$$、$$f_{\text{hi}} = 4$$、$$L_0 = 8192$$：波长 $$\lambda < L_0/f_{\text{hi}} = 2048$$ 的对不动，$$\lambda > L_0/f_{\text{lo}} = 8192$$ 的对频率除以 8，两者之间按 $$L_0/\lambda$$（原始上下文内转过的圈数）线性过渡：
 
 $$w_i = \frac{L_0/\lambda_i - f_{\text{lo}}}{f_{\text{hi}} - f_{\text{lo}}}, \qquad \theta_i' = (1 - w_i)\frac{\theta_i}{s} + w_i \theta_i$$
 
@@ -139,15 +139,15 @@ $$w_i = \frac{L_0/\lambda_i - f_{\text{lo}}}{f_{\text{hi}} - f_{\text{lo}}}, \qq
 | `max_position_embeddings` | 声明支持的最大位置 | Llama 3.1 为 131072 |
 | `partial_rotary_factor` | 只旋转每个头的前若干维 | GPT-NeoX 写作 `rotary_pct`，20B 模型取 0.25 |
 
-RoPE 相关的常见配置键，取自各模型公开的 `config.json` 与 Transformers 的 `modeling_rope_utils.py`。
+RoPE 相关的常见配置键，取自各模型公开的 `config.json` 与 Transformers 的 `modeling_rope_utils.py`。Transformers v5 把除 `max_position_embeddings` 之外的几项合并为 `rope_parameters`，旧键仍可读入并自动转换。
 
 - **配对布局。** Hugging Face 的 `rotate_half` 把前半与后半配对（第 0 与第 64 维、第 1 与第 65 维……），cos/sin 表由 `[T, d_h/2]` 拼成 `[T, d_h]`。把 Meta 原始权重转成 HF 格式时，要对 `q_proj`、`k_proj` 做相应的行置换。
-- **fp32 的 cos/sin 表。** Transformers 的 Llama 实现在计算这张表时显式关闭自动混合精度，算完再转回激活的 dtype。
+- **FP32 的 cos/sin 表。** Transformers 的 Llama 实现以 FP32 计算这张表，算完再转回激活的 dtype；v5.18.0 及以前靠显式关闭自动混合精度，v5.19.0 起改用 FP32 逐元素乘法。
 - **形状。** `Q[T, d_h] ⊙ cos[T, d_h] → [T, d_h]`；cos、sin 两张表各有 `[T, d_h/2]` 个不同的数，复制成 `[T, d_h]` 与 Q 对齐。
 
 #### 4.4.1 节：ALiBi 的实现形态
 
-偏置是一个与内容无关的常量张量，按 `[n_h, T, T]` 加到掩码上；因 Softmax 对一行加常数不变，实现只需键的位置。BLOOM 构造的张量形状是 `[B × n_h, 1, T]`，只含键位置，靠广播对上查询维。FlashAttention 以 `alibi_slopes` 参数原生支持这项偏置，接受形状 `(n_h,)` 或 `(B, n_h)` 的 fp32 斜率。
+偏置是一个与内容无关的常量张量，按 `[n_h, T, T]` 加到掩码上；因 Softmax 对一行加常数不变，实现只需键的位置。BLOOM 构造的张量形状是 `[B × n_h, 1, T]`，只含键位置，靠广播对上查询维。FlashAttention 以 `alibi_slopes` 参数原生支持这项偏置，接受形状 `(n_h,)` 或 `(B, n_h)` 的 FP32 斜率。
 
 #### 4.4.2 节：T5 相对位置偏置的分桶
 
@@ -155,13 +155,12 @@ RoPE 相关的常见配置键，取自各模型公开的 `config.json` 与 Trans
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 桶号 | 0 | 1 | 15 | 16 | 16 | 17 | 19 | 21 | 26 | 29 | 31 |
 
-T5 的相对距离分桶（32 个桶、最大距离 128、因果方向），按 Transformers 的 `_relative_position_bucket` 规则算出。前 16 个桶一一对应距离 0 到 15，其余 16 个桶覆盖 16 到 127、宽度按对数增长，128 以上全部落进第 31 号桶。配置键是 `relative_attention_num_buckets` 与 `relative_attention_max_distance`。
+T5 的相对距离分桶（32 个桶、最大距离 128、因果方向），按 Transformers 的 `_relative_position_bucket` 规则算出。前 16 个桶一一对应距离 0 到 15，其余 16 个桶从 16 起宽度按对数增长，距离 113 及以上全部落进第 31 号桶。配置键是 `relative_attention_num_buckets` 与 `relative_attention_max_distance`。
 
 #### 4.4.3 节：分层混合位置方案的配置
 
 - **Llama 4。** `no_rope_layers` 逐层标出哪些层用 RoPE，`no_rope_layer_interval` 默认 4（每四层去掉一次）；`attention_chunk_size` 默认 8192，带 RoPE 的层做分块局部注意力。SmolLM3 用同一组配置键。
 - **Cohere Command 系列**（`cohere2` 架构）。按层类型判断是否调用 `apply_rotary_pos_emb`：滑窗层施加 RoPE，全局层不施加。
-- **部分旋转。** 配置键 `partial_rotary_factor`，GPT-NeoX 写作 `rotary_pct`。
 - **Gemma 3。** 滑窗层与全局层各配一个 $$\theta$$：全局层 1,000,000，滑窗层 10,000。
 
 <a id="impl-training-distributed"></a>
@@ -172,7 +171,7 @@ T5 的相对距离分桶（32 个桶、最大距离 128、因果方向），按 
 
 #### 5.1.7 节：因果语言模型的标签移位与忽略标记
 
-Hugging Face 的因果语言模型接口只接收一个与 `input_ids` 等长的 `labels`，移位在损失函数里完成：先把 `labels` 右侧补一格 −100，再取 `labels[..., 1:]` 与 logits 对齐。以 `A B C D` 为例，logits 有 4 行，`labels` 补位后是 `A B C D −100`，去掉第一格得 `B C D −100`，与 4 行 logits 逐行对齐，第 4 行不计损失，共 3 个监督位置。交叉熵的 `ignore_index` 默认取 −100，被标记的位置既不进分子也不进分母。
+Hugging Face 的因果语言模型接口只接收一个与 `input_ids` 等长的 `labels`，移位在损失函数里完成：先把 `labels` 右侧补一格 −100，再取 `labels[..., 1:]` 与 logits 对齐。以 `A B C D` 为例，logits 有 4 行，`labels` 补位后是 `A B C D −100`，去掉第一格得 `B C D −100`，与 4 行 logits 逐行对齐，第 4 行不计损失，共 3 个监督位置。交叉熵的 `ignore_index` 默认取 −100，被标记的位置既不进分子也不进分母。Megatron-LM 则在数据集里移位：`GPTDataset` 默认多取一个词元，`tokens` 取前 n 个、`labels` 取后 n 个，不计损失的位置由 `loss_mask` 标出。
 
 #### 5.2.7 节：MLM 名额分配的默认参数
 
@@ -184,33 +183,34 @@ BERT 官方的 `create_pretraining_data.py` 默认 `max_seq_length = 128`、`mas
 
 #### 6.1.5 节：Muon 在 Megatron 中的实现
 
-NVIDIA Megatron Core 为 Muon 配了一个**逐层分布式优化器**：把整层指派给某个数据并行进程，整层的正交化不需要额外通信就能算出，绕开了 ZeRO/FSDP 按元素分片与“正交化需要完整矩阵”之间的冲突。Megatron-LM 命令行一侧的对应项：
+NVIDIA Megatron Core 为 Muon 配了一个**逐层分布式优化器**：把整层指派给某个数据并行进程，正交化不必再跨数据并行进程通信，绕开了 ZeRO/FSDP 按元素分片与“正交化需要完整矩阵”之间的冲突。Megatron-LM 命令行一侧的对应项（core_v0.21.0）：
 
 | 参数 | 含义 |
 | --- | --- |
-| `--optimizer muon` | 选用 Muon |
+| `--optimizer muon` | 选用 Muon；同时加 `--use-distributed-optimizer` 即逐层分布式优化器 |
 | `--muon-num-ns-steps` | Newton-Schulz 迭代次数，默认 5 |
-| `--muon-scalar-optimizer` | 一维参数交给哪个优化器，默认 `adam` |
+| `--muon-tp-mode` | 被张量并行切开的权重如何正交化，默认 `duplicated`（按完整矩阵计算） |
+| `--muon-scalar-optimizer` | 嵌入、偏置与归一化参数交给哪个优化器，`adam`（默认）或 `lion` |
 
 #### 6.2.4 节：学习率调度在框架里的名字
 
 - Hugging Face `transformers.optimization`：`get_cosine_schedule_with_warmup`、`get_linear_schedule_with_warmup`、`get_inverse_sqrt_schedule`、`get_cosine_with_min_lr_schedule_with_warmup`、`get_wsd_schedule`，通过 `lr_scheduler_type` 选择；WSD 的枚举值是 `SchedulerType.WARMUP_STABLE_DECAY`。
 - Megatron-LM：`--lr-decay-style` 取 `constant`、`linear`、`cosine`、`inverse-square-root`、`WSD`；`--min-lr` 指定终值，`--lr-warmup-iters` 或 `--lr-warmup-fraction` 指定预热长度。选 WSD 时 `--lr-wsd-decay-style`（`exponential`、`linear`、`cosine`、`minus_sqrt`）与 `--lr-wsd-decay-iters` 单独控制衰减段。
 
-#### 6.3.2 与 6.3.6 节：分布式梯度裁剪与 soft-cap 的配置
+#### 6.3.2 与 6.3.5 节：分布式梯度裁剪与 soft-cap 的配置
 
-- 参数被张量并行、流水线并行或 FSDP 切开后，全局范数要先跨卡归约平方和再开方。FSDP 提供自己的 `clip_grad_norm_` 方法；Megatron-LM 用 `--clip-grad` 指定阈值（默认 1.0），在分布式优化器内部完成跨组归约。`torch.nn.utils.clip_grad_norm_()` 返回裁剪之前的总范数，可直接作为监控量。
+- 参数被张量并行、流水线并行或 FSDP 切开后，全局范数要先跨卡归约平方和再开方。FSDP1 提供自己的 `clip_grad_norm_` 方法，FSDP2 的参数是 `DTensor`，直接调用 `torch.nn.utils.clip_grad_norm_()`；Megatron-LM 用 `--clip-grad` 指定阈值（默认 1.0），在分布式优化器内部完成跨组归约。PyTorch 的裁剪函数返回裁剪之前的总范数，可直接作为监控量。
 - Gemma 2 的 soft-cap 在 Hugging Face 配置里对应 `attn_logit_softcapping`（默认 50.0）与 `final_logit_softcapping`（默认 30.0）；FlashAttention 的 Python 接口为注意力层的 soft-cap 提供 `softcap` 参数。
 
 #### 6.4.2 节：打包的序列边界
 
-FlashAttention 的变长接口用 `cu_seqlens`（各序列的累计起点）描述打包后的序列边界，等价于块对角的注意力掩码。只重置 `position_ids` 能让位置编号从 0 重新开始，但阻断不了样本之间的注意力。
+打包后的序列边界由 FlashAttention 变长接口的 `cu_seqlens` 描述，等价于块对角的注意力掩码，写法见本附录 2.4.7 与 10.3.8 节条目。
 
 #### 7.1.4 与 7.1.5 节：NCCL 与 DDP
 
 - NCCL 的 [`NCCL_ALGO` 环境变量](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)列出 Ring、Tree 等算法，默认按拓扑自动选择。
-- DDP（[文档](https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html)）按 `model.parameters()` 的逆序装桶，桶大小由 `bucket_cap_mb` 控制，默认 25 MiB。
-- `no_sync()` 上下文管理器让其内部的反向只在本地累加梯度，退出后的第一次反向再统一同步。
+- DDP（[文档](https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html)）的桶大小由 `bucket_cap_mb` 控制，默认 25 MiB。首次迭代后，桶按梯度实际就绪的顺序重建一次；`find_unused_parameters=True` 且非静态图时不重建，按参数注册顺序的逆序装桶。
+- `no_sync()` 上下文管理器让其内部的反向只在本地累加梯度，退出后的第一次反向再统一同步；前向也要放在上下文内。
 - `find_unused_parameters=True`：每步遍历 autograd 图，找出本步不产生梯度的参数并提前标记就绪，含条件分支的模型需要它，代价是每步多一次图遍历。
 - `gradient_as_bucket_view=True`：梯度张量直接作为桶的视图，省掉一份与梯度等大的拷贝。
 
@@ -225,7 +225,7 @@ DeepSpeed（[配置文档](https://www.deepspeed.ai/docs/config-json/)）：
 | `zero_optimization.stage` | 0 到 3：关闭、分优化器状态、再分梯度、再分参数 |
 | `overlap_comm` | 梯度归约是否与反向计算重叠 |
 | `reduce_bucket_size` | 一次归约的元素数，作用与 DDP 的桶相同 |
-| `reduce_scatter` | ZeRO-1 的梯度归约用 Reduce-Scatter 而非 AllReduce，默认开启 |
+| `reduce_scatter` | 用 Reduce 或 Reduce-Scatter 代替 AllReduce 归约梯度，默认开启 |
 | `stage3_prefetch_bucket_size` | 参数预取缓冲的大小，调小省显存，但计算更容易等通信 |
 | `stage3_max_live_parameters` | 每卡同时驻留的完整参数上限，即 7.2.3 峰值公式里的第二项 |
 | `offload_optimizer`、`offload_param` | ZeRO-Offload／Infinity 的卸载；后者只在 stage 3 下有效 |
@@ -235,7 +235,7 @@ PyTorch FSDP2（`fully_shard`，[文档](https://docs.pytorch.org/docs/stable/di
 - 初始化时 `model.parameters()` 原地从 `torch.Tensor` 转成沿第 0 维切分的 `DTensor`；前向和反向之前由 pre-hook 做 All-Gather 并转回普通张量，之后由 post-hook 释放未分片的参数。
 - 每调用一次 `fully_shard(module)` 形成一个通信组，组内参数用一次 All-Gather 取回；文档要求自底向上逐层调用，不要只包最外层。
 - `reshard_after_forward`：`True` 是标准的 ZeRO-3；`False` 前向之后不释放，省掉反向的 All-Gather，通信量回到 2Ψ；根单元默认取 `False`；取整数则前向之后重分片到更小的组（例如节点内 8 卡）。
-- `MixedPrecisionPolicy`：`param_dtype` 决定 All-Gather 与计算的精度，`reduce_dtype` 决定梯度归约的精度；分片参数本身保持高精度，兼作主权重。
+- `MixedPrecisionPolicy`：`param_dtype` 决定 All-Gather 与计算的精度，`reduce_dtype` 决定梯度归约的精度；分片参数本身保持高精度，兼作主权重。`reduce_dtype` 留空时，PyTorch 2.15 起随参数的 `grad_dtype`（FP32 参数即以 FP32 归约），此前随 `param_dtype`；要以 BF16 归约须显式指定。
 - HSDP 用二维 device mesh 表达：第 0 维是节点、第 1 维是节点内的卡，参数的 placement 为 `(Replicate(), Shard(0))`，即沿 mesh 第 1 维分片、沿第 0 维复制；一维 mesh 的全分片是 `(Shard(0),)`。`Shard(0)` 里的 0 指参数张量自身的第 0 维，与 mesh 的维度编号无关。
 
 #### 7.3 节：张量并行的源码与接口
@@ -257,7 +257,7 @@ PyTorch FSDP2（`fully_shard`，[文档](https://docs.pytorch.org/docs/stable/di
 
 #### 7.7.3 节：分布式检查点
 
-PyTorch 分布式检查点（Distributed Checkpoint，DCP）位于 `torch.distributed.checkpoint`（[文档](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)）：`save` 让每个 rank 只保存本地分片，每个检查点至少每 rank 一个文件；`async_save` 先把状态拷到暂存区（默认是 CPU 锁页内存），再在单独的线程里写入。状态对象只要实现 `state_dict` 与 `load_state_dict` 就能一并保存，数据加载器位置和随机数状态可照此接入。
+PyTorch 分布式检查点（Distributed Checkpoint，DCP）位于 `torch.distributed.checkpoint`（[文档](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)）：`save` 让每个 rank 只保存本地分片，每个检查点至少每 rank 一个文件；`async_save` 先把状态拷到 CPU 内存暂存（锁页内存须经 `StagingOptions` 开启），再在单独的线程里写入。状态对象只要实现 `state_dict` 与 `load_state_dict` 就能一并保存，数据加载器位置和随机数状态可照此接入。
 
 <a id="impl-alignment-decoding"></a>
 
@@ -269,7 +269,7 @@ PyTorch 分布式检查点（Distributed Checkpoint，DCP）位于 `torch.distri
 
 #### 8.1.2 节：TRL SFTTrainer 的三种数据格式与掩码开关
 
-以下条目对照 TRL v1.7.0 的 [`SFTTrainer` 文档](https://huggingface.co/docs/trl/sft_trainer)与 [v1.7.0 源码实现](https://github.com/huggingface/trl/blob/v1.7.0/trl/trainer/sft_trainer.py)，默认行为针对未预先提供 `labels` 的文本数据：
+以下条目对照 TRL v1.7.0 的 [`SFTTrainer` 文档](https://huggingface.co/docs/trl/v1.7.0/sft_trainer)与 [v1.7.0 源码实现](https://github.com/huggingface/trl/blob/v1.7.0/trl/trainer/sft_trainer.py)，默认行为针对未预先提供 `labels` 的文本数据：
 
 - **语言建模格式**：单个 `text` 字段或完整 `messages` 列表，默认对整个序列的有效目标计损失；出现 `user`、`assistant` 角色并不会自动改成只训练回答。
 - **提示词—补全格式**：分开的 `prompt` 与 `completion` 字段，`completion_only_loss=None` 默认只训练补全部分；设置 `completion_only_loss=False` 才取消这层提示词屏蔽。
@@ -279,14 +279,14 @@ PyTorch 分布式检查点（Distributed Checkpoint，DCP）位于 `torch.distri
 
 #### 8.3.5 节：TRL DPOTrainer 的配置项
 
-框架侧，TRL 的 `DPOTrainer` 把 $$\beta$$、损失变体与参考对数概率的预计算都做成了配置项。参数名随版本变动，机制不变：**一个 $$\beta$$、一种损失形状、一份参考对数概率是否落盘。**
+TRL 的 `DPOTrainer` 把 $$\beta$$、损失变体与参考对数概率的预计算都做成了配置项。参数名随版本变动，机制不变：**一个 $$\beta$$、一种损失形状、一份参考对数概率是否落盘。**
 
 <a id="impl-vllm-sampling"></a>
 
-#### 9.1.2 节：vLLM 采样器的两组处理器与 logprobs 的取值位置
+#### 9.1.2 节：vLLM 采样器的处理顺序与 logprobs 的取值位置
 
 > [!NOTE]
-> vLLM 的采样器按“是否会改变 argmax”把处理器分成两组，先执行会影响贪心结果的，再按请求分出贪心与随机两条路径。`logprobs` 默认在语法掩码之后、其余处理器之前就算好：无约束请求拿到的是模型的原始分布，约束请求拿到的是已遮掉不合法词元的分布，两者都不是实际抽样所用的分布。
+> vLLM 的 model runner 有新旧两套（11.10），采样器随之不同。v0.29.0 默认用新的一套（`vllm/v1/worker/gpu/sample/sampler.py`）：logits 转成 FP32 后，依次施加 `logit_bias`（含白名单与 `min_tokens`）、惩罚、禁词、思考预算、温度、Min-p、Top-k 与 Top-p，最后抽样；温度为 0 的行不加噪声，等于取 argmax。旧的一套（`vllm/v1/sample/sampler.py`，v0.34.0 起删除）按“是否会改变 argmax”把处理器分成两组，再按请求分出贪心与随机两条路径。两套的 `logprobs` 默认都在语法掩码之后、其余处理器之前就算好：无约束请求拿到的是模型的原始分布，约束请求拿到的是已遮掉不合法词元的分布，两者都不是实际抽样所用的分布。
 
 #### 9.1.3 节：Llama 3 的两个结束词元 ID 与 HF 的 unfinished_sequences
 
@@ -300,11 +300,11 @@ PyTorch 分布式检查点（Distributed Checkpoint，DCP）位于 `torch.distri
 
 #### 9.1.5 节：vLLM detokenize_incrementally 的两个下标
 
-**做法。** 增量反分词不解码单个词元，而是解码一个窗口。vLLM 的 [`detokenize_incrementally`](https://github.com/vllm-project/vllm/blob/main/vllm/tokenizers/detokenizer_utils.py) 维护两个下标 `prefix_offset` 和 `read_offset`：
+**做法。** 增量反分词不解码单个词元，而是解码一个窗口。vLLM 对快速分词器直接用 `tokenizers` 库的 `DecodeStream`（0.22.0 及以上）；其余分词器走 [`detokenize_incrementally`](https://github.com/vllm-project/vllm/blob/v0.29.0/vllm/tokenizers/detokenizer_utils.py)，维护两个下标 `prefix_offset` 和 `read_offset`：
 
 1. 把 `prefix_offset` 到 `read_offset` 的词元解码成前缀文本。
 2. 把 `prefix_offset` 到末尾的词元解码成新文本。
-3. 新文本若以 U+FFFD 结尾，说明末尾的字节序列尚未完整，本轮不输出，两个下标不动。
+3. 新文本不比前缀文本长，或以 U+FFFD 结尾（末尾的字节序列尚未完整）时，本轮不输出，两个下标不动。
 4. 否则输出新文本比前缀文本多出的部分，并把两个下标前移。
 
 窗口带上几个已输出的词元，是为了让空格和合并规则在正确的上下文里生效。
@@ -321,11 +321,11 @@ PyTorch 分布式检查点（Distributed Checkpoint，DCP）位于 `torch.distri
 
 #### 9.3.1 节：温度趋零时 vLLM 与 HF 的处理
 
-**两个极限。** $$\tau \to 0$$ 时最大项的指数压倒其余各项，分布收缩到 argmax，等同贪心。实现里不会真的除以 0：vLLM 把温度低于 `1e-5` 的请求直接送入贪心分支；Hugging Face 要求温度严格为正，贪心由 `do_sample=False` 指定。$$\tau \to \infty$$ 时各项趋于相等，分布趋于均匀，Llama 3 词表下每个词元约 `1 ÷ 128,256 ≈ 7.8 × 10⁻⁶`。
+**两个极限。** $$\tau \to 0$$ 时最大项的指数压倒其余各项，分布收缩到 argmax，等同贪心。实现里不会真的除以 0：vLLM 只在温度为 0 时走贪心，0 与 0.01 之间的温度一律抬到 0.01；Hugging Face 要求温度严格为正，贪心由 `do_sample=False` 指定。$$\tau \to \infty$$ 时各项趋于相等，分布趋于均匀，Llama 3 词表下每个词元约 `1 ÷ 128,256 ≈ 7.8 × 10⁻⁶`。
 
 #### 9.3.3 节：Top-p 排序成本与 vLLM 的 PyTorch 原生路径
 
-**成本。** 求核需要按概率排序。Llama 3 的 logits 有 128,256 列，即 128,000 个基础词元加 256 个保留的特殊词元（见 9.1.3）。对这么多项做比较排序约 `n log₂ n ≈ 2.2 × 10⁶` 次比较，每行每轮一次，是采样阶段最贵的一步。vLLM 的 PyTorch 原生路径 `apply_top_k_top_p_pytorch` 在文档字符串里直接写明“排序在大批量下可能很慢”；9.3.8 会看到免排序的替代做法。
+**成本。** 求核需要按概率排序。Llama 3 的 logits 有 128,256 列，即 128,000 个基础词元加 256 个保留的特殊词元（见 9.1.3）。对这么多项做比较排序约 `n log₂ n ≈ 2.2 × 10⁶` 次比较，每行每轮一次，是采样阶段最贵的一步。vLLM 的 PyTorch 原生路径 `apply_top_k_top_p_pytorch`（批大小不足 8 或没有 Triton 时使用）在文档字符串里直接写明“排序在大批量下可能很慢”；9.3.8 会看到免排序的替代做法。
 
 #### 9.3.6 节：HF 与 vLLM 惩罚项的统计范围
 
@@ -335,14 +335,14 @@ PyTorch 分布式检查点（Distributed Checkpoint，DCP）位于 `torch.distri
 
 以下四条涉及 `torch.multinomial`、FP32/FP64 精度、FlashInfer 拒绝采样与词表并行抽样：
 
-- [9.3.8 节](../09_decoding/9.3_sampling.md)的指数竞赛（对每个词元抽 $$q_i \sim \text{Exp}(1)$$，取 $$p_i/q_i$$ 的 argmax），PyTorch 自己也用。`torch.multinomial` 在只抽 1 个样本或无放回抽样时，走的正是 `q = empty_like(p).exponential_(1)`、相除、argmax 这条快速路径，源码注释写明它来自 Gumbel-Softmax。vLLM 仍然自己实现一遍，文档字符串给的理由是 `torch.multinomial` 会引入 CPU 与 GPU 的同步；自己实现还便于给个别请求换上独立的随机数发生器。
+- [9.3.8 节](../09_decoding/9.3_sampling.md)的指数竞赛（对每个词元抽 $$q_i \sim \text{Exp}(1)$$，取 $$p_i/q_i$$ 的 argmax），PyTorch 自己也用。`torch.multinomial` 在只抽 1 个样本或无放回抽样时，走的正是 `q = empty_like(p).exponential_(1)`、相除、argmax 这条快速路径，源码注释写明它来自 Gumbel-Softmax。vLLM 旧采样器的 `random_sample` 自己实现了一遍，文档字符串给的理由是 `torch.multinomial` 会引入 CPU 与 GPU 的同步；自己实现还便于给个别请求换上独立的随机数发生器。
 - Softmax 强制用 FP32。FP16 能表示的最小正数约 `6 × 10⁻⁸`，比它小的概率直接变成 0；BF16 只有 7 位尾数，相对精度约 0.8%。12.8 万项的长尾在半精度下会整段失真，vLLM 在处理链一开始就把 logits 转成 FP32，另有 `use_fp64_gumbel` 选项让噪声用 FP64。
-- 指定了 Top-k 或 Top-p 时，默认路径并不是 9.3.8 节的指数竞赛实现。CUDA 上若 FlashInfer 可用，`TopKTopPSampler` 走 `forward_cuda`，由 FlashInfer 的拒绝采样内核一步完成截断与抽样，免去 9.3.3 的整表排序。拒绝采样是指先抽出一个候选，不满足条件就丢弃重抽，直到抽中满足条件的为止。源码注明它与 `random_sample` 只是统计等价，同一个种子下两条路径的输出不保证相同。指数竞赛用于未指定 Top-k 与 Top-p 的请求，以及 `forward_native` 回退路径；带 `seed` 的请求（FlashInfer 不支持逐请求随机数发生器）和开启 `use_fp64_gumbel` 时也回到这条路径。
+- vLLM v0.29.0 的默认采样器按整批请求选路径。FlashInfer 可用，批内有请求指定了 Top-k 或 Top-p，且没有贪心请求、没有显式 `seed`、不要求返回处理后的 `logprobs` 时，由 FlashInfer 的拒绝采样内核一步完成截断与抽样，免去 9.3.3 的整表排序；其余情况先截断，再由 Triton 内核 `gumbel_sample` 给 logits 加 Gumbel 噪声后取 argmax。拒绝采样是指先抽出一个候选，不满足条件就丢弃重抽，直到抽中满足条件的为止。两条路径只是统计等价，同一个种子下的输出不保证相同。旧采样器的对应实现是 `TopKTopPSampler` 的 `forward_cuda` 与 `forward_native`，v0.34.0 起删除。
 - 词表沿张量并行切分时，裸的全词表抽样可以用“每卡局部最大值加一次全局带下标的 max 规约”完成。一旦有 Top-p、禁词表或约束掩码，就需要全局的候选集合或概率质量，实际通信收益取决于框架的实现。
 
 #### 9.3.9 节：vLLM 逐请求种子
 
-**种子。** 采样的随机性来自指数竞赛里的噪声 $$q$$（[9.3.8 节](../09_decoding/9.3_sampling.md)）。vLLM 的 `seed` 参数为该请求单独建一个随机数发生器，只改写 $$q$$ 中属于它的那一行；源码里的 TODO 写明这条路径逐请求处理、较慢。同一个种子只在同一引擎、同一条代码路径下可复现，换引擎或换路径都不保证。
+**种子。** 采样的随机性来自抽样时加入的噪声（[9.3.8 节](../09_decoding/9.3_sampling.md)）。vLLM v0.29.0 的默认采样器由种子、位置与词元号直接算出噪声，未设 `seed` 的请求在加入时随机分到一个种子。旧采样器为带 `seed` 的请求单独建一个随机数发生器，只改写噪声中属于它的那一行；源码里的 TODO 写明这条路径逐请求处理、较慢。同一个种子只在同一引擎、同一条代码路径下可复现，换引擎或换路径都不保证。
 
 #### 9.4.7 节：vLLM structured_outputs 字段与后端
 
@@ -351,7 +351,7 @@ PyTorch 分布式检查点（Distributed Checkpoint，DCP）位于 `torch.distri
 
 #### 9.6.3 节：DiffusionGemma 模型卡的采样器设置
 
-**采样器。** 模型卡给出的配置把 9.6.1 的“保留最有把握的”落到了可操作的判据上：去噪步数上限 48；logits 的温度从 0.8 线性降到 0.4；每一步选出熵最低的一批位置，未选中的位置全部重新掩上；当画布上的平均熵低于阈值、且各位置的最高概率词元连续两步不变时，提前停止。
+**采样器。** 模型卡给出的配置把 9.6.1 的“保留最有把握的”落到了可操作的判据上：去噪步数上限 48；logits 的温度从 0.8 线性降到 0.4；每一步选出熵最低的一批位置，未选中的位置全部换成新的随机词元；当画布上的平均熵低于阈值、且各位置的最高概率词元连续两步不变时，提前停止。
 
 两处判据针对的都是 9.6.1 的条件独立近似。每步选多少个位置不固定：按熵从低到高选入，并使这批位置之间互信息的上界保持在 0.1 以下。互信息量的正是独立采样忽略掉的位置间依赖，而一个位置与其他位置的互信息不会超过它自己的熵，所以先选熵低的。提前停止要求两个条件同时成立：平均熵低于 0.005 说明各位置的分布已经集中，最高概率词元连续两步不变说明画布不再被改写。只满足前一条时，可能有位置刚被改过，其余位置所依据的条件还在变。
 
@@ -371,7 +371,7 @@ PyTorch 分布式检查点（Distributed Checkpoint，DCP）位于 `torch.distri
 
 - **物理块池**：每层一个大张量，形如 `[num_blocks, block_size, n_kv, d_h]`，K、V 各一份。块按需分配，物理上不必相邻。
 - **块表**：每个请求一张，形如 `[max_num_blocks_per_seq]` 的整数数组，第 k 项是逻辑第 k 块对应的物理块号。位置 i 的 K/V 在物理块 `block_table[i // block_size]` 的第 `i % block_size` 个槽里。
-- `flash_attn` 包的 `flash_attn_with_kvcache` 接受形如 `[batch_size, max_num_blocks_per_seq]` 的 `block_table`，此时 `k_cache` 的形状为 `[num_blocks, page_block_size, nheads_k, headdim]`；同一个调用负责把新词元的 K、V 写入对应槽位。
+- `flash_attn` 包的 `flash_attn_with_kvcache` 接受形如 `[batch_size, max_num_blocks_per_seq]` 的 `block_table`，此时 `k_cache` 的形状为 `[num_blocks, page_block_size, nheads_k, headdim]`，`page_block_size` 须为 256 的倍数；同一个调用负责把新词元的 K、V 写入对应槽位。
 
 <a id="impl-flash-attention"></a>
 
@@ -394,7 +394,7 @@ GPU 的线程层级与存储层级。32 个线程组成一个 warp，4 个相邻
 
 #### 10.3.8 节：注意力内核的框架入口
 
-- PyTorch 的 `torch.nn.functional.scaled_dot_product_attention` 在 FlashAttention-2、Memory-Efficient Attention 与 C++ 数学实现三种后端之间自动选择，可用上下文管理器 `torch.nn.attention.sdpa_kernel` 限定后端；融合后端不满足输入约束时给出警告并退回数学实现。
+- PyTorch 的 `torch.nn.functional.scaled_dot_product_attention` 在 FlashAttention-2、Memory-Efficient Attention 与 C++ 数学实现三种后端之间自动选择（CUDA 上另有 cuDNN），可用上下文管理器 `torch.nn.attention.sdpa_kernel` 限定后端。输入不满足融合后端的约束时静默退回数学实现；数学实现也被禁用时才打印原因并报错。
 - Hugging Face Transformers 在 `from_pretrained` 时用 `attn_implementation` 参数选择实现，如 `"sdpa"` 或 `"flash_attention_2"`。
 - `flash_attn` 包提供 `flash_attn_func`、`flash_attn_varlen_func` 与 `flash_attn_with_kvcache`。变长接口把一批序列拼成 `[total_tokens, n_h, d_h]`，另传累计长度数组 `cu_seqlens_q` 与 `cu_seqlens_k`，形状 `[batch_size + 1]`；三条长度 3、5、2 的序列对应 `[0, 3, 8, 10]`。
 
@@ -437,7 +437,7 @@ TensorRT-LLM 现行版本的 PyTorch 后端直接加载 checkpoint，不需要�
 | 在途上限 | `max_num_queued_reqs`、`max_num_queued_tokens` | 前者限等待加运行的请求总数，后者限处于 Prefill 阶段的 Prompt 词元总量；超限的新请求返回 HTTP 503 |
 | 状态机 | `RequestStatus.WAITING`、`RUNNING`、`PREEMPTED`、`FINISHED_*` | 被抢占时 `num_computed_tokens` 置 0 并放回等待队列，FCFS 下插在队首 |
 | 调度记账 | `num_computed_tokens`、`num_tokens_with_spec` | 源码注释说明调度器没有 Prefill 与 Decode 两个阶段，只有前者追赶后者 |
-| 观测 | `vllm:num_preemptions`、`vllm:num_requests_waiting`、`vllm:kv_cache_usage_perc` | 对应 11.3.5 的抢占计数、11.3.6 的排队区与容量墙 |
+| 观测 | `vllm:num_preemptions`、`vllm:num_requests_waiting`、`vllm:kv_cache_usage_perc` | 对应 11.3.5 的抢占计数、11.3.6 的排队区与容量上限 |
 
 vLLM 调度器的机制、状态与指标名对照。
 
@@ -445,14 +445,14 @@ vLLM 调度器的机制、状态与指标名对照。
 
 - 允许引擎占用的显存比例 `u` 在 vLLM 里是 `gpu_memory_utilization`。vLLM 启动时用最大批次的假输入跑一遍前向实测激活峰值，再把剩余显存划给 KV 池。
 - 引擎在每步前向之前为本步的每个词元算好槽位，排成一维数组（vLLM 里叫 `slot_mapping`）交给内核。
-- 张量的维度次序因后端而异。vLLM 的 FlashAttention 后端一层的缓存张量是 `[块数, n_kv, 块大小, 2 × d_h]`，K 与 V 在最后一维并排；Llama 3 8B、53.94 GB 的池为 `[25720, 8, 16, 256]`，每层 1.69 GB，32 层合 53.94 GB。
+- 张量的维度次序因后端而异。vLLM 的 FlashAttention 后端一层的缓存张量是 `[块数, n_kv, 块大小, 2 × d_h]`，K 与 V 在最后一维并排；Llama 3 8B、59.25 GB 的池共 28,252 块，张量为 `[28252, 8, 16, 256]`，每层 1.85 GB，32 层合 59.25 GB。
 
 #### 11.5.2、11.5.6、11.5.7 节：前缀缓存的实现细节
 
-- vLLM 的[自动前缀缓存](https://docs.vllm.ai/en/latest/design/prefix_caching/)默认哈希函数为 SHA-256，文档提醒换用更快的非密码学哈希会抬高碰撞风险；可命中长度上限为 `T − 1` 再向下对齐到块边界；请求可携带 `cache_salt`，盐进入第 0 块的键；要求返回 Prompt 对数概率的请求跳过缓存查找；适配器名与多模态内容哈希进入块的额外键。共享前缀专用的 cascade attention 内核默认关闭。
-- SGLang 的前缀树以命名空间键隔离不同适配器的分支。调度策略 `--schedule-policy` 默认 `fcfs`，`lpm` 为最长前缀优先（11.11.4）。
-- SGLang 网关的 `cache_aware` 策略分四步：为每个实例维护一棵只按自己转发过的请求更新的近似前缀树（存原始字符）；新请求求与各树的匹配比例，超过阈值送往该实例，否则送往树最小的实例；待处理请求数的最大值与最小值之差超过绝对阈值、且最大值超过最小值的给定倍数时，改按最短队列分发；后台按 LRU 淘汰近似树的叶子。各阈值的默认值随版本变动。
-- vLLM Router（2025 年 12 月发布）提供 `consistent_hash` 策略，按会话或用户 ID 等路由键做一致性哈希；另有 Power of Two、轮询与随机（[发布说明](https://vllm.ai/blog/vllm-router-release)）。
+- vLLM 的[自动前缀缓存](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/design/prefix_caching.md)默认哈希函数为 SHA-256，文档提醒换用更快的非密码学哈希会抬高碰撞风险；可命中长度上限为 `T − 1` 再向下对齐到块边界；请求可携带 `cache_salt`，盐进入第 0 块的键；要求返回 Prompt 对数概率的请求跳过缓存查找；适配器名与多模态内容哈希进入块的额外键。共享前缀专用的 cascade attention 内核默认关闭。
+- SGLang 的前缀树以命名空间键隔离不同适配器的分支；排序策略见 11.11 节条目。
+- SGLang 网关的 [`cache_aware` 策略](https://github.com/sgl-project/sglang/blob/v0.5.20/sgl-model-gateway/src/policies/cache_aware.rs)分四步：为每个实例维护一棵只按自己转发过的请求更新的近似前缀树（存原始字符）；新请求求与各树的匹配比例，超过阈值送往该实例，否则送往树最小的实例；待处理请求数的最大值与最小值之差超过绝对阈值、且最大值超过最小值的给定倍数时，改按最短队列分发；后台按 LRU 淘汰近似树的叶子。各阈值的默认值随版本变动。
+- vLLM Router（2025 年 12 月发布）提供 `consistent_hash` 策略，按会话或用户 ID 等路由键做一致性哈希；另有 Power of Two、轮询与随机（[发布说明](https://vllm.ai/blog/2025-12-13-vllm-router-release)）。
 
 #### 11.6 节：vLLM 多 LoRA 的实现与配置
 
@@ -475,11 +475,11 @@ vLLM [`LoRAConfig`](https://github.com/vllm-project/vllm/blob/v0.29.0/vllm/confi
 
 #### 11.7 节：约束解码库的接口与引擎接线
 
-- XGrammar 的 Python 接口：`GrammarCompiler` 负责编译并自带缓存（`compile_json_schema`、`compile_regex`、`compile_grammar`）；每个请求一个 `GrammarMatcher`，`fill_next_token_bitmask` 填位图（11.7.1），`accept_token` 做采样后的状态转移，`find_jump_forward_string` 对应跳跃前进（11.7.5），`rollback` 用于投机解码的回退（11.7.6；v0.1.21 改用 Earley 解析器后不再限制回退步数）。批量填位图用 `BatchGrammarMatcher`；`apply_token_bitmask_inplace` 以 `indices` 参数只处理指定的行；树状草稿用 `traverse_draft_tree`。论文版本用持久化栈支持常数时间回退，按节点自适应地存合法列表、不合法列表或整张位图，使 JSON 文法的缓存从 160 MB 降到 0.46 MB。XGrammar [v0.1.21](https://github.com/mlc-ai/xgrammar/releases/tag/v0.1.21)（2025 年 7 月）以 Earley 解析器替换下推自动机。
+- XGrammar 的 Python 接口：`GrammarCompiler` 负责编译并自带缓存（`compile_json_schema`、`compile_regex`、`compile_grammar`）；每个请求一个 `GrammarMatcher`，`fill_next_token_bitmask` 填位图（11.7.1），`accept_token` 做采样后的状态转移，`find_jump_forward_string` 对应跳跃前进（11.7.5），`rollback` 用于投机解码的回退（11.7.6；[v0.1.21](https://github.com/mlc-ai/xgrammar/releases/tag/v0.1.21) 以 Earley 解析器替换下推自动机后，不再限制回退步数）。批量填位图用 `BatchGrammarMatcher`；`apply_token_bitmask_inplace` 以 `indices` 参数只处理指定的行；树状草稿用 `traverse_draft_tree`。论文版本用持久化栈支持常数时间回退，按节点自适应地存合法列表、不合法列表或整张位图，使 JSON 文法的缓存从 160 MB 降到 0.46 MB。
 - outlines-core：JSON Schema 经 `build_regex_from_schema` 转成正则，自引用按 `max_recursion_depth`（默认 3）展开；预计算的 `Index` 只为合法词元存落点。
-- vLLM：约束放在 `SamplingParams.structured_outputs`；后端默认 `auto`，先校验能否用 XGrammar，失败（Schema 用到 XGrammar 不支持的特性）时退到 `guidance`（llguidance），逻辑在 `vllm/sampling_params.py`。
-- SGLang：`--grammar-backend` 可取 `xgrammar`、`outlines`、`llguidance`、`none`，不指定时用 `xgrammar`（[文档](https://docs.sglang.io/advanced_features/structured_outputs.html)）。
-- llama.cpp：[文法文档](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md)写明 JSON Schema 中不支持的特性会被静默跳过，Schema 只约束输出、不会注入 Prompt。
+- vLLM：约束放在 `SamplingParams.structured_outputs`；后端默认 `auto`，先校验能否用 XGrammar，失败时退到 `guidance`（llguidance）；Schema 用到 `guidance` 不支持的特性，或分词器是非 tekken 的 Mistral 时，改退到 `outlines`。逻辑在 `vllm/sampling_params.py`。
+- SGLang：后端由 `--grammar-backend` 选择，取值见 11.11 节条目（[文档](https://docs.sglang.io/docs/advanced_features/structured_outputs)）。
+- llama.cpp：[文法文档](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md)写明 JSON Schema 中不支持的特性会被静默跳过，Schema 只约束输出、不会注入 Prompt（工具调用除外）。
 
 #### 11.8.2 节：张量并行的线性层在代码里叫什么
 
@@ -507,8 +507,6 @@ vLLM 的并行参数与 11.8 节四种多卡方式的对应（v0.29.0）。worke
 - **vLLM**：两个 vLLM 实例加一个连接器（connector）。启动参数 `--kv-transfer-config` 里，`kv_connector` 选连接器，`kv_role` 取 `kv_producer`（Prefill 实例）或 `kv_consumer`（Decode 实例）。连接器分两半：与调度器同进程的一半决定传哪些块，各 worker 进程里的一半执行传输，并与注意力层配合实现逐层存取。请求级的交接信息放在 `kv_transfer_params` 里，如 `do_remote_decode`、`do_remote_prefill`。传输失败时的处置以 NIXL 连接器为例由 `kv_load_failure_policy` 控制，默认 `fail`（报错），取 `recompute` 才在 Decode 侧本地重算。文档标明该特性仍为实验性质；连接器兼容性文档把两侧张量并行度不同的配置记作 Hetero TP。
 - **NVIDIA Dynamo**：路由由 `PrefillRouter` 编排，KV 经 NIXL 在两侧显存之间直传。各后端的交接元数据不同：vLLM 传块 ID 与远端连接信息，SGLang 传用于 RDMA 握手的 `bootstrap_info`。
 - **Mooncake**：全局调度器 Conductor、每节点一个负责传输的 Messenger 进程，以及由 CPU 内存和 SSD 组成的 KVCache 池。
-
-连接器清单、参数名与默认阈值变化很快，以各项目当前文档为准。
 
 <a id="impl-vllm"></a>
 
@@ -552,11 +550,11 @@ vLLM 的并行参数与 11.8 节四种多卡方式的对应（v0.29.0）。worke
 - `cached_block_hash_to_block`：块哈希到块的映射。
 - `null_block`：0 号块，启动时取走只作占位，可分配的是 `N_blocks − 1` 块。
 
-哈希键由 `hash_block_tokens` 计算，输入是“父块哈希、本块词元、附加键”；该版本把 prompt embeds 的哈希放进附加键，另提供更快但不抗碰撞的 `xxhash`。请求 prompt logprobs 时跳过缓存读取。
+哈希键由 `hash_block_tokens` 计算，输入是“父块哈希、本块词元、附加键”；该版本把 prompt embeds 的哈希放进附加键，另提供更快但不抗碰撞的 `xxhash`。
 
-**worker 侧。** `BlockTables`（`vllm/v1/worker/gpu/block_table.py`）持有 `block_tables[max_num_reqs, 每请求最大块数]`（int32，每个 KV 组一张）与 `slot_mappings[KV 组数, max_num_batched_tokens]`（int64）；槽位由 Triton 内核 `_compute_slot_mappings_kernel` 算出。拼批的 `prepare_inputs` 产出 `input_ids`、`positions`、`slot_mapping` 与 `query_start_loc`；LM head 只取 `logits_indices` 指定的行。默认的 model runner 是第二套（`vllm/v1/worker/gpu/model_runner.py`，设计文档 `docs/design/model_runner_v2.md`）；第一套 `gpu_model_runner.py` 仍在树里，供尚不支持的特性回退。
+**worker 侧。** `BlockTables`（`vllm/v1/worker/gpu/block_table.py`）持有 `block_tables[max_num_reqs, 每请求最大块数]`（int32，每个 KV 组一张）与 `slot_mappings[KV 组数, max_num_batched_tokens]`（int64）；槽位由 Triton 内核 `_compute_slot_mappings_kernel` 算出。拼批的 `prepare_inputs` 产出 `input_ids`、`positions`、`slot_mapping` 与 `query_start_loc`；LM head 只取 `logits_indices` 指定的行。默认的 model runner 是第二套（`vllm/v1/worker/gpu/model_runner.py`，设计文档 `docs/design/model_runner_v2.md`）；第一套 `gpu_model_runner.py` 仍在树里，供尚不支持的特性回退，v0.34.0 起删除。
 
-**CUDA Graph。** 默认尺寸表是 `[1, 2, 4]`，加 8 到 248 每隔 8 一个，再加 256 起每隔 16 一个，上限 `min(2 × max_num_seqs, 512)`（数据中心级 Blackwell 上为 1,024）；`max_num_seqs = 1,024` 时共 51 个尺寸。`cudagraph_mode` 默认 `FULL_AND_PIECEWISE`：纯 Decode 的批回放整图，混合批回放分段图、注意力留在图外（见 [CUDA Graphs 设计文档](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/design/cuda_graphs.md)）。`--enforce-eager` 关掉全部图。
+**CUDA Graph。** 默认尺寸表是 `[1, 2, 4]`，加 8 到 248 每隔 8 一个，再加 256 起每隔 16 一个，上限 `min(2 × max_num_seqs, 512)`（数据中心级 Blackwell 上为 1,024）；`max_num_seqs = 1,024` 时共 51 个尺寸。`cudagraph_mode` 默认 `FULL_AND_PIECEWISE`：纯 Decode 的批回放整图，混合批回放分段图、注意力留在图外（见 [CUDA Graphs 设计文档](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/design/cuda_graphs.md)）。
 
 **主要启动参数。**
 
@@ -610,7 +608,7 @@ v0.5.20 的默认工厂返回 `UnifiedRadixCache`，把全注意力、滑动窗�
 
 **淘汰策略与键。** `--radix-eviction-policy` 可取 `lru`（默认）、`lfu`、`slru`、`priority`，差别只在堆的排序键：`lru` 用 `last_access_time`，`lfu` 用 `(hit_count, last_access_time)`，`slru` 把命中次数达到阈值（默认 2）的节点归入保护段。键的隔离靠 `RadixKey.extra_key`，带 LoRA 的请求把适配器 ID 拼进它；多租户另有 `cache_salt`。分层缓存（HiCache）由 `--enable-hierarchical-cache` 打开，外部存储另需 `--hicache-storage-backend`。
 
-**排序策略。** `--schedule-policy` 默认 `fcfs`；感知缓存的有 `lpm`、`dfs-weight`、`hrrn`，不感知的有 `fcfs`、`lof`、`random`、`routing-key`。选 `lpm` 时等待队列超过 128 个请求当轮退回 `fcfs`；批内前缀检查的阈值是 32 个词元，只在 `lpm` 与 `hrrn` 下执行。
+**排序策略。** `--schedule-policy` 默认 `fcfs`；感知缓存的有 `lpm`、`dfs-weight`、`hrrn`，不感知的有 `fcfs`、`lof`、`random`、`routing-key`。命令行还接受 `priority`，但该版本的调度器不识别，初始化时会报错；按优先级排队须在 `fcfs` 或 `lof` 下另开 `--enable-priority-scheduling`。选 `lpm` 或 `hrrn` 时，等待队列超过 128 个请求当轮退回 `fcfs`；批内前缀检查的阈值是 32 个词元，结果也只用于这两种策略。
 
 **准入与撤回的常数。** 准入由 `PrefillAdder` 记账（`--max-prefill-tokens` 默认 16,384，另有 `--chunked-prefill-size`）。预留系数 `ρ` 即 `new_token_ratio`，初值 `0.7 × schedule_conservativeness`，上限 1，每个无撤回的 Decode 步线性下降，600 步降到初值的 0.14 倍；`max_new_tokens` 在余额式里截断到 4,096，新请求另加一页。`check_decode_mem` 发现槽位不够时 `retract_decode` 撤回请求，默认 `--retraction-policy length` 先撤已生成词元最少的；撤回后 `ρ` 重估为 `(已生成词元总数 + 20 × 请求数) ÷ (max_new_tokens 总数 + 1)`，直接覆盖旧值。
 
@@ -633,7 +631,7 @@ v0.5.20 的默认工厂返回 `UnifiedRadixCache`，把全注意力、滑动窗�
 | `--disable-overlap-schedule` | 关 | 关闭重叠调度 |
 | `--grammar-backend` | `xgrammar` | 约束解码后端 |
 
-SGLang v0.5.20 的主要启动参数。多实例部署时，网关的 `cache_aware` 策略维护近似的字符级前缀树来选实例。
+SGLang v0.5.20 的主要启动参数。
 
 #### 11.13 节：vLLM 的压测参数与指标名
 
@@ -679,7 +677,7 @@ BERT 两档规格对应的配置键。论文称词表为 30,000 个 WordPiece �
 
 #### 12.2.1 节：RoBERTa 与 BERT 的配置差异
 
-`RobertaModel` 与 `BertModel` 的模块树同构，配置上只有三处不同：`vocab_size=50265`、`type_vocab_size=1`、`max_position_embeddings=514`。514 不是笔误：位置编号从 `padding_idx + 1` 起算，头两个编号被占掉。BERT 论文称自己的分词为 WordPiece，RoBERTa 论文把它描述为“字符级 BPE，词表 30K”，指的是同一张 30,522 行的表。
+`RobertaModel` 与 `BertModel` 的模块树同构，形状上的配置只有三处不同：`vocab_size=50265`、`type_vocab_size=1`、`max_position_embeddings=514`；另外 `layer_norm_eps` 是 1e-5，BERT 为 1e-12。514 不是笔误：位置编号从 `padding_idx + 1` 起算，头两个编号被占掉。BERT 论文称自己的分词为 WordPiece，RoBERTa 论文把它描述为“字符级 BPE，词表 30K”，指的是同一张 30,522 行的表。
 
 #### 12.2.2 节：ALBERT 的配置键
 
@@ -696,7 +694,7 @@ BERT 两档规格对应的配置键。论文称词表为 30,000 个 WordPiece �
 - **BigBird。** `BigBirdConfig.attention_type` 取 `"block_sparse"` 或 `"original_full"`，配合 `block_size` 与 `num_random_blocks`。`google/bigbird-roberta-base` 的取值是 `block_size = 64`、`num_random_blocks = 3`、`max_position_embeddings = 4096`、`vocab_size = 50358`；论文的 BigBird-itc 变体（把序列中已有的若干词元设为全局词元）取全局 `g = 2 × b`、窗口 `w = 3 × b`，`b` 即块大小。
 - **回退门槛。** `transformers` 的实现要求序列长度至少为 `(5 + 2 × num_random_blocks) × block_size`，默认值下是 704；低于它就打印警告并把 `attention_type` 切回 `original_full`。
 
-#### 12.3.5 节：ModernBERT 的配置键
+#### 12.4.1 节：ModernBERT 的配置键
 
 | 部件 | ModernBERT-base 的取值 | 配置键 |
 | --- | --- | --- |
@@ -707,11 +705,11 @@ BERT 两档规格对应的配置键。论文称词表为 30,000 个 WordPiece �
 | 层数 | 22 | `num_hidden_layers` |
 | 词表 | 50,368（64 的倍数，含 83 个预留位） | `vocab_size` |
 | 序列长度 | 8,192 | `max_position_embeddings` |
-| 池化 | 默认平均 | `classifier_pooling` |
+| 池化 | 平均（配置类的默认值是 `cls`） | `classifier_pooling` |
 
-ModernBERT-base 的配置键，取值以 `answerdotai/ModernBERT-base` 的 `config.json` 为准。全局层用 FlashAttention 3、局部层用 FlashAttention 2，因为模型开发时 FlashAttention 3 还不支持滑动窗口。
+ModernBERT-base 的配置键，取值以 `answerdotai/ModernBERT-base` 的 `config.json` 为准；Transformers v5 读入后把两个 θ 转成 `rope_parameters`，把全局层间隔转成 `layer_types`。全局层用 FlashAttention 3、局部层用 FlashAttention 2，因为模型开发时 FlashAttention 3 还不支持滑动窗口。
 
-#### 12.3.6 节：sentence-transformers 的池化配置
+#### 12.4.3 节：sentence-transformers 的池化配置
 
 `sentence-transformers` 把池化做成独立模块，用 `1_Pooling/config.json` 配置。发布模型 `sentence-transformers/all-MiniLM-L6-v2` 里 `pooling_mode_mean_tokens` 为真、`pooling_mode_cls_token` 为假，后面再串一个 L2 归一化模块，使余弦相似度与内积等价。Sentence-BERT 在分类数据上把两个句向量拼成 `(u, v, |u − v|)` 接 softmax，在回归数据上直接优化余弦相似度。
 
@@ -745,7 +743,7 @@ Llama 3 8B 的配置字段与模块名对照。Llama 1 与 Llama 2 的 7B 的 `i
 #### 13.4.1 与 13.4.3 节：BART 的掩码词元与 T5 的两份缓存
 
 - BART 论文里的掩码写作 `[MASK]`，fairseq 与 Hugging Face 实现中的词元是 `<mask>`。
-- Hugging Face 的 `T5ForConditionalGeneration` 在生成时把编码器结果放在 `encoder_outputs` 里跨步复用，把解码器自注意力与交叉注意力两份 K/V 一起放在 `past_key_values` 里；`generate` 只在第一步计算 `encoder_outputs`。
+- Hugging Face 的 `T5ForConditionalGeneration` 在生成时把编码器结果放在 `encoder_outputs` 里跨步复用，把解码器自注意力与交叉注意力两份 K/V 一起放在 `past_key_values`（v5.24.0 起更名为 `cache`）里；`generate` 只在第一步计算 `encoder_outputs`。
 - `google-t5/t5-base` 的检查点里有三张相对位置偏置表（每张 $$32 \times 12 = 384$$ 个数，32 个相对距离分桶乘 12 个头）：编码器 1 张、解码器 2 张。解码器的第二张挂在交叉注意力上，加载时作为多余的键忽略。
 
 <a id="impl-moe"></a>
@@ -760,7 +758,7 @@ DeepSeek-V3 的相关配置键（`config.json`）：`hidden_size = 7168`、`inte
 
 #### 14.2.5 节：执行侧的负载均衡与 SGLang 实现
 
-SGLang 的 Waterfill 与 LPLB 方案出自 [Improving DeepEP MoE Load Balance in SGLang with Waterfill and LPLB](https://lmsys.org/blog/2026-06-26-waterfill-lplb)。
+SGLang 的 Waterfill 与 LPLB 方案出自 [Improving DeepEP MoE Load Balance in SGLang with Waterfill and LPLB](https://www.lmsys.org/blog/2026-06-26-waterfill-lplb)。
 
 - **Waterfill** 处理共享专家。共享专家对每个词元都生效，固定绑在某张卡上就成了额外负担。Waterfill 把它变成可调度的槽位：路由专家选定之后，估计各专家并行卡的当前负载，再把共享专家的工作按空闲程度分配过去。
 - **LPLB**（Linear-Programming-Based Load Balancer）处理冗余专家副本。它为每一层、每一批求解一个线性规划：在各物理副本之间切分该逻辑专家的词元，目标是最小化各卡负载的峰值；一条守恒约束保证它只重新分配已有流量，不制造也不丢弃词元。
@@ -788,20 +786,20 @@ LLaVA 系列在嵌入层查表得到 `inputs_embeds` 之后，由宿主代码把
 #### 14.5.6 节：MCP 的消息字段与传输
 
 - 工具发现：`tools/list` 返回的每个工具含 `name`、`description` 与 `inputSchema`。调用：`tools/call`，参数为 `name` 与 `arguments`；返回里的 `content` 是结果内容，`isError` 标记工具自身是否出错。消息格式是 JSON-RPC 2.0。
-- 传输：标准传输有标准输入输出（stdio）与 Streamable HTTP 两种；更早的 HTTP+SSE 传输已被 Streamable HTTP 取代并标为弃用，规范保留一节讲向后兼容。修订版本号与字段集合随规范演进，以[规范](https://modelcontextprotocol.io/specification/latest)的当前修订为准。
+- 传输：标准传输有标准输入输出（stdio）与 Streamable HTTP 两种；更早的 HTTP+SSE 传输已被 Streamable HTTP 取代并标为弃用，规范保留一节讲向后兼容。授权是可选项：HTTP 类传输应按规范中基于 OAuth 2.1 的流程实现，stdio 则从环境中取凭据。修订版本号与字段集合随规范演进，以[规范](https://modelcontextprotocol.io/specification/latest)的当前修订为准。
 
 #### 14.7.3 节：长上下文相关的配置字段
 
-- Hugging Face 模型配置中，`rope_scaling` 描述长度扩展方案，各字段见本附录 4.3.5 节条目。
+- Hugging Face 模型配置中，`rope_scaling`（Transformers v5 起并入 `rope_parameters`）描述长度扩展方案，各字段见本附录 4.3.5 与 4.3.6 节条目。
 - `num_attention_heads` 与 `num_key_value_heads` 决定 Ulysses 序列并行的并行度上限（不复制 KV 时不超过 KV 头数）与每词元 KV 字节数（[10.2 节](../10_inference_optimization/10.2_kv_cache.md)）。
-- vLLM 的 `max_model_len` 是单个请求允许的最大长度。启动时引擎检查 KV 池至少装得下一个这么长的请求，并在日志里按它报告最大并发数；KV 按实际长度分页分配（[11.4 节](../11_serving/11.4_kv_memory_management.md)），这个数是全部请求都跑满时的并发。字段名与默认值随版本变化，以所用版本的官方文档为准。
+- vLLM 的 `max_model_len` 是单个请求允许的最大长度。启动时引擎检查 KV 池至少装得下一个这么长的请求，并在日志里按它报告最大并发数；KV 按实际长度分页分配（[11.4 节](../11_serving/11.4_kv_memory_management.md)），这个数是全部请求都跑满时的并发。
 
 #### 14.8.6 节：TransformerLens 的钩子名与形状
 
-`HookedTransformer.run_with_cache` 一次前向就把全部中间激活缓存下来，按钩子名取用：
+TransformerLens 4.0 起用 `TransformerBridge.boot_transformers("gpt2")` 加载模型，3.x 及以前用 `HookedTransformer`。两者的 `run_with_cache` 都是一次前向就把全部中间激活缓存下来，按钩子名取用；下列名字在 4.0 里作为别名保留：
 
 - `blocks.{l}.hook_resid_pre`、`hook_resid_mid`、`hook_resid_post`：残差流的三个位置，形状 `[batch, pos, d_model]`。
 - `blocks.{l}.attn.hook_pattern`：Softmax 之后的注意力权重，形状 `[batch, head_index, query_pos, key_pos]`；检测归纳头只需要它。
 - `blocks.{l}.attn.hook_z`：各头读出的 context，形状 `[batch, pos, head_index, d_head]`。
 
-配套库：训练与分析 SAE 的 SAELens、做干预实验的 nnsight、公开 SAE 权重的 Gemma Scope。接口名与默认值随版本变化，以当时的官方文档为准。
+配套库：训练与分析 SAE 的 SAELens、做干预实验的 nnsight、公开 SAE 权重的 Gemma Scope。

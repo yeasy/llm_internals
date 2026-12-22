@@ -1,8 +1,6 @@
 ## A.9 Framework Implementation and Configuration Reference
 
-This appendix collects the chapter-by-chapter module names, configuration keys, and version-pinned engine flags moved out of the main text so the chapters stay focused on durable principles.
-
-The main chapters focus on design decisions and their rationale. Source code class names, configuration keys, launch arguments, defaults, and version-specific details change across releases. This section collects them in subsection order. Entries with a version number apply to that version. Unversioned entries describe the behavior of each framework's main branch at the time of writing. Defaults and field names often change across versions. Check the official documentation after upgrading a framework.
+Chapters 2 through 14 focus on mechanisms and design tradeoffs. Source code class names, configuration keys, launch arguments, defaults, and version-specific details change faster, so this appendix collects them in chapter order. Entries with a version number apply to that version. Unversioned entries describe the behavior of each framework's main branch at the time of writing. Check the official documentation and release notes before upgrading a framework.
 
 <a id="impl-core-components"></a>
 
@@ -99,7 +97,7 @@ HF's `LlamaDecoderLayer.forward` contains two occurrences each of `residual = hi
 
 ### Section 3.7.4: Modern Layer Settings in `config.json`
 
-Several settings in the third column of Table 3-12 correspond to fields in `config.json`: `hidden_act` (FFN activation), `rms_norm_eps` (RMSNorm), `intermediate_size` (FFN width), `rope_theta` (RoPE), `num_key_value_heads` (GQA), `attention_bias` and `mlp_bias` (biases), and `tie_word_embeddings` (weight tying).
+Several settings in the third column of Table 3-12 correspond to fields in `config.json`: `hidden_act` (FFN activation), `rms_norm_eps` (RMSNorm), `intermediate_size` (FFN width), `rope_theta` (RoPE, see the entry for Section 4.3.6), `num_key_value_heads` (GQA), `attention_bias` and `mlp_bias` (biases), and `tie_word_embeddings` (weight tying).
 
 The bias row is easy to remember backward. The original Transformer's multihead attention projections have no bias. Only the FFN, $$\max(0, xW_1+b_1)W_2+b_2$$, has two bias terms. The GPT-2 family added biases to the attention projections. In the HF implementation, these projections use `Conv1D`, which always has a `bias` parameter.
 
@@ -122,7 +120,7 @@ OPT's position table has length $$L_{\mathrm{max}} + 2$$. Every position ID rece
 
 ### Section 4.3.5: Piecewise Scaling in Llama 3.1
 
-Llama 3.1's `rope_scaling` specifies `rope_type = "llama3"`, `factor = 8`, `low_freq_factor = 1`, `high_freq_factor = 4`, and `original_max_position_embeddings = 8192`. Let $$s = 8$$, $$f_{\text{lo}} = 1$$, $$f_{\text{hi}} = 4$$, and $$L_0 = 8192$$. Pairs with wavelength $$\lambda < L_0/f_{\text{hi}} = 2048$$ remain unchanged. For pairs with $$\lambda > L_0/f_{\text{lo}} = 8192$$, divide the frequency by 8. Between the two thresholds, interpolate linearly using the wavelength as follows:
+Llama 3.1's `rope_scaling` specifies `rope_type = "llama3"`, `factor = 8`, `low_freq_factor = 1`, `high_freq_factor = 4`, and `original_max_position_embeddings = 8192`. Let $$s = 8$$, $$f_{\text{lo}} = 1$$, $$f_{\text{hi}} = 4$$, and $$L_0 = 8192$$. Pairs with wavelength $$\lambda < L_0/f_{\text{hi}} = 2048$$ remain unchanged. For pairs with $$\lambda > L_0/f_{\text{lo}} = 8192$$, divide the frequency by 8. Between the two thresholds, interpolate linearly in $$L_0/\lambda$$, the number of turns completed within the original context:
 
 $$w_i = \frac{L_0/\lambda_i - f_{\text{lo}}}{f_{\text{hi}} - f_{\text{lo}}}, \qquad \theta_i' = (1 - w_i)\frac{\theta_i}{s} + w_i \theta_i$$
 
@@ -137,10 +135,10 @@ With $$b = 500{,}000$$ and $$d_h = 128$$, pairs 0 through 28 remain unchanged, p
 | `max_position_embeddings` | Maximum declared supported position | 131072 for Llama 3.1 |
 | `partial_rotary_factor` | Rotate only the first fraction of each head's dimensions | GPT-NeoX calls it `rotary_pct`. The 20B model uses 0.25 |
 
-Common RoPE configuration keys from the models' published `config.json` files and Transformers' `modeling_rope_utils.py`.
+Common RoPE configuration keys from the models' published `config.json` files and Transformers' `modeling_rope_utils.py`. Transformers v5 merges all of these except `max_position_embeddings` into `rope_parameters`. It still reads the old keys and converts them automatically.
 
 - **Pairing layout.** Hugging Face's `rotate_half` pairs the first half with the second half (dimensions 0 and 64, 1 and 65, and so on). The cosine and sine tables are concatenated from `[T, d_h/2]` to `[T, d_h]`. Converting Meta's original weights to HF format requires corresponding row permutations of `q_proj` and `k_proj`.
-- **FP32 cosine and sine tables.** The Transformers Llama implementation explicitly disables automatic mixed precision while computing these tables, then converts the results back to the activation dtype.
+- **FP32 cosine and sine tables.** The Transformers Llama implementation computes these tables in FP32, then converts the results back to the activation dtype. Versions through v5.18.0 explicitly disable automatic mixed precision for this step. Starting with v5.19.0, the code uses elementwise FP32 multiplication instead.
 - **Shapes.** `Q[T, d_h] ⊙ cos[T, d_h] → [T, d_h]`. Each cosine and sine table contains `[T, d_h/2]` distinct entries, duplicated to `[T, d_h]` to align with Q.
 
 ### Section 4.4.1: ALiBi Implementation
@@ -153,20 +151,19 @@ The bias is a constant tensor independent of content, added to the mask with sha
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Bucket ID | 0 | 1 | 15 | 16 | 16 | 17 | 19 | 21 | 26 | 29 | 31 |
 
-T5 relative distance buckets (32 buckets, maximum distance 128, causal direction), calculated using Transformers' `_relative_position_bucket` rules. The first 16 buckets correspond one-to-one to distances 0 through 15. The remaining 16 cover distances 16 through 127, with widths that grow logarithmically. All distances of 128 or more fall into bucket 31. The configuration keys are `relative_attention_num_buckets` and `relative_attention_max_distance`.
+T5 relative distance buckets (32 buckets, maximum distance 128, causal direction), calculated using Transformers' `_relative_position_bucket` rules. The first 16 buckets correspond one-to-one to distances 0 through 15. The remaining 16 start at distance 16, with widths that grow logarithmically. All distances of 113 or more fall into bucket 31. The configuration keys are `relative_attention_num_buckets` and `relative_attention_max_distance`.
 
 ### Section 4.4.3: Configuring Hybrid Position Schemes Across Layers
 
 - **Llama 4.** `no_rope_layers` indicates which layers use RoPE. `no_rope_layer_interval` defaults to 4, omitting RoPE every fourth layer. `attention_chunk_size` defaults to 8192. Layers with RoPE use chunked local attention. SmolLM3 uses the same configuration keys.
 - **Cohere Command family** (`cohere2` architecture). The layer type determines whether to call `apply_rotary_pos_emb`. Sliding-window layers apply RoPE, while global layers omit it.
-- **Partial rotation.** The configuration key is `partial_rotary_factor`. GPT-NeoX calls it `rotary_pct`.
 - **Gemma 3.** Sliding-window and global layers each have their own $$\theta$$. Global layers use 1,000,000, and sliding-window layers use 10,000.
 
 <a id="impl-training-distributed"></a>
 
 ### Section 5.1.7: Label Shifting and Ignore Markers in Causal Language Models
 
-Hugging Face's causal language model interface accepts a single `labels` tensor with the same length as `input_ids`. The loss function performs the shift. It first pads the right side of `labels` with one −100, then takes `labels[..., 1:]` to align with the logits. For `A B C D`, the logits have 4 rows. Padding produces `A B C D −100`. Removing the first entry gives `B C D −100`, aligned row by row with the 4 logits rows. The fourth row contributes no loss, leaving 3 supervised positions. Cross-entropy defaults to `ignore_index` of −100. Marked positions contribute to neither the numerator nor the denominator.
+Hugging Face's causal language model interface accepts a single `labels` tensor with the same length as `input_ids`. The loss function performs the shift. It first pads the right side of `labels` with one −100, then takes `labels[..., 1:]` to align with the logits. For `A B C D`, the logits have 4 rows. Padding produces `A B C D −100`. Removing the first entry gives `B C D −100`, aligned row by row with the 4 logits rows. The fourth row contributes no loss, leaving 3 supervised positions. Cross-entropy defaults to `ignore_index` of −100. Marked positions contribute to neither the numerator nor the denominator. Megatron-LM shifts in the dataset instead. By default, `GPTDataset` reads one extra token, uses the first n as `tokens` and the last n as `labels`, and marks positions excluded from the loss with `loss_mask`.
 
 ### Section 5.2.7: Default Parameters for MLM Mask Allocation
 
@@ -178,13 +175,14 @@ Sentinels are special tokens added to the vocabulary. They correspond to no word
 
 ### Section 6.1.5: Muon in Megatron
 
-NVIDIA Megatron Core provides a **layer-wise distributed optimizer** for Muon. It assigns an entire layer to one data-parallel process, allowing that process to compute the layer's orthogonalization without extra communication. This resolves the conflict between elementwise sharding in ZeRO/FSDP and orthogonalization's need for a complete matrix. The corresponding Megatron-LM command-line arguments are as follows:
+NVIDIA Megatron Core provides a **layer-wise distributed optimizer** for Muon. It assigns an entire layer to one data-parallel process, so orthogonalization no longer requires communication across data-parallel processes. This resolves the conflict between elementwise sharding in ZeRO/FSDP and orthogonalization's need for a complete matrix. The corresponding Megatron-LM command-line arguments (core_v0.21.0) are as follows:
 
 | Argument | Meaning |
 | --- | --- |
-| `--optimizer muon` | Select Muon |
+| `--optimizer muon` | Select Muon. Adding `--use-distributed-optimizer` enables the layer-wise distributed optimizer |
 | `--muon-num-ns-steps` | Number of Newton-Schulz iterations, default 5 |
-| `--muon-scalar-optimizer` | Optimizer for one-dimensional parameters, default `adam` |
+| `--muon-tp-mode` | How to orthogonalize weights sharded by tensor parallelism, default `duplicated` (computed on the complete matrix) |
+| `--muon-scalar-optimizer` | Optimizer for embedding, bias, and normalization parameters, `adam` (default) or `lion` |
 
 ### Section 6.2.4: Learning Rate Schedule Names in Frameworks
 
@@ -193,18 +191,18 @@ NVIDIA Megatron Core provides a **layer-wise distributed optimizer** for Muon. I
 
 ### Sections 6.3.2 and 6.3.6: Distributed Gradient Clipping and Soft-Cap Configuration
 
-- When tensor parallelism, pipeline parallelism, or FSDP shards parameters, computing the global norm requires reducing the sum of squares across GPUs before taking the square root. FSDP provides its own `clip_grad_norm_` method. Megatron-LM specifies the threshold with `--clip-grad` (default 1.0) and performs cross-group reduction inside the distributed optimizer. `torch.nn.utils.clip_grad_norm_()` returns the total norm before clipping, which can serve directly as a monitoring metric.
+- When tensor parallelism, pipeline parallelism, or FSDP shards parameters, computing the global norm requires reducing the sum of squares across GPUs before taking the square root. FSDP1 provides its own `clip_grad_norm_` method. FSDP2 parameters are `DTensor` objects, so call `torch.nn.utils.clip_grad_norm_()` directly. Megatron-LM specifies the threshold with `--clip-grad` (default 1.0) and performs cross-group reduction inside the distributed optimizer. PyTorch's clipping functions return the total norm before clipping, which can serve directly as a monitoring metric.
 - In Hugging Face's Gemma 2 configuration, the soft-cap fields are `attn_logit_softcapping` (default 50.0) and `final_logit_softcapping` (default 30.0). FlashAttention's Python API provides the `softcap` argument for attention-layer soft-capping.
 
 ### Section 6.4.2: Sequence Boundaries in Packed Inputs
 
-FlashAttention's variable-length interface describes packed sequence boundaries using `cu_seqlens`, the cumulative starting offsets of the sequences. This is equivalent to a block-diagonal attention mask. Resetting `position_ids` restarts position numbering at 0 but does not prevent attention across examples.
+The `cu_seqlens` argument of FlashAttention's variable-length interface describes packed sequence boundaries and is equivalent to a block-diagonal attention mask. See the entries for Sections 2.4.7 and 10.3.8 in this appendix.
 
 ### Sections 7.1.4 and 7.1.5: NCCL and DDP
 
 - NCCL's [`NCCL_ALGO` environment variable](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html) lists algorithms such as Ring and Tree. By default, NCCL selects an algorithm automatically based on the topology.
-- DDP ([documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html)) groups parameters into buckets in reverse `model.parameters()` order. `bucket_cap_mb` controls bucket size and defaults to 25 MiB.
-- The `no_sync()` context manager accumulates gradients locally during backward passes inside its scope. The first backward pass after leaving the context synchronizes them together.
+- DDP ([documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html)) sets its bucket size through `bucket_cap_mb`, which defaults to 25 MiB. After the first iteration, DDP rebuilds the buckets once in the order in which gradients actually became ready. With `find_unused_parameters=True` and a nonstatic graph, it skips the rebuild and fills buckets in reverse parameter registration order.
+- The `no_sync()` context manager accumulates gradients locally during backward passes inside its scope. The first backward pass after leaving the context synchronizes them together. The forward pass must also run inside the context.
 - `find_unused_parameters=True` traverses the autograd graph at each step to identify parameters that produce no gradient in that step and marks them ready in advance. Models with conditional branches need this option. It costs one additional graph traversal per step.
 - `gradient_as_bucket_view=True` makes gradient tensors direct views into the buckets, saving a copy equal in size to the gradients.
 
@@ -219,7 +217,7 @@ DeepSpeed ([configuration documentation](https://www.deepspeed.ai/docs/config-js
 | `zero_optimization.stage` | 0 through 3: disabled, shard optimizer state, also shard gradients, then also shard parameters |
 | `overlap_comm` | Whether gradient reduction overlaps backward computation |
 | `reduce_bucket_size` | Number of elements per reduction. Serves the same purpose as a DDP bucket |
-| `reduce_scatter` | Use Reduce-Scatter instead of AllReduce for ZeRO-1 gradient reduction. Enabled by default |
+| `reduce_scatter` | Use Reduce or Reduce-Scatter instead of AllReduce for gradient reduction. Enabled by default |
 | `stage3_prefetch_bucket_size` | Parameter prefetch buffer size. Smaller values save GPU memory but make computation more likely to wait for communication |
 | `stage3_max_live_parameters` | Maximum number of full parameters resident on each GPU at once, the second term in the peak memory formula in Section 7.2.3 |
 | `offload_optimizer`, `offload_param` | ZeRO-Offload/Infinity offloading. The latter applies only to stage 3 |
@@ -229,7 +227,7 @@ PyTorch FSDP2 (`fully_shard`, [documentation](https://docs.pytorch.org/docs/stab
 - At initialization, `model.parameters()` entries change in place from `torch.Tensor` to `DTensor` sharded along dimension 0. Before the forward and backward passes, a pre-hook performs All-Gather and converts them back to ordinary tensors. A post-hook then releases the unsharded parameters.
 - Each call to `fully_shard(module)` forms a communication group whose parameters are retrieved with a single All-Gather. The documentation calls for bottom-up, layer-by-layer application. Wrapping only the outermost module is insufficient.
 - `reshard_after_forward` set to `True` implements standard ZeRO-3. With `False`, parameters remain resident after the forward pass, eliminating the backward All-Gather and bringing communication volume back to 2Ψ. The root unit defaults to `False`. An integer reshards parameters into a smaller group after the forward pass, such as 8 GPUs within a node.
-- In `MixedPrecisionPolicy`, `param_dtype` sets the precision for All-Gather and computation, while `reduce_dtype` sets the precision for gradient reduction. The sharded parameters retain high precision and double as master weights.
+- In `MixedPrecisionPolicy`, `param_dtype` sets the precision for All-Gather and computation, while `reduce_dtype` sets the precision for gradient reduction. The sharded parameters retain high precision and double as master weights. When `reduce_dtype` is unset, reduction precision follows the parameter's `grad_dtype` starting with PyTorch 2.15 (FP32 for FP32 parameters). Earlier versions follow `param_dtype`. To reduce in BF16, set it explicitly.
 - HSDP uses a two-dimensional device mesh. Dimension 0 represents nodes, and dimension 1 represents GPUs within a node. Parameter placement is `(Replicate(), Shard(0))`, sharding along mesh dimension 1 and replicating along dimension 0. Full sharding on a one-dimensional mesh uses `(Shard(0),)`. The 0 in `Shard(0)` refers to dimension 0 of the parameter tensor itself, independently of the mesh dimension numbering.
 
 ### Section 7.3: Tensor Parallelism Source Code and Interfaces
@@ -249,17 +247,17 @@ PyTorch FSDP2 (`fully_shard`, [documentation](https://docs.pytorch.org/docs/stab
 - When combining gradient accumulation and clipping, finish `scaler.scale(loss).backward()` for all microbatches. Call `scaler.unscale_(optimizer)` once, then monitor and clip the gradient norm. Finish with `scaler.step(optimizer)` and `scaler.update()`.
 - On CUDA, `torch.autocast` uses the specified low precision for matrix multiplication, convolution, `linear`, and similar operations. It uses FP32 for `softmax`, `log_softmax`, `layer_norm`, `cross_entropy`, `exp`, `log`, `pow`, `sum`, `norm`, and others. Another group of operations uses the widest input type. Operations outside the rules follow their inputs. The lists vary by device backend. CUDA's list does not directly apply to CPUs. Explicit `dtype` arguments and in-place operations also have exceptions. With native AMP, avoid manually calling `.half()` or `.bfloat16()` on the model.
 
-### Section 7.7.3: Distributed Checkpointing (DCP)
+### Section 7.7.3: Distributed Checkpointing
 
-In `torch.distributed.checkpoint` ([documentation](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)), `save` has each rank save only its local shards, producing at least one file per rank per checkpoint. `async_save` first copies the state to a staging area, which defaults to pinned CPU memory, then writes it from a separate thread. Any state object implementing `state_dict` and `load_state_dict` can be saved alongside the others. Data loader position and random number generator state can use this interface.
+In PyTorch Distributed Checkpoint (DCP), found in `torch.distributed.checkpoint` ([documentation](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)), `save` has each rank save only its local shards, producing at least one file per rank per checkpoint. `async_save` first copies the state to CPU memory for staging, then writes it from a separate thread. Pinned memory must be enabled through `StagingOptions`. Any state object implementing `state_dict` and `load_state_dict` can be saved alongside the others. Data loader position and random number generator state can use this interface.
 
 <a id="impl-alignment-decoding"></a>
 
 <a id="impl-trl-sft"></a>
 
-### Section 8.1.2: Three Data Formats and Masking Options in TRL SFTTrainer (v1.7.0)
+### Section 8.1.2: Three Data Formats and Masking Options in TRL SFTTrainer
 
-**Advanced framework reference.** The rest of this subsection covers TRL-specific options. Other frameworks use different names. You can skip this material on a first reading. The [TRL `SFTTrainer` documentation](https://huggingface.co/docs/trl/sft_trainer) distinguishes the following cases, corresponding to the [v1.7.0 implementation](https://github.com/huggingface/trl/blob/v1.7.0/trl/trainer/sft_trainer.py). The defaults below apply to text data without precomputed `labels`.
+The following entries correspond to the TRL v1.7.0 [`SFTTrainer` documentation](https://huggingface.co/docs/trl/v1.7.0/sft_trainer) and [implementation](https://github.com/huggingface/trl/blob/v1.7.0/trl/trainer/sft_trainer.py). The defaults below apply to text data without precomputed `labels`.
 
 - **Language modeling format.** A single `text` field or a complete `messages` list. By default, loss covers all valid targets in the sequence. The presence of `user` and `assistant` roles does not automatically restrict training to answers.
 - **Prompt-completion format.** Separate `prompt` and `completion` fields. With the default `completion_only_loss=None`, training covers only the completion. Set `completion_only_loss=False` to disable this prompt mask.
@@ -273,10 +271,10 @@ TRL's `DPOTrainer` exposes $$\beta$$, the loss variant, and precomputation of re
 
 <a id="impl-vllm-sampling"></a>
 
-### Section 9.1.2: The Two Processor Groups in vLLM's Sampler and Where It Computes logprobs
+### Section 9.1.2: Processing Order in vLLM's Sampler and Where It Computes logprobs
 
 > [!NOTE]
-> **Advanced vLLM implementation details.** The vLLM sampler divides processors into two groups based on whether they can change the argmax. It first applies processors that can affect greedy decoding, then routes each request to either the greedy or random sampling path. By default, it computes `logprobs` after the grammar mask but before the remaining operations in ① and before ②③④. Unconstrained requests receive the model's original distribution. Constrained requests receive the distribution with invalid tokens masked out. Neither is the distribution actually used for sampling.
+> vLLM has a new and an old model runner (Section 11.10), each with its own sampler. By default, v0.29.0 uses the new one (`vllm/v1/worker/gpu/sample/sampler.py`). After converting logits to FP32, it applies `logit_bias` (including allowlists and `min_tokens`), penalties, banned words, the thinking budget, temperature, Min-p, Top-k, and Top-p, then samples. Rows with a temperature of 0 receive no noise, which is equivalent to taking the argmax. The old sampler (`vllm/v1/sample/sampler.py`, removed in v0.34.0) divides processors into two groups based on whether they can change the argmax, then routes each request to a greedy or random sampling path. By default, both compute `logprobs` after the grammar mask but before all other processors. Unconstrained requests receive the model's original distribution. Constrained requests receive the distribution with invalid tokens masked out. Neither is the distribution actually used for sampling.
 
 ### Section 9.1.3: Llama 3's Two Stop Token IDs and HF's unfinished_sequences
 
@@ -290,11 +288,11 @@ Set `padding_side="left"` on the Hugging Face tokenizer. `generate()` warns when
 
 ### Section 9.1.5: The Two Offsets in vLLM's detokenize_incrementally
 
-**Procedure.** Incremental detokenization decodes a window of tokens rather than individual tokens. vLLM's [`detokenize_incrementally`](https://github.com/vllm-project/vllm/blob/main/vllm/tokenizers/detokenizer_utils.py) maintains two offsets, `prefix_offset` and `read_offset`:
+**Procedure.** Incremental detokenization decodes a window of tokens rather than individual tokens. For fast tokenizers, vLLM uses `DecodeStream` from the `tokenizers` library (0.22.0 or later). Other tokenizers go through [`detokenize_incrementally`](https://github.com/vllm-project/vllm/blob/v0.29.0/vllm/tokenizers/detokenizer_utils.py), which maintains two offsets, `prefix_offset` and `read_offset`:
 
 1. Decode the tokens from `prefix_offset` to `read_offset` into the prefix text.
 2. Decode the tokens from `prefix_offset` to the end into the new text.
-3. If the new text ends in U+FFFD, the final byte sequence is incomplete. Emit nothing in this iteration and leave both offsets unchanged.
+3. If the new text is no longer than the prefix text, or ends in U+FFFD because the final byte sequence is incomplete, emit nothing in this iteration and leave both offsets unchanged.
 4. Otherwise, emit the portion of the new text beyond the prefix text and advance both offsets.
 
 The window includes a few previously emitted tokens so that spacing and merge rules apply in the correct context.
@@ -311,37 +309,37 @@ The window includes a few previously emitted tokens so that spacing and merge ru
 
 ### Section 9.3.1: How vLLM and HF Handle Temperatures Approaching Zero
 
-**Two limits.** As $$\tau \to 0$$, the exponential of the largest term dominates all others. The distribution concentrates on the argmax, equivalent to greedy decoding. Implementations avoid dividing by zero. vLLM sends requests with temperatures below `1e-5` directly to the greedy branch. Hugging Face requires a strictly positive temperature and selects greedy decoding through `do_sample=False`. As $$\tau \to \infty$$, all terms approach equality and the distribution approaches uniformity. With Llama 3's vocabulary, each token has a probability of about `1 ÷ 128,256 ≈ 7.8 × 10⁻⁶`.
+**Two limits.** As $$\tau \to 0$$, the exponential of the largest term dominates all others. The distribution concentrates on the argmax, equivalent to greedy decoding. Implementations avoid dividing by zero. vLLM uses greedy decoding only when the temperature is 0 and raises any temperature between 0 and 0.01 to 0.01. Hugging Face requires a strictly positive temperature and selects greedy decoding through `do_sample=False`. As $$\tau \to \infty$$, all terms approach equality and the distribution approaches uniformity. With Llama 3's vocabulary, each token has a probability of about `1 ÷ 128,256 ≈ 7.8 × 10⁻⁶`.
 
 ### Section 9.3.3: Top-p Sorting Cost and vLLM's Native PyTorch Path
 
-**Cost.** Finding the nucleus requires sorting by probability. Llama 3's logits have 128,256 columns, comprising 128,000 base tokens and 256 reserved special tokens (see Section 9.1.3). Comparison sorting this many entries takes roughly `n log₂ n ≈ 2.2 × 10⁶` comparisons per row per iteration, making it the most expensive step in sampling. The docstring for vLLM's native PyTorch path, `apply_top_k_top_p_pytorch`, explicitly warns that sorting can be slow for large batches. Section 9.3.8 presents an alternative that avoids sorting.
+**Cost.** Finding the nucleus requires sorting by probability. Llama 3's logits have 128,256 columns, comprising 128,000 base tokens and 256 reserved special tokens (see Section 9.1.3). Comparison sorting this many entries takes roughly `n log₂ n ≈ 2.2 × 10⁶` comparisons per row per iteration, making it the most expensive step in sampling. The docstring for vLLM's native PyTorch path, `apply_top_k_top_p_pytorch` (used when the batch size is below 8 or Triton is unavailable), explicitly warns that sorting can be slow for large batches. Section 9.3.8 presents an alternative that avoids sorting.
 
 ### Section 9.3.6: Which Tokens HF and vLLM Count for Penalties
 
 **The counting scopes differ.** Hugging Face's repetition penalty counts prompt tokens as previously seen by default. Pass `prompt_ignore_length` to exclude them. vLLM's repetition penalty also counts both prompt and output tokens, while its frequency and presence penalties count only output tokens. Check the scope before transferring parameter settings.
 
-### Section 9.3.8: Four Engine Implementation Details (multinomial, FP32/FP64, FlashInfer, and Vocabulary Parallelism)
+### Section 9.3.8: Four Implementation Details in Engine Sampling Paths
 
-**Advanced implementation details.** The following four points concern engine internals. You can skip them on a first reading.
+The following four points cover `torch.multinomial`, FP32/FP64 precision, FlashInfer rejection sampling, and vocabulary-parallel sampling.
 
-- PyTorch itself uses the exponential race from [Section 9.3.8](../09_decoding/9.3_sampling.md), which samples $$q_i \sim \text{Exp}(1)$$ for each token and takes the argmax of $$p_i/q_i$$. When drawing only 1 sample or sampling without replacement, `torch.multinomial` takes this fast path: `q = empty_like(p).exponential_(1)`, division, and argmax. A source comment traces the method to Gumbel-Softmax. vLLM implements it separately because, according to its docstring, `torch.multinomial` introduces CPU-GPU synchronization. A separate implementation also makes it easier to assign independent random number generators to individual requests.
+- PyTorch itself uses the exponential race from [Section 9.3.8](../09_decoding/9.3_sampling.md), which samples $$q_i \sim \text{Exp}(1)$$ for each token and takes the argmax of $$p_i/q_i$$. When drawing only 1 sample or sampling without replacement, `torch.multinomial` takes this fast path: `q = empty_like(p).exponential_(1)`, division, and argmax. A source comment traces the method to Gumbel-Softmax. The `random_sample` function in vLLM's old sampler implements it separately because, according to its docstring, `torch.multinomial` introduces CPU-GPU synchronization. A separate implementation also makes it easier to assign independent random number generators to individual requests.
 - Softmax always runs in FP32. The smallest positive value representable in FP16 is about `6 × 10⁻⁸`. Smaller probabilities become 0. BF16 has only 7 fraction bits, giving a relative precision of about 0.8%. Half precision can distort entire stretches of the long tail across 128,000 entries. vLLM converts logits to FP32 at the start of the processing chain. The `use_fp64_gumbel` option also allows FP64 noise.
-- When Top-k or Top-p is specified, the default path differs from the exponential race implementation in Section 9.3.8. On CUDA, if FlashInfer is available, `TopKTopPSampler` uses `forward_cuda`. FlashInfer's rejection sampling kernel performs truncation and sampling in one step, avoiding the full vocabulary sort in Section 9.3.3. Rejection sampling draws a candidate, discards it if it fails the condition, and repeats until a candidate qualifies. A source comment notes that this path is only statistically equivalent to `random_sample`. Identical seeds do not guarantee identical outputs across the two paths. The exponential race handles requests without Top-k or Top-p and the `forward_native` fallback. Requests with a `seed` also use this path because FlashInfer does not support per-request random number generators. Enabling `use_fp64_gumbel` selects it as well.
+- The default sampler in vLLM v0.29.0 chooses a path for the entire batch. It uses FlashInfer if FlashInfer is available, at least one request specifies Top-k or Top-p, no request is greedy or has an explicit `seed`, and no request needs processed `logprobs`. FlashInfer's rejection sampling kernel performs truncation and sampling in one step, avoiding the full vocabulary sort in Section 9.3.3. Otherwise, the sampler truncates first. The Triton kernel `gumbel_sample` then adds Gumbel noise to the logits and takes the argmax. Rejection sampling draws a candidate, discards it if it fails the condition, and repeats until a candidate qualifies. The two paths are only statistically equivalent. Identical seeds do not guarantee identical outputs across them. The old sampler's counterparts are `forward_cuda` and `forward_native` in `TopKTopPSampler`, removed in v0.34.0.
 - When tensor parallelism shards the vocabulary, unrestricted full-vocabulary sampling can use a local maximum on each GPU followed by one global max reduction that preserves the index. Top-p, banned-token lists, or constraint masks require a global candidate set or probability mass. Actual communication savings depend on the framework implementation.
 
 ### Section 9.3.9: Per-Request Seeds in vLLM
 
-**Seeds.** Sampling randomness comes from the noise $$q$$ in the exponential race ([Section 9.3.8](../09_decoding/9.3_sampling.md)). vLLM's `seed` parameter creates a separate random number generator for the request and overwrites only its row of $$q$$. A TODO in the source notes that this path processes requests individually and is slower. A given seed yields reproducible results only within the same engine and code path. Changing either removes that guarantee.
+**Seeds.** Sampling randomness comes from the noise added during sampling ([Section 9.3.8](../09_decoding/9.3_sampling.md)). The default sampler in vLLM v0.29.0 computes the noise directly from the seed, position, and token ID. Requests without a `seed` receive a random one when they are added. The old sampler creates a separate random number generator for each request with a `seed` and overwrites only that request's row of noise. A TODO in the source notes that this path processes requests individually and is slower. A given seed yields reproducible results only within the same engine and code path. Changing either removes that guarantee.
 
 ### Section 9.4.7: vLLM structured_outputs Fields and Backends
 
 > [!NOTE]
-> **Advanced vLLM fields and backends.** vLLM stores constraints in `SamplingParams.structured_outputs`, whose type is `StructuredOutputsParams`. Each field specifies a type of constraint: `json`, `regex`, `choice`, `grammar`, `json_object`, or `structural_tag`. `StructuredOutputsConfig.backend` selects the backend from `auto`, `xgrammar`, `guidance`, `outlines`, and `lm-format-enforcer`. The default is `auto`. Earlier versions called this feature guided decoding and used parameter names such as `guided_json` and `guided_regex`. Version v0.12.0 removed those fields. Both naming schemes refer to the same feature in older documentation and code.
+> vLLM stores constraints in `SamplingParams.structured_outputs`, whose type is `StructuredOutputsParams`. Each field specifies a type of constraint: `json`, `regex`, `choice`, `grammar`, `json_object`, or `structural_tag`. `StructuredOutputsConfig.backend` selects the backend from `auto`, `xgrammar`, `guidance`, `outlines`, and `lm-format-enforcer`. The default is `auto`. Earlier versions called this feature guided decoding and used parameter names such as `guided_json` and `guided_regex`. Version v0.12.0 removed those fields. Both naming schemes refer to the same feature in older documentation and code.
 
 ### Section 9.6.3: Sampler Settings in the DiffusionGemma Model Card
 
-**Sampler.** The model card turns the instruction to “keep the most confident predictions” in Section 9.6.1 into concrete criteria. The maximum number of denoising steps is 48. The temperature applied to the logits falls linearly from 0.8 to 0.4. Each step selects a set of positions with the lowest entropy and remasks every unselected position. Sampling stops early when the average entropy across the canvas falls below the threshold and the highest-probability token at every position remains unchanged for two consecutive steps.
+**Sampler.** The model card turns the instruction to “keep the most confident predictions” in Section 9.6.1 into concrete criteria. The maximum number of denoising steps is 48. The temperature applied to the logits falls linearly from 0.8 to 0.4. Each step selects a set of positions with the lowest entropy and replaces every unselected position with a new random token. Sampling stops early when the average entropy across the canvas falls below the threshold and the highest-probability token at every position remains unchanged for two consecutive steps.
 
 Both criteria address the conditional independence approximation in Section 9.6.1. The number of positions selected per step varies. The sampler selects positions in ascending order of entropy while keeping an upper bound on the mutual information among the selected positions below 0.1. Mutual information measures precisely the dependencies between positions that independent sampling ignores. A position's mutual information with other positions cannot exceed its own entropy, so the sampler selects low-entropy positions first. Early stopping requires both conditions. Average entropy below 0.005 indicates that the distributions at individual positions have concentrated. Unchanged highest-probability tokens for two consecutive steps indicate that the canvas is no longer being rewritten. If only the first condition holds, a position may have just changed, leaving the conditioning information for other positions in flux.
 
@@ -357,7 +355,7 @@ Both criteria address the conditional independence approximation in Section 9.6.
 
 - **Physical block pool.** Each layer has one large tensor for K and another for V, each shaped `[num_blocks, block_size, n_kv, d_h]`. Blocks are allocated on demand and need not be physically contiguous.
 - **Block table.** Each request has an integer array of shape `[max_num_blocks_per_seq]`. Entry k gives the physical block number corresponding to logical block k. The K/V pair at position i occupies slot `i % block_size` in physical block `block_table[i // block_size]`.
-- The `flash_attn` package's `flash_attn_with_kvcache` accepts a `block_table` of shape `[batch_size, max_num_blocks_per_seq]`. In this case, `k_cache` has shape `[num_blocks, page_block_size, nheads_k, headdim]`. The same call writes the new tokens' K and V into the corresponding slots.
+- The `flash_attn` package's `flash_attn_with_kvcache` accepts a `block_table` of shape `[batch_size, max_num_blocks_per_seq]`. In this case, `k_cache` has shape `[num_blocks, page_block_size, nheads_k, headdim]`, and `page_block_size` must be a multiple of 256. The same call writes the new tokens' K and V into the corresponding slots.
 
 <a id="impl-flash-attention"></a>
 
@@ -380,7 +378,7 @@ GPU thread and memory hierarchies. A warp consists of 32 threads. Four adjacent 
 
 ### Section 10.3.8: Framework Entry Points for Attention Kernels
 
-- PyTorch's `torch.nn.functional.scaled_dot_product_attention` automatically selects among FlashAttention-2, Memory-Efficient Attention, and the C++ mathematical implementation. The `torch.nn.attention.sdpa_kernel` context manager restricts backend selection. When inputs do not meet a fused backend's requirements, PyTorch issues a warning and falls back to the mathematical implementation.
+- PyTorch's `torch.nn.functional.scaled_dot_product_attention` automatically selects among FlashAttention-2, Memory-Efficient Attention, and the C++ mathematical implementation, with cuDNN as an additional backend on CUDA. The `torch.nn.attention.sdpa_kernel` context manager restricts backend selection. When inputs do not meet the fused backends' requirements, PyTorch silently falls back to the mathematical implementation. It prints the reasons and raises an error only if that implementation is also disabled.
 - Hugging Face Transformers selects the implementation through the `attn_implementation` argument to `from_pretrained`, such as `"sdpa"` or `"flash_attention_2"`.
 - The `flash_attn` package provides `flash_attn_func`, `flash_attn_varlen_func`, and `flash_attn_with_kvcache`. The variable-length interface concatenates a batch of sequences into `[total_tokens, n_h, d_h]` and accepts cumulative length arrays `cu_seqlens_q` and `cu_seqlens_k`, each shaped `[batch_size + 1]`. Three sequences of lengths 3, 5, and 2 correspond to `[0, 3, 8, 10]`.
 
@@ -431,14 +429,14 @@ Reference for vLLM scheduler mechanisms, states, and metric names.
 
 - In vLLM, `gpu_memory_utilization` is the fraction `u` of GPU memory the engine may use. At startup, vLLM measures peak activation memory by running a forward pass with dummy inputs at maximum batch size, then allocates the remaining GPU memory to the KV pool.
 - Before each forward pass, the engine computes a slot for every token in that step and passes the slots to the kernel as a one-dimensional array, called `slot_mapping` in vLLM.
-- Tensor dimension order varies by backend. In vLLM's FlashAttention backend, each layer's cache tensor has shape `[num_blocks, n_kv, block_size, 2 × d_h]`, with K and V side by side along the last dimension. For Llama 3 8B with a 53.94 GB pool, the shape is `[25720, 8, 16, 256]`. Each layer occupies 1.69 GB, for 53.94 GB across 32 layers.
+- Tensor dimension order varies by backend. In vLLM's FlashAttention backend, each layer's cache tensor has shape `[num_blocks, n_kv, block_size, 2 × d_h]`, with K and V side by side along the last dimension. For Llama 3 8B, a 59.25 GB pool holds 28,252 blocks, so the shape is `[28252, 8, 16, 256]`. Each layer occupies 1.85 GB, for 59.25 GB across 32 layers.
 
 ### Sections 11.5.2, 11.5.6, and 11.5.7: Prefix Cache Implementation Details
 
-- vLLM's [automatic prefix caching](https://docs.vllm.ai/en/latest/design/prefix_caching/) uses SHA-256 by default. The documentation warns that switching to a faster noncryptographic hash increases collision risk. The maximum cacheable prefix length is `T − 1`, rounded down to a block boundary. A request can carry `cache_salt`, which enters the key for block 0. Requests for prompt log probabilities skip cache lookup. Adapter names and multimodal content hashes enter the block's additional keys. The cascade attention kernel designed specifically for shared prefixes is disabled by default.
-- SGLang's prefix tree uses namespace keys to isolate branches for different adapters. The `--schedule-policy` option defaults to `fcfs`. `lpm` prioritizes the longest matching prefix (11.11.4).
-- The SGLang gateway's `cache_aware` policy has four steps. It maintains an approximate prefix tree of raw characters for each instance, updating it only from requests the gateway itself has forwarded. For a new request, it computes the match ratio against each tree. If the ratio exceeds the threshold, it routes the request to that instance. Otherwise, it selects the instance with the smallest tree. It switches to shortest-queue routing when the difference between the maximum and minimum pending request counts exceeds an absolute threshold and the maximum exceeds a specified multiple of the minimum. In the background, it evicts leaves from the approximate trees using LRU. Default thresholds vary by version.
-- vLLM Router, released in December 2025, provides a `consistent_hash` policy that applies consistent hashing to routing keys such as session or user IDs. It also supports Power of Two, round-robin, and random routing ([release announcement](https://vllm.ai/blog/vllm-router-release)).
+- vLLM's [automatic prefix caching](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/design/prefix_caching.md) uses SHA-256 by default. The documentation warns that switching to a faster noncryptographic hash increases collision risk. The maximum cacheable prefix length is `T − 1`, rounded down to a block boundary. A request can carry `cache_salt`, which enters the key for block 0. Requests for prompt log probabilities skip cache lookup. Adapter names and multimodal content hashes enter the block's additional keys. The cascade attention kernel designed specifically for shared prefixes is disabled by default.
+- SGLang's prefix tree uses namespace keys to isolate branches for different adapters. See the entry for Section 11.11 for ordering policies.
+- The SGLang gateway's [`cache_aware` policy](https://github.com/sgl-project/sglang/blob/v0.5.20/sgl-model-gateway/src/policies/cache_aware.rs) has four steps. It maintains an approximate prefix tree of raw characters for each instance, updating it only from requests the gateway itself has forwarded. For a new request, it computes the match ratio against each tree. If the ratio exceeds the threshold, it routes the request to that instance. Otherwise, it selects the instance with the smallest tree. It switches to shortest-queue routing when the difference between the maximum and minimum pending request counts exceeds an absolute threshold and the maximum exceeds a specified multiple of the minimum. In the background, it evicts leaves from the approximate trees using LRU. Default thresholds vary by version.
+- vLLM Router, released in December 2025, provides a `consistent_hash` policy that applies consistent hashing to routing keys such as session or user IDs. It also supports Power of Two, round-robin, and random routing ([release announcement](https://vllm.ai/blog/2025-12-13-vllm-router-release)).
 
 ### Section 11.6: Multi-LoRA Implementation and Configuration in vLLM
 
@@ -461,11 +459,11 @@ Mapping between vLLM's [`LoRAConfig`](https://github.com/vllm-project/vllm/blob/
 
 ### Section 11.7: Constrained Decoding Library Interfaces and Engine Integration
 
-- XGrammar's Python API uses `GrammarCompiler` for compilation and built-in caching (`compile_json_schema`, `compile_regex`, `compile_grammar`). Each request has a `GrammarMatcher`. `fill_next_token_bitmask` fills the bitmask (11.7.1), `accept_token` advances the state after sampling, `find_jump_forward_string` implements jump-forward decoding (11.7.5), and `rollback` supports backtracking during speculative decoding (11.7.6). Since v0.1.21 adopted an Earley parser, rollback depth has been unlimited. `BatchGrammarMatcher` fills bitmasks in batches. `apply_token_bitmask_inplace` uses `indices` to process only selected rows. Tree-structured drafts use `traverse_draft_tree`. The implementation described in the paper uses a persistent stack for constant-time rollback. For each node, it adaptively stores an allowlist, a denylist, or a full bitmask, reducing the JSON grammar cache from 160 MB to 0.46 MB. XGrammar [v0.1.21](https://github.com/mlc-ai/xgrammar/releases/tag/v0.1.21) (July 2025) replaced the pushdown automaton with an Earley parser.
+- XGrammar's Python API uses `GrammarCompiler` for compilation and built-in caching (`compile_json_schema`, `compile_regex`, `compile_grammar`). Each request has a `GrammarMatcher`. `fill_next_token_bitmask` fills the bitmask (11.7.1), `accept_token` advances the state after sampling, `find_jump_forward_string` implements jump-forward decoding (11.7.5), and `rollback` supports backtracking during speculative decoding (11.7.6). Since [v0.1.21](https://github.com/mlc-ai/xgrammar/releases/tag/v0.1.21) replaced the pushdown automaton with an Earley parser, rollback depth has been unlimited. `BatchGrammarMatcher` fills bitmasks in batches. `apply_token_bitmask_inplace` uses `indices` to process only selected rows. Tree-structured drafts use `traverse_draft_tree`. The implementation described in the paper uses a persistent stack for constant-time rollback. For each node, it adaptively stores an allowlist, a denylist, or a full bitmask, reducing the JSON grammar cache from 160 MB to 0.46 MB.
 - outlines-core converts JSON Schema to a regular expression through `build_regex_from_schema`. It expands self-references according to `max_recursion_depth` (default 3). The precomputed `Index` stores destination states only for valid tokens.
-- vLLM stores constraints in `SamplingParams.structured_outputs`. The backend defaults to `auto`. It first checks whether XGrammar can handle the schema and falls back to `guidance` (llguidance) if the schema uses features unsupported by XGrammar. The logic is in `vllm/sampling_params.py`.
-- SGLang accepts `xgrammar`, `outlines`, `llguidance`, or `none` for `--grammar-backend`. It uses `xgrammar` when the option is omitted ([documentation](https://docs.sglang.io/advanced_features/structured_outputs.html)).
-- The llama.cpp [grammar documentation](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md) states that unsupported JSON Schema features are silently skipped. The schema constrains output only and is not inserted into the prompt.
+- vLLM stores constraints in `SamplingParams.structured_outputs`. The backend defaults to `auto`. It first checks whether XGrammar can handle the constraint and falls back to `guidance` (llguidance) if not. It falls back to `outlines` instead if the schema uses features unsupported by `guidance` or the tokenizer is a non-tekken Mistral tokenizer. The logic is in `vllm/sampling_params.py`.
+- SGLang selects the backend through `--grammar-backend` ([documentation](https://docs.sglang.io/docs/advanced_features/structured_outputs)). See the entry for Section 11.11 for accepted values.
+- The llama.cpp [grammar documentation](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md) states that unsupported JSON Schema features are silently skipped. The schema constrains output only and is not inserted into the prompt, except for tool calls.
 
 ### Section 11.8.2: Names of Tensor-Parallel Linear Layers in Code
 
@@ -493,8 +491,6 @@ Mapping between vLLM's parallelism arguments and the four multi-GPU approaches i
 - **vLLM** uses two vLLM instances and a connector. In the `--kv-transfer-config` launch argument, `kv_connector` selects the connector, and `kv_role` takes `kv_producer` (prefill instance) or `kv_consumer` (decode instance). The connector has two parts. The part running in the scheduler process decides which blocks to transfer. The part in each worker process performs the transfers and coordinates with the attention layers to store and retrieve data layer by layer. Request-level handoff information goes in `kv_transfer_params`, including fields such as `do_remote_decode` and `do_remote_prefill`. For the NIXL connector, `kv_load_failure_policy` controls transfer failures. The default, `fail`, reports an error. Only `recompute` triggers local recomputation on the decode side. The documentation marks this feature as experimental. The connector compatibility documentation calls configurations with different tensor parallelism degrees on the two sides Hetero TP.
 - **NVIDIA Dynamo** coordinates routing through `PrefillRouter`. NIXL transfers KV data directly between GPU memories on the two sides. Handoff metadata varies by backend. vLLM passes block IDs and remote connection information. SGLang passes `bootstrap_info` for the RDMA handshake.
 - **Mooncake** uses a global scheduler called Conductor, one Messenger process per node for transfers, and a KVCache pool built from CPU memory and SSDs.
-
-Connector lists, parameter names, and default thresholds change frequently. Consult each project's current documentation.
 
 <a id="impl-vllm"></a>
 
@@ -538,11 +534,11 @@ The following details come from the V1 engine in vLLM v0.29.0 (commit `98dff2a`)
 - `cached_block_hash_to_block` maps block hashes to blocks.
 - `null_block` is block 0, reserved at startup solely as a placeholder. The number of allocatable blocks is `N_blocks − 1`.
 
-`hash_block_tokens` computes the hash key from the parent block hash, the current block's tokens, and additional keys. This version includes a hash of the prompt embeddings in the additional keys. It also offers `xxhash`, which is faster but lacks collision resistance. Requests for prompt log probabilities skip cache reads.
+`hash_block_tokens` computes the hash key from the parent block hash, the current block's tokens, and additional keys. This version includes a hash of the prompt embeddings in the additional keys. It also offers `xxhash`, which is faster but lacks collision resistance.
 
-**Worker side.** `BlockTables` (`vllm/v1/worker/gpu/block_table.py`) holds `block_tables[max_num_reqs, max_blocks_per_request]` (int32, one table per KV group) and `slot_mappings[num_kv_groups, max_num_batched_tokens]` (int64). The Triton kernel `_compute_slot_mappings_kernel` computes the slots. During batching, `prepare_inputs` produces `input_ids`, `positions`, `slot_mapping`, and `query_start_loc`. The LM head selects only the rows specified by `logits_indices`. The default model runner is the second implementation (`vllm/v1/worker/gpu/model_runner.py`, design document `docs/design/model_runner_v2.md`). The first implementation, `gpu_model_runner.py`, remains in the source tree as a fallback for features the second implementation does not yet support.
+**Worker side.** `BlockTables` (`vllm/v1/worker/gpu/block_table.py`) holds `block_tables[max_num_reqs, max_blocks_per_request]` (int32, one table per KV group) and `slot_mappings[num_kv_groups, max_num_batched_tokens]` (int64). The Triton kernel `_compute_slot_mappings_kernel` computes the slots. During batching, `prepare_inputs` produces `input_ids`, `positions`, `slot_mapping`, and `query_start_loc`. The LM head selects only the rows specified by `logits_indices`. The default model runner is the second implementation (`vllm/v1/worker/gpu/model_runner.py`, design document `docs/design/model_runner_v2.md`). The first implementation, `gpu_model_runner.py`, remains in the source tree as a fallback for features the second implementation does not yet support. It was removed in v0.34.0.
 
-**CUDA Graphs.** The default size list starts with `[1, 2, 4]`, adds every eighth value from 8 through 248, and then adds every sixteenth value starting at 256. The upper limit is `min(2 × max_num_seqs, 512)` (1,024 on data center Blackwell GPUs). With `max_num_seqs = 1,024`, the list contains 51 sizes. `cudagraph_mode` defaults to `FULL_AND_PIECEWISE`. Pure decode batches replay the full graph. Mixed batches replay piecewise graphs with attention outside the graph (see the [CUDA Graphs design document](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/design/cuda_graphs.md)). `--enforce-eager` disables all graphs.
+**CUDA Graphs.** The default size list starts with `[1, 2, 4]`, adds every eighth value from 8 through 248, and then adds every sixteenth value starting at 256. The upper limit is `min(2 × max_num_seqs, 512)` (1,024 on data center Blackwell GPUs). With `max_num_seqs = 1,024`, the list contains 51 sizes. `cudagraph_mode` defaults to `FULL_AND_PIECEWISE`. Pure decode batches replay the full graph. Mixed batches replay piecewise graphs with attention outside the graph (see the [CUDA Graphs design document](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/design/cuda_graphs.md)).
 
 **Key launch arguments.**
 
@@ -596,7 +592,7 @@ The default factory in v0.5.20 returns `UnifiedRadixCache`, which puts three cac
 
 **Eviction policies and keys.** `--radix-eviction-policy` accepts `lru` (default), `lfu`, `slru`, and `priority`. They differ only in the heap's sort key. `lru` uses `last_access_time`, and `lfu` uses `(hit_count, last_access_time)`. `slru` puts nodes whose hit count reaches the threshold (default 2) into the protected segment. `RadixKey.extra_key` isolates keys. Requests using LoRA append the adapter ID to it. Multitenant deployments also have `cache_salt`. `--enable-hierarchical-cache` enables hierarchical caching (HiCache). External storage additionally requires `--hicache-storage-backend`.
 
-**Ordering policies.** `--schedule-policy` defaults to `fcfs`. Cache-aware policies include `lpm`, `dfs-weight`, and `hrrn`. Cache-unaware policies include `fcfs`, `lof`, `random`, and `routing-key`. With `lpm`, the scheduler falls back to `fcfs` for the current iteration if the waiting queue exceeds 128 requests. The within-batch prefix check has a threshold of 32 tokens and runs only under `lpm` and `hrrn`.
+**Ordering policies.** `--schedule-policy` defaults to `fcfs`. Cache-aware policies include `lpm`, `dfs-weight`, and `hrrn`. Cache-unaware policies include `fcfs`, `lof`, `random`, and `routing-key`. The command line also accepts `priority`, but the scheduler in this version does not recognize it and raises an error at initialization. For priority queuing, use `fcfs` or `lof` with `--enable-priority-scheduling`. With `lpm` or `hrrn`, the scheduler falls back to `fcfs` for the current iteration if the waiting queue exceeds 128 requests. The within-batch prefix check has a threshold of 32 tokens, and only these two policies use its result.
 
 **Admission and retraction constants.** `PrefillAdder` tracks admission accounting (`--max-prefill-tokens` defaults to 16,384, with `--chunked-prefill-size` as a separate setting). The reservation factor `ρ`, or `new_token_ratio`, starts at `0.7 × schedule_conservativeness`, capped at 1. It decreases linearly on each decode step without retractions, reaching 0.14 times its initial value after 600 steps. The balance calculation caps `max_new_tokens` at 4,096 and adds one extra page for a new request. When `check_decode_mem` detects insufficient slots, `retract_decode` retracts requests. The default `--retraction-policy length` retracts requests with the fewest generated tokens first. After a retraction, the scheduler reestimates `ρ` as `(total_generated_tokens + 20 × num_requests) ÷ (total_max_new_tokens + 1)` and replaces the old value directly.
 
@@ -619,7 +615,7 @@ The default factory in v0.5.20 returns `UnifiedRadixCache`, which puts three cac
 | `--disable-overlap-schedule` | Off | Disables overlapping scheduling |
 | `--grammar-backend` | `xgrammar` | Constrained decoding backend |
 
-Key launch arguments for SGLang v0.5.20. In multi-instance deployments, the gateway's `cache_aware` policy maintains approximate character-level prefix trees to select an instance.
+Key launch arguments for SGLang v0.5.20.
 
 ### Section 11.13: vLLM Benchmark Arguments and Metric Names
 
@@ -661,7 +657,7 @@ The `BertModel` module tree:
 
 ### Section 12.2.1: Configuration Differences Between RoBERTa and BERT
 
-`RobertaModel` and `BertModel` have the same module tree structure. Their configurations differ in only three places: `vocab_size=50265`, `type_vocab_size=1`, and `max_position_embeddings=514`. The value 514 is intentional. Position numbering starts at `padding_idx + 1`, so the first two IDs are already taken. The BERT paper calls its tokenization method WordPiece. The RoBERTa paper describes it as “character-level BPE with a 30K vocabulary.” Both refer to the same 30,522-row table.
+`RobertaModel` and `BertModel` have the same module tree structure. Only three configuration values that determine tensor shapes differ: `vocab_size=50265`, `type_vocab_size=1`, and `max_position_embeddings=514`. In addition, `layer_norm_eps` is 1e-5, compared with 1e-12 for BERT. The value 514 is intentional. Position numbering starts at `padding_idx + 1`, so the first two IDs are already taken. The BERT paper calls its tokenization method WordPiece. The RoBERTa paper describes it as “character-level BPE with a 30K vocabulary.” Both refer to the same 30,522-row table.
 
 ### Section 12.2.2: ALBERT Configuration Keys
 
@@ -678,7 +674,7 @@ The discriminator is `ElectraForPreTraining` (its binary classification head is 
 - **BigBird.** `BigBirdConfig.attention_type` accepts `"block_sparse"` or `"original_full"`, together with `block_size` and `num_random_blocks`. `google/bigbird-roberta-base` uses `block_size = 64`, `num_random_blocks = 3`, `max_position_embeddings = 4096`, and `vocab_size = 50358`. The paper's BigBird-itc variant, which designates some existing sequence tokens as global tokens, uses `g = 2 × b` global tokens and a window of `w = 3 × b`, where `b` is the block size.
 - **Fallback threshold.** The `transformers` implementation requires a sequence length of at least `(5 + 2 × num_random_blocks) × block_size`, or 704 with the defaults. Below that threshold, it prints a warning and switches `attention_type` back to `original_full`.
 
-### Section 12.3.5: ModernBERT Configuration Keys
+### Section 12.4.1: ModernBERT Configuration Keys
 
 | Component | ModernBERT-base value | Configuration key |
 | --- | --- | --- |
@@ -689,11 +685,11 @@ The discriminator is `ElectraForPreTraining` (its binary classification head is 
 | Number of layers | 22 | `num_hidden_layers` |
 | Vocabulary size | 50,368 (a multiple of 64, including 83 reserved slots) | `vocab_size` |
 | Sequence length | 8,192 | `max_position_embeddings` |
-| Pooling | Mean by default | `classifier_pooling` |
+| Pooling | Mean (the configuration class defaults to `cls`) | `classifier_pooling` |
 
-ModernBERT-base configuration keys, with values from `config.json` for `answerdotai/ModernBERT-base`. Global layers use FlashAttention 3, and local layers use FlashAttention 2 because FlashAttention 3 did not yet support sliding windows when the model was developed.
+ModernBERT-base configuration keys, with values from `config.json` for `answerdotai/ModernBERT-base`. On loading, Transformers v5 converts the two θ values to `rope_parameters` and the global layer interval to `layer_types`. Global layers use FlashAttention 3, and local layers use FlashAttention 2 because FlashAttention 3 did not yet support sliding windows when the model was developed.
 
-### Section 12.3.6: Pooling Configuration in sentence-transformers
+### Section 12.4.3: Pooling Configuration in sentence-transformers
 
 `sentence-transformers` implements pooling as a separate module configured through `1_Pooling/config.json`. In the released `sentence-transformers/all-MiniLM-L6-v2` model, `pooling_mode_mean_tokens` is true and `pooling_mode_cls_token` is false. An L2 normalization module follows, making cosine similarity equivalent to the inner product. On classification data, Sentence-BERT concatenates two sentence vectors into `(u, v, |u − v|)` and applies softmax. On regression data, it optimizes cosine similarity directly.
 
@@ -727,7 +723,7 @@ Mapping between Llama 3 8B configuration fields and module names. The 7B version
 ### Sections 13.4.1 and 13.4.3: BART's Mask Token and T5's Two Caches
 
 - The BART paper writes the mask as `[MASK]`. The fairseq and Hugging Face implementations use the token `<mask>`.
-- During generation, Hugging Face's `T5ForConditionalGeneration` stores encoder results in `encoder_outputs` for reuse across steps. It stores both decoder self-attention and cross-attention K/V in `past_key_values`. `generate` computes `encoder_outputs` only at the first step.
+- During generation, Hugging Face's `T5ForConditionalGeneration` stores encoder results in `encoder_outputs` for reuse across steps. It stores both decoder self-attention and cross-attention K/V in `past_key_values`, renamed `cache` in v5.24.0. `generate` computes `encoder_outputs` only at the first step.
 - The `google-t5/t5-base` checkpoint contains three relative position bias tables, each with $$32 \times 12 = 384$$ values (32 relative distance buckets times 12 heads). The encoder has 1 table, and the decoder has 2. The decoder's second table belongs to cross-attention and is ignored as an extra key during loading.
 
 <a id="impl-moe"></a>
@@ -740,9 +736,9 @@ Mapping between Llama 3 8B configuration fields and module names. The 7B version
 
 Relevant DeepSeek-V3 configuration keys (`config.json`): `hidden_size = 7168`, `intermediate_size = 18432` (dense FFNs in the first 3 layers), `moe_intermediate_size = 2048`, `n_routed_experts = 256`, `n_shared_experts = 1`, `num_experts_per_tok = 8`, `num_hidden_layers = 61`, and `first_k_dense_replace = 3`.
 
-### Section 14.2.5: Execution-Side Load Balancing (SGLang's Waterfill and LPLB)
+### Section 14.2.5: Execution-Side Load Balancing and Its SGLang Implementation
 
-Source: [Improving DeepEP MoE Load Balance in SGLang with Waterfill and LPLB](https://lmsys.org/blog/2026-06-26-waterfill-lplb).
+SGLang's Waterfill and LPLB come from [Improving DeepEP MoE Load Balance in SGLang with Waterfill and LPLB](https://www.lmsys.org/blog/2026-06-26-waterfill-lplb).
 
 - **Waterfill** handles shared experts. A shared expert processes every token, so assigning it permanently to one GPU places an extra burden on that GPU. Waterfill turns the shared expert into a schedulable slot. Once the routed experts have been selected, it estimates the current load on each expert-parallel GPU and distributes shared expert work according to available capacity.
 - **LPLB** (Linear-Programming-Based Load Balancer) handles redundant expert replicas. It solves a linear program for each layer and batch, splitting a logical expert's tokens among its physical replicas to minimize the peak load across GPUs. A conservation constraint ensures that it redistributes only existing traffic, creating or dropping no tokens.
@@ -770,20 +766,20 @@ The six steps in Section 14.5.2 correspond to Jinja branches in `chat_template` 
 ### Section 14.5.6: MCP Message Fields and Transports
 
 - Tool discovery uses `tools/list`. Each returned tool includes `name`, `description`, and `inputSchema`. Invocation uses `tools/call` with `name` and `arguments`. In the response, `content` contains the result, and `isError` indicates whether the tool itself encountered an error. Messages use JSON-RPC 2.0.
-- The two standard transports are standard input/output (stdio) and Streamable HTTP. Streamable HTTP replaced the earlier HTTP+SSE transport, which is now deprecated. The specification retains a section on backward compatibility. Revision numbers and field sets evolve with the specification. Consult the current revision of the [specification](https://modelcontextprotocol.io/specification/latest).
+- The two standard transports are standard input/output (stdio) and Streamable HTTP. Streamable HTTP replaced the earlier HTTP+SSE transport, which is now deprecated. The specification retains a section on backward compatibility. Authorization is optional. HTTP-based transports should follow the OAuth 2.1 flow in the specification, while stdio should read credentials from the environment. Revision numbers and field sets evolve with the specification. Consult the current revision of the [specification](https://modelcontextprotocol.io/specification/latest).
 
 ### Section 14.7.3: Configuration Fields for Long Contexts
 
-- In Hugging Face model configurations, `rope_scaling` describes the context extension scheme. See the entry for Section 4.3.5 in this appendix for the individual fields.
+- In Hugging Face model configurations, `rope_scaling` (part of `rope_parameters` starting with Transformers v5) describes the context extension scheme. See the entries for Sections 4.3.5 and 4.3.6 in this appendix for the individual fields.
 - `num_attention_heads` and `num_key_value_heads` determine the maximum degree of Ulysses sequence parallelism (no more than the number of KV heads without KV replication) and the KV bytes per token ([Section 10.2](../10_inference_optimization/10.2_kv_cache.md)).
-- vLLM's `max_model_len` is the maximum permitted length of a single request. At startup, the engine checks that the KV pool can accommodate at least one request of that length and uses it to report maximum concurrency in the logs. KV memory is allocated in pages according to actual length ([Section 11.4](../11_serving/11.4_kv_memory_management.md)). The reported concurrency assumes every request reaches maximum length. Field names and defaults vary by version. Consult the official documentation for the version in use.
+- vLLM's `max_model_len` is the maximum permitted length of a single request. At startup, the engine checks that the KV pool can accommodate at least one request of that length and uses it to report maximum concurrency in the logs. KV memory is allocated in pages according to actual length ([Section 11.4](../11_serving/11.4_kv_memory_management.md)). The reported concurrency assumes every request reaches maximum length.
 
 ### Section 14.8.6: TransformerLens Hook Names and Shapes
 
-`HookedTransformer.run_with_cache` caches all intermediate activations in a single forward pass. Retrieve them by hook name:
+Starting with TransformerLens 4.0, load a model with `TransformerBridge.boot_transformers("gpt2")`. Versions through 3.x use `HookedTransformer`. In both, `run_with_cache` caches all intermediate activations in a single forward pass. Retrieve them by hook name. Version 4.0 keeps the following names as aliases:
 
 - `blocks.{l}.hook_resid_pre`, `hook_resid_mid`, `hook_resid_post`: Three positions in the residual stream, with shape `[batch, pos, d_model]`.
 - `blocks.{l}.attn.hook_pattern`: Attention weights after softmax, with shape `[batch, head_index, query_pos, key_pos]`. This hook alone is sufficient to detect induction heads.
 - `blocks.{l}.attn.hook_z`: The context read out by each head, with shape `[batch, pos, head_index, d_head]`.
 
-Related resources include SAELens for training and analyzing SAEs, nnsight for intervention experiments, and Gemma Scope for publicly available SAE weights. Interface names and defaults change across versions. Consult the official documentation for the version in use.
+Related resources include SAELens for training and analyzing SAEs, nnsight for intervention experiments, and Gemma Scope for publicly available SAE weights.

@@ -4,58 +4,58 @@ This appendix defines the symbols, tensor shapes, and units used throughout the 
 
 ### A.1.1 Symbols and Units
 
-**Row vectors and weight shapes.** By default, the hidden representation of a single token is a row vector $$x \in \mathbb{R}^{1 \times d}$$, and a sequence of length $$T$$ is a matrix $$X \in \mathbb{R}^{T \times d}$$. A linear projection without bias is written $$y = xW$$, or $$Y = XW$$ in batched form, and the weight matrix has shape `[in, out]`. PyTorch's `nn.Linear(in_features, out_features)` stores the transpose, with shape `[out, in]`, and computes $$xW^\top$$ in the forward pass. The chapters use `[in, out]` when tracing data flow. Where they compare against tensor shapes in framework source code, the relevant entry and [A.9](a9_impl_reference.md) say so explicitly.
+**Row vectors and weight shapes.** By default, the hidden representation of a single token is a row vector $$x \in \mathbb{R}^{1 \times d}$$, and a sequence of length $$T$$ is a matrix $$X \in \mathbb{R}^{T \times d}$$. A linear projection without bias is written $$y = xW$$, or $$Y = XW$$ in batched form, and the weight matrix has shape `[in, out]`. PyTorch’s `nn.Linear(in_features, out_features)` stores the transpose, with shape `[out, in]`, and computes $$xW^\top$$ in the forward pass. The chapters use `[in, out]` when tracing data flow. Where they compare against tensor shapes in framework source code, the relevant entry and [A.9](a9_impl_reference.md) say so explicitly.
 
 **Units for storage and compute.** The book distinguishes decimal from binary prefixes and an amount of computation from a computation rate:
 
 - **Decimal prefixes** (`KB`, `MB`, `GB`, `TB`, in steps of $$10^3$$) apply to hardware specifications, such as the H100 memory bandwidth of `3.35 TB/s`, to rough estimates of parameter bytes, and to PCIe and NVLink transfer rates.
 - **Binary prefixes** (`KiB`, `MiB`, `GiB`, `TiB`, in steps of $$2^{10} = 1{,}024$$) apply to exact tensor memory, KV cache budgets per token, and memory fragmentation. For example, `1 GiB = 1.07374 GB`.
-- **Amount and rate of computation**. `FLOPs` (plural) is the **total number of floating-point operations** in one forward pass or training run, such as the $$2MNK$$ operations in one matrix multiplication. `FLOP/s`, along with `TFLOP/s` and `PFLOP/s`, is the **rate** at which hardware performs them.
+- **Amount and rate of computation**. `FLOPs` (plural) is the **total number of floating-point operations** in one forward pass or training run, such as the $$2MNK$$ operations in one matrix multiplication. `FLOP/s`, along with `TFLOP/s` and `PFLOP/s`, is the **rate** at which hardware performs them. The chapters also write it as FLOPS or FLOPs/s.
 
 The following table lists the core symbols shared across chapters, with typical values from Llama 3 8B:
 
 | Symbol | Meaning | Typical value in Llama 3 8B | Main chapters |
 | --- | --- | ---: | --- |
-| $$d$$ or $$d_{\text{model}}$$ | Hidden width of the residual stream | 4,096 | Chapters 2–4, 12–14 |
-| $$d_h$$ (or $$d_k, d_v$$) | Dimension of a single attention head | 128 | Chapters 2, 4, 10 |
-| $$d_{ff}$$ | Intermediate width of the FFN, or of a single MoE expert | 14,336 | Chapters 3, 13, 14 |
-| $$n_h$$ | Number of query heads | 32 | Chapters 2, 3, 10 |
-| $$n_{kv}$$ | Number of key/value heads | 8 | Chapters 2, 3, 10, 11 |
-| $$L$$ | Number of Transformer layers (decoder blocks) | 32 | Chapters 3, 7, 10–13 |
-| $$T$$ or $$s$$ | Sequence length in tokens | 8,192 (131,072 in Llama 3.1) | Chapters 2, 4, 10, 14 |
-| $$V$$ | Vocabulary size | 128,256 | Chapters 3, 9, 12–13 |
-| $$N$$ | Parameter count (for MoE, distinguish total $$N_{\text{total}}$$ from active $$N_{\text{active}}$$) | 8.03B | Chapters 5–7, 10, 13–14 |
-| $$P$$ | Degree of parallelism (GPU count for data, tensor, pipeline, or sequence parallelism) | Depends on the cluster | Chapters 7, 11, 14 |
+| $$d$$ or $$d_{\text{model}}$$ | Hidden width of the residual stream | 4,096 | Chapters 1–4, 7, 13, 14 |
+| $$d_h$$ (or $$d_k, d_v$$) | Dimension of a single attention head | 128 | Chapters 2–4, 6, 10, 14 |
+| $$d_{ff}$$ | Intermediate width of the FFN, or of a single MoE expert | 14,336 | Chapters 1, 3, 13 |
+| $$n_h$$ | Number of query heads | 32 | Chapters 2, 3, 13 |
+| $$n_{kv}$$ | Number of key/value heads | 8 | Chapters 2, 7, 10 |
+| $$L$$ | Number of Transformer layers (decoder blocks) | 32 | Chapters 1, 3, 5–7, 10, 13 |
+| $$n$$, $$T$$, or $$s$$ | Sequence length in tokens, following the notation of the papers each chapter cites | 8,192 (131,072 in Llama 3.1) | Chapters 1–5, 7, 8, 10, 14 |
+| $$V$$ or $$n_{\text{vocab}}$$ | Vocabulary size | 128,256 | Chapters 1, 3, 5, 6, 9, 13 |
+| $$N$$ | Parameter count (for MoE, distinguish total $$N_{\text{total}}$$ from active $$N_{\text{active}}$$) | 8.03B | Chapters 5, 7, 13 |
+| $$P$$ | Degree of parallelism (GPU count for data, tensor, pipeline, or sequence parallelism) | Depends on the cluster | Chapters 7, 14 |
 | $$D$$ | Total tokens in the training corpus | 15T | Chapters 5, 13 |
-| $$B$$ | Batch size (sequences per batch) | Depends on the workload | Chapters 6, 9–11 |
-| $$b_{\text{elem}}$$ | Bytes per tensor element (4 for FP32, 2 for BF16/FP16, 1 for FP8) | 2 (BF16) | Chapters 6, 7, 10, 11 |
+| $$B$$ | Batch size (sequences per batch) | Depends on the workload | Chapters 6, 7, 10, 11 |
+| $$b_{\text{elem}}$$ | Bytes per tensor element (4 for FP32, 2 for BF16/FP16, 1 for FP8) | 2 (BF16) | Chapter 10 |
 
-Table A.1-1: Core symbols and typical values. When a section temporarily redefines a symbol to follow the original paper, such as $$N$$ for the number of positions in A.6.2, it says so in that section.
+Table A.1-1: Core symbols and typical values. A few sections redefine a symbol to follow the original paper, such as $$N$$ for the number of positions in A.6.2. In those cases, the definition in that section applies.
 
 ### A.1.2 Linear Algebra, Matrix Calculus, and Low-Rank Decomposition
 
-**Exact FLOPs of matrix multiplication.** Let $$A \in \mathbb{R}^{M \times K}$$ and $$B \in \mathbb{R}^{K \times N}$$. Each element $$C_{ij} = \sum_{k=1}^{K} A_{ik} B_{kj}$$ of the product $$C = AB \in \mathbb{R}^{M \times N}$$ takes $$K$$ multiplications and $$K - 1$$ additions. Ignoring the final minus one and counting $$2K$$ floating-point operations, the full multiplication costs
+**Exact FLOPs of matrix multiplication.** Let $$A \in \mathbb{R}^{M \times K}$$ and $$B \in \mathbb{R}^{K \times N}$$. Each element $$C_{ij} = \sum_{k=1}^{K} A_{ik} B_{kj}$$ of the product $$C = AB \in \mathbb{R}^{M \times N}$$ takes $$K$$ multiplications and $$K - 1$$ additions. Counting this as about $$2K$$ floating-point operations, the full multiplication costs
 
 $$
 \mathrm{FLOPs}(A_{M \times K} B_{K \times N}) = 2MNK.
 $$
 
-Consider a single linear projection $$Y = XW$$, with $$X \in \mathbb{R}^{T \times d_{\text{in}}}$$, $$W \in \mathbb{R}^{d_{\text{in}} \times d_{\text{out}}}$$, and $$P_W = d_{\text{in}} d_{\text{out}}$$ parameters. The forward pass takes $$2 T P_W$$ FLOPs. The backward pass computes the input gradient $$\frac{\partial \mathcal{L}}{\partial X} = \frac{\partial \mathcal{L}}{\partial Y} W^\top$$ and the weight gradient $$\frac{\partial \mathcal{L}}{\partial W} = X^\top \frac{\partial \mathcal{L}}{\partial Y}$$. Each takes $$2 T P_W$$ FLOPs, for a total of $$4 T P_W$$. Ignoring the quadratic attention-score term and normalization, one forward and backward pass costs about $$6 N_{\text{active}} T$$. Over a training set of $$D$$ tokens, this becomes the $$6ND$$ estimate used in Chapters 5, 6, and 13.
+Consider a single linear projection $$Y = XW$$, with $$X \in \mathbb{R}^{T \times d_{\text{in}}}$$, $$W \in \mathbb{R}^{d_{\text{in}} \times d_{\text{out}}}$$, and $$P_W = d_{\text{in}} d_{\text{out}}$$ parameters. The forward pass takes $$2 T P_W$$ FLOPs. The backward pass computes the input gradient $$\frac{\partial \mathcal{L}}{\partial X} = \frac{\partial \mathcal{L}}{\partial Y} W^\top$$ and the weight gradient $$\frac{\partial \mathcal{L}}{\partial W} = X^\top \frac{\partial \mathcal{L}}{\partial Y}$$. Each takes $$2 T P_W$$ FLOPs, for a total of $$4 T P_W$$. Ignoring the quadratic attention-score term and normalization, one forward and backward pass costs about $$6 N_{\text{active}} T$$. Over a training set of $$D$$ tokens, this becomes the $$6ND$$ estimate used in Chapters 5, 7, and 13.
 
 **Vector and matrix norms.** For a vector $$x \in \mathbb{R}^d$$, the Euclidean ($$\ell_2$$) norm is $$\|x\|_2 = \sqrt{\sum_i x_i^2}$$. For a matrix $$W \in \mathbb{R}^{m \times n}$$, the book uses two norms:
 
 - **Frobenius norm**: $$\|W\|_F = \sqrt{\sum_{i,j} W_{ij}^2} = \sqrt{\operatorname{tr}(W^\top W)} = \sqrt{\sum_k \sigma_k^2}$$. It equals the $$\ell_2$$ norm of the flattened matrix and appears in the analysis of gradient clipping and AdamW weight decay.
-- **Spectral norm** (operator 2-norm): $$\|W\|_2 = \max_{\|x\|_2 = 1} \|Wx\|_2 = \sigma_{\max}(W)$$. It equals the largest singular value of $$W$$ and measures how much the linear layer can stretch a vector in the worst direction. The Muon optimizer in Chapter 6 orthogonalizes the momentum matrix so that every nonzero singular value of the update becomes 1, which directly bounds the spectral norm of each update.
+- **Spectral norm** (operator 2-norm): $$\|W\|_2 = \max_{\|x\|_2 = 1} \|Wx\|_2 = \sigma_{\max}(W)$$. It equals the largest singular value of $$W$$ and measures how much the linear layer can stretch a vector in the worst direction. The Muon optimizer in Chapter 6 uses Newton–Schulz iterations to approximately orthogonalize the momentum matrix. The singular values of the update all end up close to 1, which bounds its spectral norm.
 
-**Singular value decomposition and LoRA's low-rank updates.** Any real matrix $$W \in \mathbb{R}^{m \times n}$$ can be decomposed as $$W = U \Sigma V^\top$$, where $$U \in \mathbb{R}^{m \times m}$$ and $$V \in \mathbb{R}^{n \times n}$$ are orthogonal and the diagonal of $$\Sigma$$ holds the nonnegative singular values in descending order, $$\sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_{\min(m,n)} \ge 0$$. By the Eckart–Young theorem, keeping the first $$r$$ singular values gives $$W_r = \sum_{k=1}^r \sigma_k u_k v_k^\top$$, the best rank-$$r$$ approximation in both the Frobenius and spectral norms.
+**Singular value decomposition and LoRA’s low-rank updates.** Any real matrix $$W \in \mathbb{R}^{m \times n}$$ can be decomposed as $$W = U \Sigma V^\top$$, where $$U \in \mathbb{R}^{m \times m}$$ and $$V \in \mathbb{R}^{n \times n}$$ are orthogonal and the diagonal of $$\Sigma$$ holds the nonnegative singular values in descending order, $$\sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_{\min(m,n)} \ge 0$$. By the Eckart–Young theorem, keeping the first $$r$$ singular values gives $$W_r = \sum_{k=1}^r \sigma_k u_k v_k^\top$$, the best rank-$$r$$ approximation in both the Frobenius and spectral norms.
 
-LoRA in Chapter 8 does not apply SVD to the frozen base weights. It parameterizes the update directly as the product of two low-rank factors. Under the book's row-vector convention, $$y = x(W_0 + \Delta W)$$ with $$W_0 \in \mathbb{R}^{d_{\text{in}} \times d_{\text{out}}}$$. Let $$A \in \mathbb{R}^{d_{\text{in}} \times r}$$ and $$B \in \mathbb{R}^{r \times d_{\text{out}}}$$, where $$r \ll \min(d_{\text{in}}, d_{\text{out}})$$. Then
+LoRA in Chapter 8 does not apply SVD to the frozen base weights. It parameterizes the update directly as the product of two low-rank factors. Under the book’s row-vector convention, $$y = x(W_0 + \Delta W)$$ with $$W_0 \in \mathbb{R}^{d_{\text{in}} \times d_{\text{out}}}$$. Let $$A \in \mathbb{R}^{d_{\text{in}} \times r}$$ and $$B \in \mathbb{R}^{r \times d_{\text{out}}}$$, where $$r \ll \min(d_{\text{in}}, d_{\text{out}})$$. Then
 
 $$
 \Delta W = \frac{\alpha}{r} A B, \qquad \operatorname{rank}(\Delta W) \le r.
 $$
 
-Under the column-vector, transposed-weight convention of PyTorch's `nn.Linear`, where $$W_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$$, the factors are $$A_{\text{pt}} \in \mathbb{R}^{r \times d_{\text{in}}}$$ and $$B_{\text{pt}} \in \mathbb{R}^{d_{\text{out}} \times r}$$. The update is $$\frac{\alpha}{r} B_{\text{pt}} A_{\text{pt}}$$, the transpose of the expression above. Initialization sets $$B = 0$$ so that $$\Delta W = 0$$ at the start. In the first backward pass, the gradient with respect to $$A$$ is therefore $$\frac{\partial \mathcal{L}}{\partial A} = \frac{\alpha}{r} X^\top \frac{\partial \mathcal{L}}{\partial Y} B^\top = 0$$, and only $$B$$ is updated.
+Under the column-vector, transposed-weight convention of PyTorch’s `nn.Linear`, where $$W_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$$, the factors are $$A_{\text{pt}} \in \mathbb{R}^{r \times d_{\text{in}}}$$ and $$B_{\text{pt}} \in \mathbb{R}^{d_{\text{out}} \times r}$$. The update is $$\frac{\alpha}{r} B_{\text{pt}} A_{\text{pt}}$$, the transpose of the expression above. Initialization sets $$B = 0$$ so that $$\Delta W = 0$$ at the start. In the first backward pass, the gradient with respect to $$A$$ is therefore $$\frac{\partial \mathcal{L}}{\partial A} = \frac{\alpha}{r} X^\top \frac{\partial \mathcal{L}}{\partial Y} B^\top = 0$$, and only $$B$$ changes in the first step.
 
 **Jacobians of softmax, LayerNorm, and RMSNorm.**
 
@@ -84,7 +84,7 @@ $$
 \frac{\partial \mathcal{L}}{\partial x} = \frac{1}{r}\left(g - \frac{g \cdot \hat{x}}{d}\,\hat{x}\right).
 $$
 
-This expression has two geometric effects. The outer factor $$1/r$$ cancels any scaling of the forward activations. Replacing $$x$$ with $$c x$$ scales the gradient by $$1/c$$, which reflects scale invariance. The parentheses subtract the component of $$g$$ along the current direction $$\hat{x}$$, leaving only the tangential update perpendicular to $$\hat{x}$$. LayerNorm also subtracts the mean component $$\frac{1}{d}\sum_i g_i$$, which preserves invariance to adding a constant.
+When $$\epsilon$$ is negligible, $$\|\hat{x}\|_2^2 = d$$, and the expression says two things. The parentheses subtract the component of $$g$$ along $$\hat{x}$$, so the gradient passed back is orthogonal to $$x$$. The outer factor $$1/r$$ shows that when $$x$$ is multiplied by $$c$$, the output does not change and the gradient shrinks to $$1/c$$. The LayerNorm gradient also subtracts the mean of $$g$$, $$\frac{1}{d}\sum_i g_i$$, because adding a constant to every element of $$x$$ leaves the output unchanged.
 
 ### A.1.3 Two-Dimensional Rotation and Complex Numbers
 
@@ -100,7 +100,7 @@ Expanding the trigonometric identities verifies three properties:
 2. **The transpose is the inverse rotation**: $$R(\theta)^\top = R(-\theta)$$.
 3. **Angle addition**: $$R(\alpha) R(\beta) = R(\alpha + \beta)$$.
 
-Rotate the query $$q \in \mathbb{R}^2$$ at position $$m$$ by $$m\theta$$ and the key $$k \in \mathbb{R}^2$$ at position $$n$$ by $$n\theta$$. In their inner product, the absolute positions cancel:
+Rotate the query $$q \in \mathbb{R}^2$$ at position $$m$$ by $$m\theta$$ and the key $$k \in \mathbb{R}^2$$ at position $$n$$ by $$n\theta$$. In their inner product, the absolute positions cancel and only the relative position remains:
 
 $$
 \big(R(m\theta) q\big)^\top \big(R(n\theta) k\big) = q^\top R(m\theta)^\top R(n\theta) k = q^\top R\big((n - m)\theta\big) k.
@@ -133,18 +133,18 @@ $$
 \mathrm{PPL} = \exp(\bar{\mathcal{L}}) = \left(\prod_{t=1}^T \frac{1}{q(x_t \mid x_{<t})}\right)^{1/T}.
 $$
 
-You can read PPL as the number of equally likely options the model effectively faces at each step. PPL = 10 means that the model's average uncertainty per step equals that of a random guess among 10 equally likely tokens.
+You can read PPL as the number of equally likely options the model effectively faces at each step. PPL = 10 means that the model’s average uncertainty per step equals that of a random guess among 10 equally likely tokens.
 
-**Gibbs' inequality and the asymmetry of forward and reverse KL.** From $$\ln u \le u - 1$$, with equality if and only if $$u = 1$$, we immediately obtain **Gibbs' inequality**:
+**Gibbs’ inequality and the asymmetry of forward and reverse KL.** From $$\ln u \le u - 1$$, with equality if and only if $$u = 1$$, we obtain **Gibbs’ inequality**:
 
 $$
 D_{\mathrm{KL}}(p \| q) = -\sum_x p(x)\ln\frac{q(x)}{p(x)} \ge -\sum_x p(x)\left(\frac{q(x)}{p(x)} - 1\right) = 0,
 $$
 
-with equality if and only if $$p(x) = q(x)$$ for every $$x$$. KL divergence is not symmetric. In general, $$D_{\mathrm{KL}}(p \| q) \ne D_{\mathrm{KL}}(q \| p)$$, and optimizing the two directions leads to very different distributions:
+with equality if and only if $$p(x) = q(x)$$ for every $$x$$. KL divergence is not symmetric. In general, $$D_{\mathrm{KL}}(p \| q) \ne D_{\mathrm{KL}}(q \| p)$$, and optimizing the two directions gives different distributions:
 
-- **Forward KL**, $$D_{\mathrm{KL}}(p \| q)$$, is also called mode-covering or mean-seeking. The true distribution $$p(x)$$ sets the weights. Wherever $$p(x) > 0$$ but $$q(x) \to 0$$, the penalty $$p(x)\ln\frac{p(x)}{q(x)}$$ goes to $$+\infty$$. The model must spread its probability mass to cover every mode of $$p$$, even if some of it lands in the low-density regions between modes. Pretraining with cross-entropy and offline white-box distillation optimize forward KL by default.
-- **Reverse KL**, $$D_{\mathrm{KL}}(q \| p)$$, is also called mode-seeking. The model distribution $$q(x)$$ sets the weights. Wherever $$p(x) \approx 0$$, the model must drive $$q(x) \to 0$$, or the cost diverges. Where $$p(x) > 0$$, the model can concentrate on one or two high-probability peaks and give up the other modes. The policy regularizer in RLHF, $$D_{\mathrm{KL}}(\pi_\theta \| \pi_{\text{ref}})$$ in Chapter 8, and on-policy distillation methods such as MiniLLM in Chapter 10 use reverse KL to keep the policy out of low-quality regions.
+- **Forward KL**, $$D_{\mathrm{KL}}(p \| q)$$, is also called mode-covering or mean-seeking. The true distribution $$p(x)$$ sets the weights. Wherever $$p(x) > 0$$ but $$q(x) \to 0$$, the penalty $$p(x)\ln\frac{p(x)}{q(x)}$$ goes to $$+\infty$$. The model must therefore cover every mode of $$p$$. If it is not expressive enough, some probability also lands in the low-density regions between modes. Pretraining with cross-entropy and offline white-box distillation optimize forward KL by default.
+- **Reverse KL**, $$D_{\mathrm{KL}}(q \| p)$$, is also called mode-seeking. The model distribution $$q(x)$$ sets the weights. Wherever $$p(x) \approx 0$$, the model must drive $$q(x) \to 0$$, or the cost diverges. Where $$p(x) > 0$$, the model can concentrate on one or two high-probability peaks and give up the other modes. The policy regularizer in RLHF, $$D_{\mathrm{KL}}(\pi_\theta \| \pi_{\text{ref}})$$ in Chapter 8, and on-policy distillation methods such as MiniLLM in Chapter 10 all use reverse KL to keep the model away from regions where the reference distribution has very low probability.
 
 **The Bradley–Terry preference model and its link to DPO.** Given a prompt $$x$$ and two candidate responses $$(y_w, y_l)$$, where $$y_w$$ is preferred to $$y_l$$, the **Bradley–Terry model** assumes a latent scalar reward $$r(x, y)$$. A logistic function of the reward difference gives the probability of winning:
 
@@ -158,7 +158,7 @@ $$
 \max_{\pi} \; \mathbb{E}_{y \sim \pi(\cdot \mid x)}\big[r(x, y)\big] - \beta\, D_{\mathrm{KL}}\!\big(\pi(\cdot \mid x) \,\|\, \pi_{\text{ref}}(\cdot \mid x)\big).
 $$
 
-Equivalently, minimize $$D_{\mathrm{KL}}\!\left(\pi(\cdot \mid x) \,\Big\|\, \frac{1}{Z(x)}\pi_{\text{ref}}(\cdot \mid x)\exp\!\big(\frac{1}{\beta}r(x, y)\big)\right) - \ln Z(x)$$, where the partition function $$Z(x) = \sum_y \pi_{\text{ref}}(y \mid x)\exp\!\big(\frac{1}{\beta}r(x, y)\big)$$ does not depend on $$\pi$$. By Gibbs' inequality, the unique optimal policy is
+Equivalently, minimize $$D_{\mathrm{KL}}\!\left(\pi(\cdot \mid x) \,\Big\|\, \frac{1}{Z(x)}\pi_{\text{ref}}(\cdot \mid x)\exp\!\big(\frac{1}{\beta}r(x, y)\big)\right) - \ln Z(x)$$, where the partition function $$Z(x) = \sum_y \pi_{\text{ref}}(y \mid x)\exp\!\big(\frac{1}{\beta}r(x, y)\big)$$ does not depend on $$\pi$$. By Gibbs’ inequality, the unique optimal policy is
 
 $$
 \pi^*(y \mid x) = \frac{1}{Z(x)} \pi_{\text{ref}}(y \mid x)\exp\!\left(\frac{1}{\beta} r(x, y)\right).
@@ -170,7 +170,7 @@ $$
 r(x, y) = \beta \ln\frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \ln Z(x).
 $$
 
-Substitute this into the Bradley–Terry preference probability. For the same prompt $$x$$, the two $$\beta \ln Z(x)$$ terms cancel. The result is the negative log-likelihood objective of DPO in Section 8.3, obtained without explicitly fitting a reward model or computing the partition function:
+Substitute this into the Bradley–Terry preference probability. For the same prompt $$x$$, the two $$\beta \ln Z(x)$$ terms cancel. The result is the negative log-likelihood objective of DPO in [Section 8.3](../08_alignment/8.3_dpo.md), obtained without explicitly fitting a reward model or computing the partition function:
 
 $$
 \mathcal{L}_{\mathrm{DPO}}(\theta) = -\mathbb{E}_{(x, y_w, y_l)}\!\left[\ln \sigma\!\left(\beta \ln\frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \ln\frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right].
@@ -186,7 +186,7 @@ $$
 
 Every exponent now satisfies $$z_j - m \le 0$$. The exponentials lie in $$(0, 1]$$, and at least one equals 1, so the sum can neither overflow nor underflow entirely.
 
-A standard numerically safe softmax scans the data twice, first for $$m$$ and then for $$\ell = \sum_j e^{z_j - m}$$. In attention, this forces the full $$[T, T]$$ score matrix to be written back to HBM. **Online softmax** (Milakov & Gimelshein, 2018) takes the local statistics $$(m_1, \ell_1)$$ and $$(m_2, \ell_2)$$ of two disjoint blocks $$S^{(1)}, S^{(2)}$$, where $$\ell_k = \sum_{j \in S^{(k)}} e^{z_j - m_k}$$, and merges them without loss into statistics for the whole:
+A standard numerically safe softmax scans the data twice, first for $$m$$ and then for $$\ell = \sum_j e^{z_j - m}$$. Conventional attention implementations therefore write the full $$[T, T]$$ score matrix back to HBM. **Online softmax** (Milakov & Gimelshein, 2018) takes the local statistics $$(m_1, \ell_1)$$ and $$(m_2, \ell_2)$$ of two disjoint blocks $$S^{(1)}, S^{(2)}$$, where $$\ell_k = \sum_{j \in S^{(k)}} e^{z_j - m_k}$$, and merges them without loss into statistics for the whole:
 
 $$
 m_{\text{new}} = \max(m_1, m_2), \qquad
@@ -199,7 +199,7 @@ $$
 o_{\text{new}} = \frac{e^{m_1 - m_{\text{new}}}\ell_1\, o_1 + e^{m_2 - m_{\text{new}}}\ell_2\, o_2}{\ell_{\text{new}}}.
 $$
 
-This identity is the algebraic core of FlashAttention in Section 10.3. The chip streams in $$K$$ and $$V$$ block by block and maintains the scalars $$(m, \ell)$$ and the row vector $$o$$, without writing the intermediate score matrix to HBM. In real arithmetic, the result equals standard softmax exactly. For a numerical check with no dependencies, see `examples/flash_attention_toy.py`.
+FlashAttention in [Section 10.3](../10_inference_optimization/10.3_flash_attention.md) is built on this identity. For each query, it reads $$K$$ and $$V$$ block by block and maintains the scalars $$(m, \ell)$$ and the row vector $$o$$, without writing the intermediate score matrix to HBM. In real arithmetic, the result equals standard softmax exactly. For a numerical check with no dependencies, see `examples/flash_attention_toy.py`.
 
 **Arithmetic intensity and the Roofline ridge point.** The **arithmetic intensity** of a compute kernel is the ratio of its total floating-point operations to the total bytes it reads from and writes to off-chip memory (HBM):
 
@@ -213,7 +213,7 @@ $$
 P_{\text{attain}} = \min\!\big(F_{\text{peak}},\; I \cdot B_{\text{peak}}\big), \qquad I^* = \frac{F_{\text{peak}}}{B_{\text{peak}}}.
 $$
 
-$$I^*$$ is the hardware's **ridge point**. For the H100 SXM, the peak dense BF16 rate of the Tensor Cores, $$989\text{ TFLOP/s}$$, divided by $$3.35\text{ TB/s}$$ gives about $$295\text{ FLOP/byte}$$. When $$I < I^*$$, the kernel is **memory-bound** and its compute utilization is at most $$I / I^*$$. When $$I \ge I^*$$, it is **compute-bound**.
+$$I^*$$ is the hardware’s **ridge point**. For the H100 SXM, the peak dense BF16 rate of the Tensor Cores, $$989\text{ TFLOP/s}$$, divided by $$3.35\text{ TB/s}$$ gives about $$295\text{ FLOP/byte}$$. When $$I < I^*$$, the kernel is **memory-bound** and its compute utilization is at most $$I / I^*$$. When $$I \ge I^*$$, it is **compute-bound**.
 
 Consider a linear layer $$X_{M \times K} W_{K \times N}$$ with batch size (or token count) $$M$$ and $$b_{\text{elem}}$$ bytes per element. When $$M \ll K, N$$, as in a typical decode step, the reads of the input and the writes of the output are negligible next to the weights:
 
@@ -221,9 +221,9 @@ $$
 I = \frac{2MNK}{b_{\text{elem}}(MK + KN + MN)} \approx \frac{2M}{b_{\text{elem}}}.
 $$
 
-With $$b_{\text{elem}} = 2$$ (BF16/FP16), $$I \approx M$$. The critical token count, or critical batch size, at which computation just hides the weight reads is therefore on the order of the ridge point $$I^*$$. W4A16 weight quantization reduces the weights to about $$0.5\text{ byte}$$ each. At the same batch size, arithmetic intensity rises to about $$4M$$, and the critical batch size falls to about $$I^*/4$$.
+With $$b_{\text{elem}} = 2$$ (BF16/FP16), $$I \approx M$$. The critical token count, or critical batch size, at which computation takes as long as reading the weights is therefore about equal to the ridge point $$I^*$$. W4A16 weight quantization reduces the weights to about $$0.5\text{ byte}$$ each. At the same batch size, arithmetic intensity rises to about $$4M$$, and the critical batch size falls to about $$I^*/4$$.
 
-**Affine quantization and the signal-to-quantization-noise ratio.** Uniform integer quantization in Section 10.4 maps a real number $$x$$ to a $$b$$-bit integer grid $$[q_{\min}, q_{\max}]$$. **Asymmetric affine quantization** introduces a scale $$s > 0$$ and an integer zero point $$z$$:
+**Affine quantization and the signal-to-quantization-noise ratio.** Uniform integer quantization in [Section 10.4](../10_inference_optimization/10.4_quantization.md) maps a real number $$x$$ to a $$b$$-bit integer grid $$[q_{\min}, q_{\max}]$$. **Asymmetric affine quantization** introduces a scale $$s > 0$$ and an integer zero point $$z$$:
 
 $$
 q = \operatorname{clip}\!\left(\operatorname{round}\!\left(\frac{x}{s}\right) + z,\; q_{\min},\; q_{\max}\right), \qquad \hat{x} = s(q - z),
@@ -243,4 +243,4 @@ $$
 \mathrm{SQNR}_{\mathrm{dB}} = 10\log_{10}\frac{\mathbb{E}[x^2]}{\mathbb{E}[e^2]} = 10\log_{10}\!\left(\frac{12\,\mathbb{E}[x^2]}{s^2}\right) \approx 6.02\, b + c,
 $$
 
-where the constant $$c$$ depends on the signal's peak-to-average ratio. A full-scale uniform signal has $$c = 0$$, and a full-scale sine wave has $$c \approx 1.76\text{ dB}$$. Each additional bit raises SQNR by about $$6.02\text{ dB}$$, cutting the noise power to $$1/4$$. This also explains the damage from the activation outliers in Section 10.4. If one channel's extreme outlier enlarges $$s$$ by a factor of 16, the noise power grows by $$16^2 = 256$$, as if the entire tensor had lost 4 bits of effective precision. Group-wise scaling and the scale migration in SmoothQuant both work by reducing the local $$s$$ to preserve the effective SQNR.
+where the constant $$c$$ depends on the signal’s peak-to-average ratio. A full-scale uniform signal has $$c = 0$$, and a full-scale sine wave has $$c \approx 1.76\text{ dB}$$. Each additional bit raises SQNR by about $$6.02\text{ dB}$$, cutting the noise power to $$1/4$$. This also explains why the activation outliers in Section 10.4 are harmful. If one channel’s extreme outlier enlarges $$s$$ by a factor of 16, the noise power grows by $$16^2 = 256$$, as if the entire tensor had lost 4 bits of effective precision. Group-wise scaling and the scale migration in SmoothQuant both work by reducing $$s$$ to preserve the SQNR.

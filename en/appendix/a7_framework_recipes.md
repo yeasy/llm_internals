@@ -1,8 +1,8 @@
 ## A.7 Engineering Practices for Open-Source Frameworks
 
-This appendix applies the mechanisms in Chapters 7, 8, and 11 to three workflows. First, fine-tune a model on local data and verify the results. Next, scale training based on the bottleneck. Finally, compare serving quality and cost. Section A.7.8 collects source code identifiers, configuration keys, and launch arguments moved here from the main chapters. Base decisions on experimental results for the same task and budget, regardless of the framework.
+This appendix applies the mechanisms in Chapters 7, 8, and 11 to three workflows. First, fine-tune a model on local data and verify the results. Next, scale training based on the bottleneck. Finally, compare serving quality and cost. Choose a framework based on measured results for the same task and budget. [Appendix A.9](a9_impl_reference.md) collects the source code identifiers, configuration keys, and launch arguments moved out of the main chapters.
 
-The [ticket-to-JSON experiment](#ticket-json-lab) completed a full training and evaluation run on Apple Silicon. The CUDA recipes and serving benchmarks require their respective environments. Complete scripts and integration snippets are labeled separately. Record dependency versions and launch commands, and verify results against your own task requirements.
+The [ticket-to-JSON experiment](#ticket-json-lab) completed a full training and evaluation run on Apple Silicon. The CUDA recipes and serving benchmarks each need their own environment. Their interfaces were checked against the official documentation and source code, but they were not run for this book. Complete scripts and integration snippets are labeled separately. Record dependency versions and launch commands, and verify results against your own task requirements.
 
 ### A.7.1 Define and Freeze the Experiment Setup <a href="#a7-experiment-setup" id="a7-experiment-setup"></a>
 
@@ -45,7 +45,7 @@ Completing ten steps passes only a smoke test. It establishes nothing about conv
 This example fine-tunes an existing instruction model on one NVIDIA GPU. First, set up the directories and environment variables as described in [A.7.1](#a7-experiment-setup). Write reviewed question-answer pairs to local `train.jsonl` and `valid.jsonl` files. Each line stores the user message in `prompt` and the assistant's demonstration answer in `completion`. Here is one example.
 
 ```json
-{"prompt":[{"role":"user","content":"Explain gradient accumulation in one sentence in Chinese."}],"completion":[{"role":"assistant","content":"Gradient accumulation adds up gradients from several small batches before updating the parameters once."}]}
+{"prompt":[{"role":"user","content":"Explain gradient accumulation in one sentence."}],"completion":[{"role":"assistant","content":"Gradient accumulation adds up gradients from several small batches before updating the parameters once."}]}
 ```
 
 TRL converts these messages to tokens using the model's chat template, then computes loss only on `completion`. This script accepts single-turn question-answer pairs and works with text-only causal language models that have a chat template, such as [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct). For a model with a thinking mode, follow the model card to set the mode in each example's `chat_template_kwargs`. Use the same mode during inference. For the data and template interfaces, see [TRL dataset formats](https://huggingface.co/docs/trl/dataset_formats) and the [SFTTrainer v1.7.0 implementation](https://github.com/huggingface/trl/blob/v1.7.0/trl/trainer/sft_trainer.py).
@@ -66,15 +66,18 @@ model_dir = Path(os.environ["MODEL_DIR"]).resolve(strict=True)
 data_dir = Path(os.environ["DATA_DIR"]).resolve(strict=True)
 run_dir = Path(os.environ["RUN_DIR"])
 max_length = int(os.environ.get("MAX_LENGTH", "512"))
-if max_length < 1:
-    raise ValueError("MAX_LENGTH must be a positive integer")
-if (run_dir / "sft").exists() or (run_dir / "sft-final").exists():
+grad_accum = int(os.environ.get("GRAD_ACCUM", "4"))
+if max_length < 1 or grad_accum < 1:
+    raise ValueError("MAX_LENGTH and GRAD_ACCUM must be positive integers")
+local_rank = int(os.environ.get("LOCAL_RANK", "0"))
+if local_rank == 0 and ((run_dir / "sft").exists() or (run_dir / "sft-final").exists()):
     raise FileExistsError("Use a new experiment directory to avoid overwriting or mixing results")
 assert torch.cuda.is_available() and torch.cuda.is_bf16_supported()
 tok = AutoTokenizer.from_pretrained(model_dir, local_files_only=True)
 if tok.eos_token is None:
     raise ValueError("This example requires the tokenizer to define eos_token")
 if tok.pad_token is None:
+    # Keep pad_token distinct from eos_token. Collators that mask padding by token ID would also mask the real EOS.
     vocab = tok.get_vocab()
     for candidate in ("<|finetune_right_pad_id|>", "<|pad|>", "<pad>"):
         if candidate in vocab and vocab[candidate] != tok.eos_token_id:
@@ -111,19 +114,24 @@ for split in data:
             raise ValueError(f"{split} example {index} has {len(full_ids)} tokens, exceeding {max_length}")
         if full_ids[:len(prompt_ids)] != prompt_ids or len(full_ids) == len(prompt_ids):
             raise ValueError(f"The chat template cannot identify the answer span in {split} example {index}")
+use_lora = os.environ.get("USE_LORA", "1") == "1"
+# LoRA freezes the base model, so BF16 is fine. With full fine-tuning the parameters double as master weights and must be FP32.
 model = AutoModelForCausalLM.from_pretrained(
-    model_dir, local_files_only=True, dtype=torch.bfloat16,
+    model_dir, local_files_only=True,
+    dtype=torch.bfloat16 if use_lora else torch.float32,
 )
 model.config.use_cache = False
-use_lora = os.environ.get("USE_LORA", "1") == "1"
+# LoRA usually uses a learning rate about ten times that of full fine-tuning. See Section 8.4.
+default_lr = 2e-4 if use_lora else 2e-5
+lr = float(os.environ.get("LEARNING_RATE", str(default_lr)))
 lora = LoraConfig(
-    task_type="CAUSAL_LM", r=8, lora_alpha=16,
+    task_type="CAUSAL_LM", r=16, lora_alpha=32,
     lora_dropout=0.0, target_modules="all-linear", bias="none",
 ) if use_lora else None
 args = SFTConfig(
     output_dir=str(run_dir / "sft"), max_steps=10,
-    per_device_train_batch_size=1, gradient_accumulation_steps=4,
-    per_device_eval_batch_size=1, learning_rate=2e-5,
+    per_device_train_batch_size=1, gradient_accumulation_steps=grad_accum,
+    per_device_eval_batch_size=1, learning_rate=lr,
     max_length=max_length, packing=False, completion_only_loss=True,
     bf16=True, fp16=False, logging_steps=1,
     save_strategy="no", report_to="none", seed=42,
@@ -156,7 +164,7 @@ python sft_local.py
 USE_LORA=0 RUN_DIR=/absolute/path/to/full-tuning-control python sft_local.py
 ```
 
-The learning rate, rank, and step count in this script are smoke-test settings. They have yet to be optimized for the task. LoRA trains only low-rank updates, but activations and the base model's forward pass still incur costs. See the [PEFT LoRA API](https://huggingface.co/docs/peft/package_reference/lora) for the support and exclusion rules for `all-linear`. For a formal comparison, fix the example order, effective training token count, and evaluation set. Give both methods the same tuning budget and let each use its own optimal learning rate.
+The learning rate, rank, and step count in this script are smoke-test settings. They are not tuned for the task. The script enables automatic mixed precision with `bf16=True`. The full-parameter baseline loads its weights in FP32. If you load them in BF16 instead, rounding discards many of the small updates that a learning rate of $$2\times10^{-5}$$ produces. See [Section 7.6](../07_distributed_training/7.6_mixed_precision.md). LoRA trains only low-rank updates, but activations and the base model's forward pass still incur costs. See the [PEFT LoRA API](https://huggingface.co/docs/peft/package_reference/lora) for the support and exclusion rules for `all-linear`. For a formal comparison, fix the example order, effective training token count, and evaluation set. Give both methods the same tuning budget and let each use its own optimal learning rate.
 
 **Acceptance checks.** The supervised text printed for the first batch should contain the answer and exclude the question. Spot-check EOS tokens, special tokens, and actual truncation on boundary cases. Loss and gradients must remain finite throughout the ten steps. Validation must run successfully, and LoRA should have fewer trainable parameters than total parameters. Next, check whether the model can overfit a small training subset. If it cannot, inspect the supervision labels, optimizer, and data before increasing the dataset size.
 
@@ -165,11 +173,12 @@ LoRA saves an adapter. Serving engines cannot generally use it as a complete mod
 ```python
 import os
 from pathlib import Path
+import torch
 from transformers import AutoModelForCausalLM
 from peft import PeftModel
 
 base = AutoModelForCausalLM.from_pretrained(
-    os.environ["MODEL_DIR"], local_files_only=True,
+    os.environ["MODEL_DIR"], local_files_only=True, dtype=torch.bfloat16,
 )
 restored = PeftModel.from_pretrained(
     base, str(Path(os.environ["RUN_DIR"]) / "sft-final"),
@@ -179,7 +188,7 @@ restored = PeftModel.from_pretrained(
 
 #### Merge the SFT Adapter <a href="#sft-adapter-merge" id="sft-adapter-merge"></a>
 
-If the next stage requires complete SFT weights, verify the reloaded model and then run the following code. It applies to the unquantized base model used in this section. After merging, check the outputs again with the same prompts. See the [PEFT merge API](https://huggingface.co/docs/peft/package_reference/peft_model#peft.PeftModel.merge_and_unload).
+If the next stage requires complete SFT weights, verify the reloaded model and then run the following code. It applies to an unquantized base model. The merged weights keep the precision in which the base model was loaded, so set `dtype` explicitly when reloading. Without it, Transformers v4 loads the model in FP32 and the exported files double in size. Since v5, the default is the precision recorded in the checkpoint. To reduce rounding error during the merge, compute $$W_0 + (\alpha/r)BA$$ in FP32 and then convert to BF16. After merging, rerun the held-out evaluation in the target inference engine with the same prompts, and compare the greedy outputs of the merged weights with those of the dynamically loaded LoRA adapter. See the [PEFT merge API](https://huggingface.co/docs/peft/package_reference/tuners#peft.tuners.tuners_utils.BaseTuner.merge_and_unload).
 
 ```python
 from transformers import AutoTokenizer
@@ -201,20 +210,20 @@ AutoTokenizer.from_pretrained(
 
 **Goal and environment.** First, preserve update semantics across multiple GPUs on one machine. Then reduce the model state stored on each GPU. DDP replicates the model and synchronizes gradients. FSDP2 shards parameters, gradients, and optimizer state. Before choosing, determine whether model state, activations, or temporary workspaces account for peak memory use. See [Section 7.2](../07_distributed_training/7.2_zero.md). If activations already dominate memory use, sharding does little to address the main bottleneck directly.
 
-If the full model fits on one GPU, use the preceding single-GPU script as a starting point for DDP and let Trainer manage distributed training. With two GPUs, a microbatch size of 1 per GPU, and 4 accumulation steps, the nominal global batch size is 8. Adjust the accumulation steps accordingly when comparing against a single GPU. Otherwise, you may attribute the effects of a larger batch to parallelism.
+If the full model fits on one GPU, use the preceding single-GPU script as a starting point for DDP and let Trainer manage distributed training. When comparing two GPUs with one, use `GRAD_ACCUM` to halve the accumulation steps so that the nominal global batch size stays the same. Otherwise, you may attribute the effects of a larger batch to parallelism.
 
 ```bash
-torchrun --standalone --nproc_per_node=2 sft_local.py
+GRAD_ACCUM=2 torchrun --standalone --nproc_per_node=2 sft_local.py
 ```
 
-For a custom training loop, the following is an **integration snippet, not a complete script**. The caller must supply a model initialized identically on every rank and a sharded DataLoader. The target architecture must explicitly provide `blocks`. Do not guess the attribute path. Call this code after creating the model and before creating the optimizer. Choose either DDP or FSDP2. Do not combine them. See the [DDP tutorial](https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html) and [FSDP2 tutorial](https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html) for the interfaces and initialization order.
+For a custom training loop, the following is an **integration snippet, not a complete script**. The caller must supply a model initialized identically on every rank and a sharded DataLoader. The target architecture must explicitly provide `blocks`. Do not guess the attribute path. Call this code after creating the model and before creating the optimizer. Choose either DDP or FSDP2. Do not combine them. If host memory cannot hold a full copy of the model for every process, first build an empty skeleton under `with torch.device("meta"):`. Then shard it with `fully_shard`, call `to_empty()`, and load the sharded weights. The mixed-precision policy in the snippet computes in BF16 and reduces gradients in FP32, so pass in a model with FP32 parameters. See the [DDP tutorial](https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html) and [FSDP2 tutorial](https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html) for the interfaces and initialization order.
 
 ```python
 import os
 import torch
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
-from torch.distributed.fsdp import fully_shard
+from torch.distributed.fsdp import MixedPrecisionPolicy, fully_shard
 
 local_rank = int(os.environ["LOCAL_RANK"])
 torch.cuda.set_device(local_rank)
@@ -224,9 +233,12 @@ def prepare(model, blocks, mode):
     if mode == "ddp":
         model = DDP(model.cuda(local_rank), device_ids=[local_rank])
     elif mode == "fsdp2":
+        mp = MixedPrecisionPolicy(
+            param_dtype=torch.bfloat16, reduce_dtype=torch.float32,
+        )
         for block in blocks:
-            fully_shard(block)  # Work from the inside out to form per-layer communication units.
-        fully_shard(model)
+            fully_shard(block, mp_policy=mp)  # Work from the inside out to form per-layer communication units.
+        fully_shard(model, mp_policy=mp)
     else:
         raise ValueError(mode)
     optimizer = torch.optim.AdamW(model.parameters(), lr=2e-5)
@@ -243,15 +255,15 @@ def prepare(model, blocks, mode):
 
 #### Megatron-Core: Integrate the Parallel Layout into the Training Loop
 
-[Megatron-Core](https://docs.nvidia.com/megatron-core/developer-guide/latest/) provides composable Transformer layers, parallel communication, pipeline scheduling, and distributed optimizers. Megatron-LM is a reference training implementation built from these components. Megatron-Core suits models and clusters that require tensor parallelism (TP), pipeline parallelism (PP), context parallelism (CP), or expert parallelism (EP). Migration requires more than enabling an option in the preceding Trainer example. Chapter 7 covers the parallel mechanisms. Here, the focus is on assembling the components into a complete training job.
+[Megatron-Core](https://docs.nvidia.com/megatron) provides composable Transformer layers, parallel communication, pipeline scheduling, and distributed optimizers. Megatron-LM is a reference training implementation built from these components. Megatron-Core suits models and clusters that require tensor parallelism (TP), pipeline parallelism (PP), context parallelism (CP), or expert parallelism (EP). Migration requires more than enabling an option in the preceding Trainer example. Chapter 7 covers the parallel mechanisms. Here, the focus is on assembling the components into a complete training job.
 
-**Inputs and execution path.** Prepare the model architecture, tokenizer, data splits, precision, and parallel configuration. Pretraining from scratch can start with random initialization. Fine-tuning requires pretrained weights mapped to the target architecture. The classic Megatron-LM pretraining pipeline preprocesses text into `.bin`/`.idx` files. It does not directly accept the preceding SFT JSONL files as training input. See the [quickstart](https://docs.nvidia.com/megatron-core/developer-guide/latest/get-started/quickstart.html). The launcher creates the ranks and initializes communication groups. The model is instantiated according to the TP/PP layout and other parallel settings. The data loader distributes examples across data-parallel (DP) ranks. The pipeline scheduler coordinates forward and backward passes for microbatches, the optimizer applies updates after synchronization, and the checkpoint system saves each rank's state. Get this path working with the official minimal training loop before introducing real data and the full model.
+**Inputs and execution path.** Prepare the model architecture, tokenizer, data splits, precision, and parallel configuration. Pretraining from scratch can start with random initialization. Fine-tuning requires pretrained weights mapped to the target architecture. The classic Megatron-LM pretraining pipeline preprocesses text into `.bin`/`.idx` files. It does not directly accept the preceding SFT JSONL files as training input. See the [quickstart](https://docs.nvidia.com/megatron/quickstart). The launcher creates the ranks and initializes communication groups. The model is instantiated according to the TP/PP layout and other parallel settings. The data loader distributes examples across data-parallel (DP) ranks. The pipeline scheduler coordinates forward and backward passes for microbatches, the optimizer applies updates after synchronization, and the checkpoint system saves each rank's state. Get this path working with the official minimal training loop before introducing real data and the full model.
 
-**Topology example.** For a dense model with CP and EP disabled, 16 GPUs can use `TP=4, PP=2, DP=2`. Each replica has two pipeline stages, with tensors split across four GPUs per stage. The two replicas read different examples. This layout is easy to verify, but its optimality depends on the workload. Prefer high-bandwidth interconnect domains for TP. For PP, evaluate stage balance and the number of microbatches. Consider CP when long sequences put pressure on activation memory. Evaluate EP for MoE models. See the [parallelism strategies](https://docs.nvidia.com/megatron-core/developer-guide/latest/user-guide/parallelism-guide.html) and [performance guide](https://docs.nvidia.com/nemo/megatron-bridge/latest/performance-guide.html). After adding GPUs, first confirm that the actual communication groups match the intended layout. Then measure exposed communication time, pipeline bubbles, and effective token throughput.
+**Topology example.** For a dense model with CP and EP disabled, 16 GPUs can use `TP=4, PP=2, DP=2`. Each replica has two pipeline stages, with tensors split across four GPUs per stage. The two replicas read different examples. This layout is easy to verify, but its optimality depends on the workload. Prefer high-bandwidth interconnect domains for TP. For PP, evaluate stage balance and the number of microbatches. Consider CP when long sequences put pressure on activation memory. Evaluate EP for MoE models. See the [parallelism strategies](https://docs.nvidia.com/megatron/parallelism-guide) and [performance guide](https://docs.nvidia.com/nemo/megatron-bridge/latest/performance-guide.html). After adding GPUs, first confirm that the actual communication groups match the intended layout. Then measure exposed communication time, pipeline bubbles, and effective token throughput.
 
-**Checkpoints and export.** Distributed training checkpoints restore the model, optimizer, and training progress. Full recovery also requires saving and verifying random number generator and data sampling states. See [Section 7.7](../07_distributed_training/7.7_checkpoint.md). Whether training can resume with a different topology also depends on the [optimizer checkpoint format](https://docs.nvidia.com/megatron-core/developer-guide/latest/api-guide/core/dist_checkpointing.html) and [data loader state](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/checkpointing.html). Support for loading shards does not imply that every state can be arbitrarily resharded. Export the model separately in the target format before handing it to vLLM, SGLang, or TensorRT-LLM. For supported architectures, [Megatron Bridge](https://docs.nvidia.com/nemo/megatron-bridge/latest/bridge-tech-details.html) converts configurations, parameter names, QKV layouts, and parallel shards. After export, compare logits or deterministic outputs for identical input tokens and reevaluate on the held-out set. Successful loading alone does not establish that the conversion was correct.
+**Checkpoints and export.** Distributed training checkpoints restore the model, optimizer, and training progress. Full recovery also requires saving and verifying random number generator and data sampling states. See [Section 7.7](../07_distributed_training/7.7_checkpoint.md). Whether training can resume with a different topology also depends on the [optimizer checkpoint format](https://docs.nvidia.com/megatron/api-guide/core/dist-checkpointing) and [data loader state](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/checkpointing.html). Support for loading shards does not imply that every state can be arbitrarily resharded. Export the model separately in the target format before handing it to vLLM, SGLang, or TensorRT-LLM. For supported architectures, [Megatron Bridge](https://docs.nvidia.com/nemo/megatron-bridge/latest/bridge-tech-details.html) converts configurations, parameter names, QKV layouts, and parallel shards. After export, compare logits or deterministic outputs for identical input tokens and reevaluate on the held-out set. Successful loading alone does not establish that the conversion was correct.
 
-**Acceptance checks and troubleshooting.** Before scaling up, compare a single update on a small batch and test interruption and recovery with the same topology. For abnormal loss, inspect tokens, masks, and the loss denominator first. For long startup delays, check [data index construction and shared caches](https://docs.nvidia.com/megatron-core/developer-guide/latest/user-guide/data-loading.html). For hangs during computation, check the first rank to report an error, communication groups, and collective operation order. For idle GPUs, check pipeline imbalance, insufficient microbatches, and the data supply. Enabling several forms of parallelism at once makes diagnosis harder. Add them individually and retain comparison results.
+**Acceptance checks and troubleshooting.** Before scaling up, compare a single update on a small batch and test interruption and recovery with the same topology. For abnormal loss, inspect tokens, masks, and the loss denominator first. For long startup delays, check [data index construction and shared caches](https://docs.nvidia.com/megatron/data-loading). For hangs during computation, check the first rank to report an error, communication groups, and collective operation order. For idle GPUs, check pipeline imbalance, insufficient microbatches, and the data supply. Enabling several forms of parallelism at once makes diagnosis harder. Add them individually and retain comparison results.
 
 #### DeepSpeed: Choose ZeRO and Offloading Based on State Memory Use
 
@@ -269,43 +281,57 @@ def prepare(model, blocks, mode):
 
 #### Offline Preference Optimization <a href="#dpo-recipe" id="dpo-recipe"></a>
 
-Write one user message and two assistant answers to `preference.jsonl`. `chosen` holds the answer the reviewer prefers, and `rejected` holds the inferior answer.
+Write one user message and two assistant answers per line to `preference_train.jsonl` and `preference_valid.jsonl`. `chosen` holds the answer the reviewer prefers, and `rejected` holds the inferior answer.
 
 ```json
 {"prompt":[{"role":"user","content":"Explain the KV cache in one sentence."}],"chosen":[{"role":"assistant","content":"The KV cache stores the keys and values of processed tokens for reuse in subsequent decoding steps."}],"rejected":[{"role":"assistant","content":"The KV cache eliminates all attention computation."}]}
 ```
 
-In a new script, reuse the imports, directory settings, model, and LoRA configuration from the single-GPU SFT example. Skip the SFT data checks and training. Point `MODEL_DIR` to the complete local SFT weights that passed evaluation, and set a new `RUN_DIR`. This snippet creates a fresh LoRA adapter on the SFT weights. The frozen starting SFT model serves as the reference policy. See [DPOTrainer](https://huggingface.co/docs/trl/dpo_trainer) for the data format and configuration.
+In a new script, reuse the imports, directory settings, model, and LoRA configuration from the single-GPU SFT example. Skip the SFT data checks and training. Point `MODEL_DIR` to the complete local SFT weights that passed evaluation, and set a new `RUN_DIR`. This snippet creates a fresh LoRA adapter on the SFT weights. When you pass `peft_config=lora` without a `ref_model`, `DPOTrainer` temporarily disables the adapter (`disable_adapter()`) and uses the frozen base as the reference policy, so no second copy of the weights is needed. For full-parameter DPO, reserve memory for a separate reference model or compute the reference log probabilities in advance. See [DPOTrainer](https://huggingface.co/docs/trl/dpo_trainer) for the data format and configuration.
 
 ```python
 from trl import DPOConfig, DPOTrainer
 
 assert lora is not None, "This snippet requires a new LoRA adapter on the complete SFT weights"
-preference = load_dataset("json", data_files=str(
-    data_dir / "preference.jsonl"), split="train")
+preference = load_dataset("json", data_files={
+    "train": str(data_dir / "preference_train.jsonl"),
+    "validation": str(data_dir / "preference_valid.jsonl"),
+})
 dpo = DPOTrainer(
     model=model, processing_class=tok, peft_config=lora,
-    train_dataset=preference,
+    train_dataset=preference["train"], eval_dataset=preference["validation"],
     args=DPOConfig(
-        output_dir=str(run_dir / "dpo"), max_steps=10,
+        output_dir=str(run_dir / "dpo"), max_steps=50,
         per_device_train_batch_size=1, gradient_accumulation_steps=4,
-        learning_rate=5e-6, beta=0.1, max_length=512,
-        bf16=True, fp16=False, report_to="none", save_strategy="no",
+        learning_rate=5e-6, beta=0.1,
+        max_length=512,  # Prompt plus answer. Longer sequences are cut at the end.
+        bf16=True, fp16=False, logging_steps=5,
+        eval_strategy="steps", eval_steps=10,
+        save_strategy="steps", save_steps=10, load_best_model_at_end=True,
+        report_to="none",
     ),
 )
 dpo.train()
 dpo.save_model(str(run_dir / "dpo-final"))
 ```
 
-After training, `dpo-final` contains the new adapter. Load it onto the same SFT weights for evaluation. If the original SFT run saved only an adapter, first follow the [merge procedure](#sft-adapter-merge) above to save and verify the complete weights.
+After training, `dpo-final` contains the adapter from the checkpoint with the lowest validation loss. Load it onto the same SFT weights for evaluation. If you switch to a length-normalized loss, increase $$\beta$$ accordingly. See [Section 8.3.5](../08_alignment/8.3_dpo.md). If the original SFT run saved only an adapter, first follow the [merge procedure](#sft-adapter-merge) above to save and verify the complete weights.
 
-**Acceptance checks and troubleshooting.** On an independent preference set, evaluate blind win rate, response length distribution, and regressions in general capabilities. Report sample sizes and uncertainty alongside differences in win rates. If preference accuracy rises while actual answers deteriorate, inspect length bias and the quality of `chosen` and `rejected` answers. First, measure how often the differences between the two answers survive truncation. If both answers truncate to identical text, scaling up training cannot repair the supervision signal.
+**Acceptance checks and troubleshooting.** During training, log `rewards/chosen`, `rewards/rejected`, `rewards/margins`, and `logps/chosen`. If `rewards/margins` rises while `logps/chosen` keeps falling, you are seeing [likelihood displacement](../08_alignment/8.3_dpo.md). The gap comes from pushing the inferior answer down, and the preferred answer has not become more likely. Try a larger $$\beta$$, a lower learning rate, or a small SFT loss term. On an independent preference set, evaluate blind win rate, response length distribution, and regressions in general capabilities. Report sample sizes and uncertainty alongside differences in win rates. If preference accuracy rises while actual answers deteriorate, inspect length bias and the quality of `chosen` and `rejected` answers. First, measure how often the differences between the two answers survive truncation. If both answers truncate to identical text, scaling up training cannot repair the supervision signal.
 
 #### Run PPO Locally <a href="#ppo-capital-recipe" id="ppo-capital-recipe"></a>
 
 This example uses a small Transformer to answer questions about capital cities. `prompt` contains the question the model sees. `answer` contains the reference answer for the scoring program. The model generates two tokens per answer. Each token is one Chinese character from the set “巴, 黎, 里, 昂, 马, 赛, 柏, 林.” The model can generate combinations such as “巴林” (Bahrain). It learns whether the answer is correct only when the scoring program evaluates it.
 
-From the root of this book's source repository, run the following commands with a Python installation that includes PyTorch.
+The scripts for this example and for the ticket and paper experiments below were removed from the current version of the repository. In a full clone of this book's source repository, restore them from the last commit that contains them. Run the command from the repository root.
+
+```bash
+git restore --source=f97c8158a31947ebb9d576319a1ed8f272bd2326 -- \
+  examples/ppo_capitals.py examples/ticket_post_training.py \
+  examples/paper_summary.py examples/data/paper_summaries.jsonl
+```
+
+Then run the following commands from the same directory with a Python installation that includes PyTorch.
 
 ```bash
 WORK="$(mktemp -d)"
@@ -347,9 +373,9 @@ Substituting $$p=0.20$$ and an advantage of +0.5 gives a gradient of −0.20. Gr
 
 Each batch contains 96 generated answers per question. The program uses them for three updates before sampling again. The complete script also computes the value model's loss from the actual scores and calls the optimizer to update the parameters.
 
-In one CPU run, the first four answers to the first question were “黎黎, 赛昂, 昂里, 里赛.” The two characters in the first answer had sampling probabilities of 8.08% and 9.34%, respectively. The complete answer scored 0. The model answered the France question correctly once in the first batch. After 30 batches, the probability of generating “巴黎” rose from 0.93% to 99.20%, and the probability of generating “柏林” (Berlin) rose from 0.65% to 99.42%. These measurements are the probabilities of generating both correct characters in sequence on the two training questions.
+In one CPU run, the first four answers to the first question were “巴林, 黎马, 里黎, 黎林.” The two characters in the first answer had sampling probabilities of 23.89% and 10.28%, respectively. The complete answer scored 0. None of the 96 answers to the France question in the first batch was correct. After 30 batches, the probability of generating “巴黎” rose from 1.66% to 99.31%, and the probability of generating “柏林” (Berlin) rose from 0.97% to 99.29%. These measurements are the probabilities of generating both correct characters in sequence on the two training questions.
 
-To run PPO on an existing language model, try [verl's single-GPU PPO example](https://verl.readthedocs.io/en/latest/start/quickstart.html). It starts with Qwen2.5-0.5B-Instruct, lets the model generate answers to math problems, and checks them programmatically. First, use the official script to prepare the training and validation Parquet files. Then run the `python3 -m verl.trainer.main_ppo` recipe in the documentation. For your own task, replace the data and scoring rules and specify the starting weights for the generation and value models. The GPU example was checked against the official documentation. The CPU example above was run locally.
+To run PPO on an existing language model, try [verl's single-GPU PPO example](https://verl.readthedocs.io/en/latest/start/quickstart.html). It starts with Qwen2.5-0.5B-Instruct, lets the model answer GSM8K math problems, and checks the answers programmatically. First, use the official script to prepare the training and validation Parquet files. Then run the `python3 -m verl.trainer.main_ppo` recipe in the documentation. For your own task, replace the data and scoring rules and specify the starting weights for the generation and value models. The GPU example was checked against the official documentation. The CPU example above was run locally.
 
 #### Run GRPO with Programmatic Scoring <a href="#grpo-capital-recipe" id="grpo-capital-recipe"></a>
 
@@ -385,7 +411,7 @@ probs = logits.detach().softmax(dim=0)
 print([round(100 * p, 2) for p in probs.tolist()])  # [40.3, 29.85, 29.85]
 ```
 
-The manual calculation uses the population standard deviation. For the four scores 1, 0, 1, 0, it is 0.5, giving advantages of +1, −1, +1, −1. The next example uses [within-group scaling in TRL v1.7.0](https://github.com/huggingface/trl/blob/v1.7.0/trl/trainer/grpo_trainer.py). The denominator is the sample standard deviation plus a small constant. The advantages for the same group are approximately +0.866, −0.866, +0.866, −0.866.
+The manual calculation uses the population standard deviation. For the four scores 1, 0, 1, 0, it is 0.5, giving advantages of +1, −1, +1, −1. The next example uses [within-group scaling in TRL v1.7.0](https://github.com/huggingface/trl/blob/v1.7.0/trl/trainer/grpo_trainer.py). The denominator is the sample standard deviation plus $$10^{-4}$$. The advantages for the same group are approximately +0.866, −0.866, +0.866, −0.866.
 
 **Use your own model.** The following code replaces the training portion of the [single-GPU SFT example](#cuda-sft-recipe). In a new script and process, use the same environment variables to load a local model that can already follow the response instructions. Keep the code that reads the directories, loads the tokenizer and model, and configures LoRA. Skip the SFT data loading and training. Add the following code and run `python grpo_local.py`. Start with ten steps to check the pipeline. Allow enough memory for both the full model and generation.
 
@@ -423,13 +449,62 @@ This example uses chat messages for `prompt`. The scoring function extracts text
 
 **Retest on unseen questions after training.** Compare the original and trained models using identical prompts and generation settings. During training, record the proportions of all-correct and all-incorrect groups, response lengths, and truncation rates. If rewards rise without an improvement in accuracy on new questions, first inspect the scoring rules and check for data leakage.
 
+#### Countdown: RLVR with a Deterministic Verifier <a href="#grpo-countdown-recipe" id="grpo-countdown-recipe"></a>
+
+The capital city task is useful for tracing the data flow, but closed-ended recall is a poor fit for RLVR. If the model already knows the answer, the whole group is correct. If it does not, it will almost never sample the right answer. Either way, the rewards in a group have zero variance. RLVR needs problems with more than one path to a solution and a verifier that resists cheating. A common small task is **Countdown**. Given several positive integers and a target, such as reaching `24` from `[3, 3, 8, 8]`, the model writes an expression inside `<answer>...</answer>`. It must use each integer exactly once and only addition, subtraction, multiplication, and division.
+
+The script `examples/rlvr_countdown_verifier.py` uses only the standard library and shows four basic requirements for a verifier. First, **never call `eval()`**. Parse with `ast.parse` and evaluate only allowlisted nodes, which blocks code injection. Second, **check the multiset of input numbers**, which blocks writing the target `24` directly or reusing a number, as in `8+8+8`. Third, **use exact `Fraction` arithmetic**. In floating point, `8 / (3 - 8 / 3)` evaluates to `23.99999999999999` and would be marked wrong. Fourth, **accept exactly one `<answer>` block**, so the model cannot list several candidates. Run the script from the repository root to see how it handles five kinds of cheating or malformed input and how GRPO and Dr. GRPO advantages differ.
+
+```bash
+python3 examples/rlvr_countdown_verifier.py
+```
+
+The following snippet connects the same verifier to TRL's `GRPOTrainer`. It reuses the imports, directories, model, and LoRA settings from the single-GPU SFT example and starts from complete SFT or instruction-tuned weights. Save the script in the repository root so that it can import `examples`. `use_vllm=True` requires a separate vLLM installation. For sampling at larger scale, consider [verl's asynchronous training modes](https://verl.readthedocs.io/en/latest/advance/v1_async_trainer.html). See [Section 8.7](../08_alignment/8.7_online_rl_systems.md) for the systems issues.
+
+```python
+from trl import GRPOConfig, GRPOTrainer
+from examples.rlvr_countdown_verifier import verify_countdown
+
+countdown_data = load_dataset("json", data_files=str(
+    data_dir / "countdown_train.jsonl"), split="train")
+
+
+def countdown_reward(completions, numbers, target, **kwargs):
+    scores = []
+    for messages, nums, tgt in zip(completions, numbers, target):
+        text = messages[0]["content"] if isinstance(messages, list) else str(messages)
+        reward, _ = verify_countdown(text, nums, tgt)
+        scores.append(reward)
+    return scores
+
+
+grpo = GRPOTrainer(
+    model=model, processing_class=tok, peft_config=lora,
+    reward_funcs=countdown_reward, train_dataset=countdown_data,
+    args=GRPOConfig(
+        output_dir=str(run_dir / "grpo"), max_steps=100,
+        per_device_train_batch_size=8, num_generations=8,
+        gradient_accumulation_steps=2, max_completion_length=512,
+        learning_rate=5e-6, beta=0.0, scale_rewards="group", loss_type="dapo",
+        bf16=True, fp16=False, report_to="none", save_strategy="steps",
+        save_steps=25, use_vllm=True, remove_unused_columns=False,
+    ),
+)
+grpo.train()
+grpo.save_model(str(run_dir / "grpo-final"))
+```
+
+Each record in `countdown_train.jsonl` has the fields `prompt`, `numbers`, and `target`. The default `loss_type="dapo"` in TRL v1.7.0 averages over all valid tokens in the batch and avoids the length bias described in [Section 8.2.4](../08_alignment/8.2_rlhf.md#rl-verifiable-rewards). Eight samples per group make the estimates of the group mean and variance more stable.
+
+**Attack your own verifier first.** Before training, unit test it with empty strings, multiple tags, division by zero, equivalent fractions and decimals, long repetitions, and injected code. During training, monitor the share of groups that are all correct or all wrong, drift in response length, the truncation rate, and unbiased pass@$$k$$ on held-out problems. If rewards rise while held-out pass@1 stalls, check first for holes in the verifier and for training data that is too narrow.
+
 #### Convert Support Requests to JSON <a href="#ticket-json-lab" id="ticket-json-lab"></a>
 
 Someone reports, “I can't connect to the office Wi-Fi.” The person handling the request needs to know what kind of problem it is and whether it requires immediate attention. A record of such a request is also called a ticket. This experiment pairs each support request with a correct answer and teaches the model to respond with two JSON fields. `category` identifies the problem as `network`, `account`, or `hardware`. `priority` indicates urgency. Use `high` if the problem affects multiple people or completely stops work with no workaround. Otherwise, use `normal`. See [Chapter 8](../08_alignment/README.md) for guidance on choosing a method.
 
 ##### Prepare the Data
 
-Split the tickets before training so you can test the model on unfamiliar wording. From the root of this book's source repository, run the following commands to generate 108 training examples, 6 validation examples, and 18 test examples. Each split uses different descriptions of the problems and their impact. All tickets were written specifically for this small experiment.
+Split the tickets before training so you can test the model on unfamiliar wording. After restoring the script as described in [the PPO example](#ppo-capital-recipe), run the following commands from the repository root to generate 108 training examples, 6 validation examples, and 18 test examples. Each split uses different descriptions of the problems and their impact. All tickets were written specifically for this small experiment, in Chinese. The examples below are translated.
 
 ```bash
 WORK="$(mktemp -d)"
@@ -558,7 +633,7 @@ This example takes the body of a paper as input and produces a one-paragraph sum
 {"paper_id":"train-pdf","split":"train","body":"The study compared two methods for extracting tables from PDFs. The researchers annotated tables in 120 English-language papers and compared the proportion of correct extractions for the two methods. Method A achieved 89% accuracy and method B achieved 81%. The experiment did not cover scanned documents.","summary":"The study compared two PDF table extraction methods on 120 English-language papers. Method A achieved 89% accuracy, 8 percentage points higher than method B. The experiment excluded scanned documents, so whether the results generalize to scans remains to be verified."}
 ```
 
-Run the following commands from the root of this book's source repository. If you already have the MLX LM environment and model directory described above, skip installation and downloading and set `MODEL_DIR` to the existing directory.
+The data file is in Chinese, and the record above is a translation. After restoring the script and data file as described in [the PPO example](#ppo-capital-recipe), run the following commands from the repository root. If you already have the MLX LM environment and model directory described above, skip installation and downloading and set `MODEL_DIR` to the existing directory.
 
 ```bash
 PAPER_WORK="$(mktemp -d)"
@@ -616,7 +691,7 @@ To compare SFT with SFT plus GRPO on NVIDIA hardware, use the [single-GPU SFT ex
 
 ##### Submit a Gemini Supervised Fine-Tuning Job Through the API <a href="#gemini-sft-job" id="gemini-sft-job"></a>
 
-To delegate training to a cloud platform, submit a Gemini supervised fine-tuning job on Google Cloud. The data preparation script saves another copy of the same training examples as `gemini_train.jsonl` for this job. Gemini's [text training data format](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/tuning/text) uses `contents` and `parts` to represent messages and their contents. The assistant role is `model`. The user instruction below is abbreviated. The actual file retains the complete instruction.
+To delegate training to a cloud platform, submit a Gemini supervised fine-tuning job on Google Cloud. The data preparation script saves another copy of the same training examples as `gemini_train.jsonl` for this job. Gemini's [text training data format](https://docs.cloud.google.com/gemini/platform/models/capabilities/tuning/text) uses `contents` and `parts` to represent messages and their contents. The assistant role is `model`. The user instruction below is abbreviated. The actual file retains the complete instruction.
 
 ```json
 {"contents":[{"role":"user","parts":[{"text":"Convert the ticket to JSON. Ticket: I can't connect to the office Wi-Fi. The entire department is affected."}]},{"role":"model","parts":[{"text":"{\"category\":\"network\",\"priority\":\"high\"}"}]}]}
@@ -633,7 +708,7 @@ python -m pip install --upgrade google-genai
 gcloud storage cp "$WORK/data/gemini_train.jsonl" "$TRAIN_URI"
 ```
 
-Save the following code as `ticket_gemini.py`. The script uses Google's Python SDK to select Gemini 3.5 Flash, which supports supervised fine-tuning. `submit` submits the training job and prints its name. `check` retrieves its status. Once the job succeeds, the platform returns a callable address, the tuned model's inference endpoint. You can then have the original and tuned models answer the same tickets with identical inference settings. See the [Gemini supervised fine-tuning documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/tuning/supervised-tuning/use) for the API.
+Save the following code as `ticket_gemini.py`. The script uses Google's Python SDK to select Gemini 3.5 Flash, which supports supervised fine-tuning. `submit` submits the training job and prints its name. `check` retrieves its status. Once the job succeeds, the platform returns a callable address, the tuned model's inference endpoint. You can then have the original and tuned models answer the same tickets with identical inference settings. See the [Gemini supervised fine-tuning documentation](https://docs.cloud.google.com/gemini/platform/models/capabilities/tuning/supervised-tuning/use) for the API.
 
 ```python
 import argparse
@@ -708,11 +783,30 @@ python examples/ticket_post_training.py score "$WORK/data/test.jsonl" "$WORK/gem
 python examples/ticket_post_training.py score "$WORK/data/test.jsonl" "$WORK/gemini/tuned.jsonl"
 ```
 
-Gemini provides a complete training job. Once you supply the data and configuration, the platform runs the training. Before submitting, check [whether the model and region support fine-tuning](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/tuning/supervised-tuning).
+Gemini provides a complete training job. Once you supply the data and configuration, the platform runs the training. Before submitting, check [whether the model and region support fine-tuning](https://docs.cloud.google.com/gemini/platform/models/capabilities/tuning/supervised-tuning).
 
 ##### Tinker <a href="#tinker-training" id="tinker-training"></a>
 
 If you need to control sampling and loss computation in each iteration, use [Tinker](https://tinker-docs.thinkingmachines.ai/tinker/api-reference/trainingclient/). First, select a starting model supported by the service. Tinker provisions and manages compute resources and exposes separate APIs for sampling, computing gradients, and updating parameters. You can assemble these operations into your own training loop or start with a recipe from the [Tinker Cookbook](https://tinker-docs.thinkingmachines.ai/cookbook/quickstart/). After training, you can [download the LoRA adapter and convert it to a format supported by an inference framework](https://tinker-docs.thinkingmachines.ai/cookbook/deployment/basics/).
+
+#### Checks Before Fine-Tuning and Before Launch <a href="#fine-tuning-checklist" id="fine-tuning-checklist"></a>
+
+Many requests for fine-tuning have a simpler solution. Consult the following table before starting a project.
+
+| Need | Try first | When to fine-tune |
+| --- | --- | --- |
+| JSON with fixed fields or extraction into enumerated values | [Constrained decoding](../11_serving/11.7_constrained_decoding.md) in the inference engine (`json_schema`) with a strong existing model | You need to cut costs at high concurrency by distilling a large model or API into a 1.5B–7B model |
+| Questions about private knowledge, current policies, or documents | Vector retrieval ([Section 12.4](../12_encoder_models/12.4_modern_retrieval.md)) and tool calls | Domain terminology and reasoning conventions differ greatly from the pretraining distribution, and the model still misuses them after retrieval |
+| Inconsistent adherence to rules and style instructions | A shorter system prompt, a few high-quality examples, or a stronger model | Fixed rules take up thousands of tokens and make prefix latency too high, so they must move into the weights |
+| Complex math, code, or multistep reasoning with tools | A reasoning model with an appropriate thinking budget ([Section 9.5](../09_decoding/9.5_test_time_scaling.md)) | Prompting has reached its limit, and you can build a deterministic verifier that resists cheating for RLVR |
+
+If you do need to fine-tune, complete these five checks.
+
+1. **Chat template and special tokens.** For multi-turn SFT with `assistant_only_loss=True`, the chat template must contain `{% generation %}` tags, and many models ship templates without them. TRL swaps in a training template for model families it knows, such as Qwen3. For other models, add the tags yourself or use a collator that locates answers by role markers. See [Section 8.1.2](../08_alignment/8.1_sft.md). For reasoning models with `<think>...</think>`, also decide whether earlier turns keep their reasoning. When cleaning the data, remove forged end-of-turn tokens from user input, and leftover refusal boilerplate and truncated sentences from synthetic data.
+2. **Packing and example isolation.** With `packing=True`, TRL's default `bfd` strategy restarts `position_ids` for each example, and the attention implementation uses them to find the boundaries. The `wrapped` strategy joins the examples into one token stream and does not isolate them. TRL v1.7.0 vouches for `bfd` isolation only with the FlashAttention variants and warns of cross-contamination with other implementations. Before training, test with two short examples. Changing the first should leave the logits of the second unchanged. See [Section 8.1.4](../08_alignment/8.1_sft.md).
+3. **General data to limit regressions.** Avoid a training set with only one narrow format. Mix in some general instructions, multi-turn conversations, code, and safety data to reduce the loss of existing capabilities. InstructGPT mixed in 10% pretraining data during SFT, which is a reasonable starting point. Use an independent regression set to choose the proportion. See [Section 8.5.1](../08_alignment/8.5_practice.md).
+4. **Select checkpoints on the validation set and use the test set once.** For training over several epochs, set `eval_strategy="steps"` and keep the checkpoint with the best validation metric. If validation loss has started to rise, do not simply take the weights from the last step. Once you add data in response to errors on a set, that set can serve only as a validation set. Base the release decision on a separate sealed test set and a paired regression set. See [Section 8.5.5](../08_alignment/8.5_practice.md).
+5. **Launch in stages.** After offline evaluation, use shadow traffic to check output length, TTFT/TPOT, and parsing failures on the real distribution. Then run a small canary release. Finally, compare acceptance, retry, and human handoff rates in an A/B test. Anonymize errors found in production and add them to the regression set.
 
 ### A.7.5 Compare Two Serving Engines with the Same Client
 
@@ -734,12 +828,12 @@ python -m sglang.launch_server --model-path "$MODEL_DIR" \
   --context-length 2048 --mem-fraction-static 0.8 --disable-radix-cache
 ```
 
-Use a fixed version of the SGLang benchmark client for both rounds, measuring through the same OpenAI-compatible completions protocol. The `--backend vllm` option below selects the client for that protocol. The server under test can be either engine. See the [benchmarking guide](https://docs.sglang.io/docs/developer_guide/bench_serving) for the interface definition. Generate the random token workload locally without downloading a public dataset.
+Use a fixed version of the SGLang benchmark client for both rounds, measuring through the same OpenAI-compatible completions protocol. The `--backend vllm` option below selects the client for that protocol. The server under test can be either engine. See the [benchmarking guide](https://docs.sglang.io/docs/developer_guide/server_traffic) for the interface definition. The random token workload is generated locally without downloading a public dataset. The command is written for SGLang v0.5.20. Version 1.0.0 removed the older `sglang.bench_serving` entry point, and version 1.0.1 renamed the module to `sglang.benchmark.server_traffic`. The arguments used here did not change.
 
 ```bash
 export ENGINE=vllm  # Change to sglang for the second round
 for RATE in 1 2 4; do
-  python -m sglang.bench_serving \
+  python -m sglang.benchmark.serving \
     --backend vllm --base-url http://127.0.0.1:8000 \
     --model "$MODEL_DIR" --tokenizer "$MODEL_DIR" \
     --dataset-name random-ids --random-input-len 256 --random-output-len 64 \
@@ -750,7 +844,7 @@ for RATE in 1 2 4; do
 done
 ```
 
-`random-ids` uses locally generated random integer token IDs. Do not substitute `random`, which may download ShareGPT when local data is missing. See the [official data generation implementation](https://github.com/sgl-project/sglang/blob/main/python/sglang/benchmark/datasets/random.py). Decoding tokens to text and tokenizing that text again can change the length. Verify lengths against the server's actual counts.
+`random-ids` uses locally generated random integer token IDs. Do not substitute `random`, which may download ShareGPT when local data is missing. See the [official data generation implementation](https://github.com/sgl-project/sglang/blob/v0.5.20/python/sglang/benchmark/datasets/random.py). Decoding tokens to text and tokenizing that text again can change the length. Verify lengths against the server's actual counts.
 
 This workload is a capacity smoke test. Random requests with fixed lengths and enforced output budgets measure performance only. They cannot establish real-world quality or production capacity. For a formal comparison, add locally anonymized request traces that preserve input and output length distributions, arrival times, shared prefixes, and cancellation behavior. Confirm that both engines actually process the same number of tokens. Disable prefix caching for the first ablation, then enable it and replay the same real prefixes. Report cold-cache and warm-cache results separately.
 
@@ -813,4 +907,4 @@ First, determine whether failed examples reveal a genuine capability gap. Then c
 
 These considerations correspond to [vLLM prefix caching](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/), [quantization support](https://docs.vllm.ai/en/latest/features/quantization/), [parallel deployment](https://docs.vllm.ai/en/latest/serving/parallelism_scaling/), [prefill/decode disaggregation](https://docs.vllm.ai/en/latest/features/disagg_prefill/), and [speculative decoding](https://docs.vllm.ai/en/latest/features/speculative_decoding/). Follow [Section 11.13](../11_serving/11.13_best_practices.md) to fix serving objectives first, then add optimizations individually. If complexity increases without reducing the cost per request that meets the requirements, keep the simpler configuration.
 
-Chapter-by-chapter framework symbols, configuration keys, and pinned engine flags have been moved to [Appendix A.9](a9_impl_reference.md).
+[Appendix A.9](a9_impl_reference.md) lists the framework source classes, configuration keys, and version-pinned parameters mentioned in the main chapters.

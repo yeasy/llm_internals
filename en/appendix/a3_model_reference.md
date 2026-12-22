@@ -1,79 +1,64 @@
 ## A.3 Quick Reference for Major Model Specifications
 
-> For model details that change frequently, such as context windows, pricing, and release dates for GPT, Claude, Gemini, and Llama, consult the official model pages, pricing pages, and release notes. This table provides a technical snapshot for readers. See [A.5](a5_volatile_facts.md) for the 30-day verification requirement.
+This appendix lists representative models from the main text in two tables. Table A-1 gives the architectural configurations of open-weight models, which you can use directly to estimate parameter counts and KV cache size. Table A-2 records the main milestones for closed-source models. The rest of the appendix contains the parameter calculations moved from the chapters.
 
-| Model | Release Date | Architecture | Parameters | Layers | Hidden Dimension | Attention Heads | Context Length | Key Features |
-|------|---------|---------|-------|------|---------|---------|-----------|---------|
-| Transformer | 2017.06 | Enc-Dec | 65M/213M | 6 | 512/1024 | 8/16 | - | Original architecture |
-| BERT-Base | 2018.10 | Encoder | 110M | 12 | 768 | 12 | 512 | MLM + NSP |
-| BERT-Large | 2018.10 | Encoder | 340M | 24 | 1024 | 16 | 512 | MLM + NSP |
-| GPT-2 | 2019.02 | Decoder | 1.5B | 48 | 1600 | 25 | 1024 | Autoregressive LM |
-| T5-Large | 2019.10 | Enc-Dec | 770M | 24 | 1024 | 16 | 512 | Text-to-text. The arXiv preprint appeared in 2019.10, followed by formal publication in 2020 |
-| GPT-3 | 2020.05 | Decoder | 175B | 96 | 12288 | 96 | 2048 | Few-shot learning |
-| Llama 2-7B | 2023.07 | Decoder | 7B | 32 | 4096 | 32 | 4096 | RoPE |
-| Llama 2-70B | 2023.07 | Decoder | 70B | 80 | 8192 | 64 | 4096 | GQA (8 KV heads) |
-| Llama 3-8B | 2024.04 | Decoder | 8B | 32 | 4096 | 32 | 8192 | 128K vocabulary |
-| Llama 3-70B | 2024.04 | Decoder | 70B | 80 | 8192 | 64 | 8192 | GQA |
-| Llama 3.1-405B | 2024.07 | Decoder | 405B | 126 | 16384 | 128 | 128K | GQA (8 KV heads). Open-weight model approaching GPT-4 performance |
-| GPT-4o mini | 2024.07 | Decoder | Undisclosed | - | - | - | 128K | High performance per dollar |
-| Claude 3.5 Sonnet | 2024.06 | Decoder | Undisclosed | - | - | - | 200K | Artifacts and, starting with the 2024.10 update, Computer Use. Retired on 2025-10-28 |
-| o1 | 2024.12 | Decoder | Undisclosed | - | - | - | 200K | Inference-time compute scaling |
-| o1-mini | 2024.09.12 | Decoder | Undisclosed | - | - | - | 128K | Lightweight reasoning. o3-mini is on the deprecation list. For new projects, consider current GPT-5.x models first |
-| Qwen 2.5-72B | 2024.09 | Decoder | 72B | 80 | 8192 | 64 | 128K | Multilingual support, coding, and math |
-| Mistral 7B | 2023.09 | Decoder | 7B | 32 | 4096 | 32 | 32K | Sliding-window attention |
-| DeepSeek-V3 | 2024.12 | MoE-Dec | 671B (37B active) | 61 | 7168 | 128 | 128K | MoE + FP8 |
-| DeepSeek-R1 | 2025.01.20 | MoE-Dec | 671B (37B active) | 61 | 7168 | 128 | 128K | Cold start + multistage training |
-| Claude 3.7 Sonnet | 2025.02.24 | Decoder | Undisclosed | - | - | - | 200K | Hybrid reasoning. Retired on 2026-02-19 |
-| Claude Opus 4 | 2025.05 | Decoder | Undisclosed | - | - | - | 200K | Multimodal and agent capabilities. Retired from the Claude API on 2026-06-15 |
-| Claude Sonnet 4.5 | 2025.09.29 | Decoder | Undisclosed | - | - | - | 200K | High-performance reasoning. Retired from the Claude API on 2026-11-30. Anthropic recommends Sonnet 5.6 as a replacement |
-| Claude Haiku 4.5 | 2025.10.15 | Decoder | Undisclosed | - | - | - | 200K | Fast and lightweight. Superseded by Haiku 5.5 and listed as legacy on the official model page |
-| Gemini 2.5 Pro | 2025.03.25 Experimental, 2025.06.17 stable GA | Multimodal | Undisclosed | - | - | - | 1M | Natively multimodal. Deprecated. Requests automatically redirect to `gemini-3.8-flash` starting 2026-12-01 |
-| Gemini 3 Pro Preview | 2025.11.18 | Multimodal | Undisclosed | - | - | - | 1M | Official documentation lists the shutdown date as 2026-03-09 |
-| Gemini 3.1 Pro Preview | 2026.02.19 | Multimodal | Undisclosed | - | - | - | 1M | Still in preview. The official deprecation page lists no shutdown date. Gemini 4 is the current generation |
-| Gemini 3.5 Flash | 2026.05.19 | Multimodal | Undisclosed | - | - | - | 1,048,576 | Stable ID `gemini-3.5-flash`. Maximum output of 65,536 tokens. Supports agents, coding, and multimodal tasks. Deprecated as of 2026-10-08, with requests automatically redirected to `gemini-3.6-flash` |
-| Gemini 4 Argon | 2026.10.13 | Multimodal | Undisclosed | - | - | - | 1M | Stable ID `gemini-4-argon`. Deprecated. Requests automatically redirect to `gemini-4-carbon` starting 2026-12-15. Google describes it as an efficient Gemini 4 frontier reasoning model that responds faster and uses fewer tokens per turn than Carbon. Maximum output of 64K tokens by default or up to 1M with long decode |
-| Gemini Carbon | 2026.11.10 | Multimodal | Undisclosed | - | - | - | 1M | Stable ID `gemini-4-carbon`. Google describes it as its most capable reasoning model. Maximum output of 64K tokens by default or up to 1M with long decode |
-| Gemini Hydrogen | 2026.11.12 | Multimodal | Undisclosed | - | - | - | 1M | Stable ID `gemini-4-hydrogen`. Balances speed and efficiency for everyday coding and agent workflows. Maximum output of 64K tokens by default or up to 1M with long decode |
-| Gemini Neon | 2026.11.18 | Multimodal | Undisclosed | - | - | - | 1M | Stable ID `gemini-4-neon`. Frontier-level capabilities and fast end-to-end task completion. Maximum output of 64K tokens by default or up to 1M with long decode |
-| Gemini Helium | 2026.12.18 | Multimodal | Undisclosed | - | - | - | 1M | Stable ID `gemini-helium`. Succeeds Hydrogen for high-volume workloads, parallel subagents, and complex everyday tasks. Maximum output of 64K tokens by default |
-| o3 | 2025.04 | Decoder | Undisclosed | - | - | - | 200K | Reasoning model |
-| Claude Opus 4.6 | 2026.02.05 | Decoder | Undisclosed | - | - | - | 1M | Enhanced reasoning. Listed as legacy on the official model page |
-| Claude Sonnet 4.6 | 2026.02.17 | Decoder | Undisclosed | - | - | - | 1M | Long-context support. Listed as legacy on the official model page |
-| Claude Opus 4.7 | 2026.04.16 | Decoder | Undisclosed | - | - | - | 1M | Software engineering, visual understanding, and complex multistep tasks. Listed as legacy on the official model page |
-| Claude Opus 4.8 | 2026.05.28 | Decoder | Undisclosed | - | - | - | 1M | Latest Opus generation at release. Superseded by Opus 5 in 2026-07 and listed as legacy on the official model page. 128K output, Adaptive Thinking, and fast mode |
-| Claude Fable 5 | 2026.06.09 | Decoder | Undisclosed | - | - | - | 1M | Most capable widely available model at release. 128K output, always-on Adaptive Thinking, \$10/\$50. Access to Fable 5 and Mythos 5 resumed on 2026-07-01. Listed as legacy after Fable 5.1 superseded it on 2026-09-01 |
-| Claude Fable 5.1 | 2026.09.01 | Decoder | Undisclosed | - | - | - | 1M | Most capable widely available model at release (`claude-fable-5-1`). 128K output, always-on Adaptive Thinking, \$10/\$50. Cache hits cost 2.5% of the base input rate. Mythos 5.1, released the same day, is now available only to organizations verified through Anthropic’s verification program. Listed as legacy after Fable 5.2 superseded it on 2026-11-09 |
-| Claude Fable 5.2 | 2026.11.09 | Decoder | Undisclosed | - | - | - | 1M | Currently the most capable widely available model (`claude-fable-5-2`). 128K output, always-on Adaptive Thinking, \$8/\$40. Cache hits cost 2.5% of the base input rate. Mythos 5.2, released the same day, is available only to organizations verified through Anthropic’s verification program |
-| Claude Mythos 5 | 2026.06.09 | Decoder | Undisclosed | - | - | - | 1M | Same specifications and pricing as Fable 5, with always-on Adaptive Thinking. Now available only to organizations verified through Anthropic’s verification program. Access resumed on 2026-07-01 |
-| Claude Sonnet 5 | 2026.06.30 | Decoder | Undisclosed | - | - | - | 1M | 128K output. Adaptive Thinking enabled by default. Model ID `claude-sonnet-5`. Superseded by Sonnet 5.5 in 2026-09 and listed as legacy on the official model page |
-| Claude Opus 5 | 2026.07.24 | Decoder | Undisclosed | - | - | - | 1M | Superseded Opus 4.8. Superseded in turn by Opus 5.5 in 2026-09 and listed as legacy on the official model page. 128K output, Adaptive Thinking enabled by default. Model ID `claude-opus-5` |
-| Claude Opus 5.5 | 2026.09.22 | Decoder | Undisclosed | - | - | - | 1M | Superseded by Opus 5.6 in 2026-12 and listed as legacy on the official model page. 128K output. Adaptive Thinking is always on and cannot be disabled. Default effort is medium. \$4/\$20. Model ID `claude-opus-5-5` |
-| Claude Sonnet 5.5 | 2026.09.28 | Decoder | Undisclosed | - | - | - | 1M | Superseded by Sonnet 5.6 in 2026-12 and listed as legacy on the official model page. 128K output, Adaptive Thinking enabled by default. \$2/\$10. Same tokenizer as Sonnet 5. Model ID `claude-sonnet-5-5` |
-| Claude Haiku 5.5 | 2026.10.07 | Decoder | Undisclosed | - | - | - | 1M | Current Haiku generation, designed for high-throughput, low-latency tasks. 128K output, Adaptive Thinking, medium effort by default. Starting at \$0.10/\$0.50. Model ID `claude-haiku-5-5` |
-| Claude Opus 5.6 | 2026.12.21 | Decoder | Undisclosed | - | - | - | 1M | Current Opus generation. 128K output. Adaptive Thinking is always on and cannot be disabled. Default effort is medium. \$4/\$20. Model ID `claude-opus-5-6` |
-| Claude Sonnet 5.6 | 2026.12.21 | Decoder | Undisclosed | - | - | - | 1M | Current Sonnet generation. 128K output. Adaptive Thinking is always on and cannot be disabled. Default effort is medium. \$2/\$10. Model ID `claude-sonnet-5-6` |
-| Llama 4 Scout | 2025.04 | MoE-Dec | 109B total / 17B active | - | - | - | 10M | MoE architecture |
-| Llama 4 Maverick | 2025.04 | MoE-Dec | 400B total / 17B active | - | - | - | 1M | MoE architecture |
-| GPT-5 | 2025.08.07 | Decoder | Undisclosed | - | - | - | 400,000 | Reasoning over text and image inputs |
-| GPT-5.1 | 2025.11 | Decoder | Undisclosed | - | - | - | 400,000 | Incremental update |
-| GPT-5.2 | 2025.12.11 | Decoder | Undisclosed | - | - | - | 400,000 | Flagship reasoning model |
-| GPT-5.3-Codex | 2026.02.05 | Decoder | Undisclosed | - | - | - | 400,000 | Codex coding model |
-| GPT-5.4 | 2026.03.05 | Decoder | Undisclosed | - | - | - | 1,050,000 | Integrated reasoning and coding |
-| GPT-5.4 mini | 2026.03 | Decoder | Undisclosed | - | - | - | 400,000 | High performance per dollar |
-| GPT-5.4 nano | 2026.03 | Decoder | Undisclosed | - | - | - | 400,000 | Ultralightweight |
-| GPT-5.5 | 2026.04.23 | Decoder | Undisclosed | - | - | - | 1,050,000 | Flagship at release. Superseded by the GPT-5.6 family in 2026-07. Standard short-context pricing of \$5/\$30, with a long-context surcharge for inputs >272K tokens |
-| GPT-5.6 Sol | 2026.07.09 | Decoder | Undisclosed | - | - | - | 1,050,000 | Frontier performance tier. Maximum output of 128K tokens. The `gpt-5.6` alias points to Sol. Responses/Chat Completions/Batch |
-| GPT-5.6 Terra | 2026.07.09 | Decoder | Undisclosed | - | - | - | 1,050,000 | Balances capability and cost. Maximum output of 128K tokens. Responses/Chat Completions/Batch |
-| GPT-5.6 Luna | 2026.07.09 | Decoder | Undisclosed | - | - | - | 1,050,000 | For high-throughput, cost-sensitive workloads. Maximum output of 128K tokens. Responses/Chat Completions/Batch |
-| GPT-6 Astra | 2026.09.03 | Decoder | Undisclosed | - | - | - | 1,050,000 | Listed first in the official catalog at release. Superseded by GPT-6.2 Astra on 2026-11-17. Maximum output of 128K tokens. \$10/\$50 |
-| GPT-6 Luna | 2026.09.22 | Decoder | Undisclosed | - | - | - | 1,050,000 | For cost-sensitive, high-volume workloads. Maximum output of 128K tokens. \$0.10/\$0.50 |
-| GPT-6.1 Sol | 2026.09.29 | Decoder | Undisclosed | - | - | - | 1,050,000 | Near-Astra capabilities at lower cost. Maximum output of 128K tokens. \$2/\$10 |
-| GPT-6.1 Terra | 2026.10.26 | Decoder | Undisclosed | - | - | - | 1,050,000 | Visual reasoning, precise computer use, and natural writing. Maximum output of 128K tokens. \$1/\$5 |
-| GPT-6.2 Astra | 2026.11.17 | Decoder | Undisclosed | - | - | - | 1,050,000 | Formerly the recommended starting point in the official catalog. Maximum output of 128K tokens. \$8/\$40 |
-| GPT-6.2 Sol | 2026.11.17 | Decoder | Undisclosed | - | - | - | 1,050,000 | Everyday coding and large-scale agent workloads. Maximum output of 128K tokens. \$2/\$10 |
-| GPT-6.3 Astra | 2026.12.11 | Undisclosed | Undisclosed | - | - | - | 1,050,000 | Recommended starting point in the official catalog. Maximum output of 128K tokens. Standard short-context pricing of \$8/\$40 |
+> Model catalogs, model IDs, retirement dates, and API prices for closed-source models change quickly. Rely on [A.5](a5_volatile_facts.md) for these.
 
-Table A-1. Quick reference for major Transformer model specifications
+### A.3.1 Architectures of Major Open-Weight Models
+
+The table focuses on open-weight models analyzed in Chapters 12 through 14. For encoder-decoder models, layer counts are written as `encoder layers+decoder layers`. MoE models list both total parameters and active parameters per token. A dash (`—`) marks dimensions not disclosed in public configuration files or technical reports.
+
+| Model | Release Date | Architecture | Total / Active Parameters | Layers | Hidden Width | Q / KV Heads | Context Length | Key Features |
+| --- | --- | --- | --- | --- | ---: | --- | --- | --- |
+| Transformer Base / Big | 2017.06 | Enc-Dec | 65M / 213M (all active) | 6+6 | 512 / 1,024 | 8/8, 16/16 | — | Original architecture, sinusoidal positional encoding, Post-LN |
+| BERT-Base / Large | 2018.10 | Encoder | 110M / 340M (all active) | 12 / 24 | 768 / 1,024 | 12/12, 16/16 | 512 | MLM + NSP, learned position and segment embeddings |
+| RoBERTa-Base | 2019.07 | Encoder | 125M (all active) | 12 | 768 | 12 / 12 | 512 | No NSP, dynamic masking, 50K byte-level BPE vocabulary |
+| ALBERT-Base | 2019.09 | Encoder | 12M (all active) | 12 (1 shared layer) | 768 (E=128) | 12 / 12 | 512 | Factorized embeddings + parameter sharing across layers |
+| ModernBERT-Base | 2024.12 | Encoder | 149M (all active) | 22 | 768 | 12 / 12 | 8,192 | RoPE with two base frequencies, GeGLU, 1 global layer in every 3 with a 128-token sliding window in the rest |
+| GPT-2 XL | 2019.02 | Decoder | 1.56B (all active) | 48 | 1,600 | 25 / 25 | 1,024 | Pre-LN, GELU, learned position table |
+| T5-Base / Large | 2019.10 | Enc-Dec | 223M / 738M (all active) | 12+12 / 24+24 | 768 / 1,024 | 12/12, 16/16 | 512 (training) | Text-to-text, RMSNorm, bucketed relative position biases |
+| Llama 2-7B / 70B | 2023.07 | Decoder | 6.7B / 70B (all active) | 32 / 80 | 4,096 / 8,192 | 32/32, 64/8 | 4,096 | Pre-RMSNorm, RoPE, SwiGLU. GQA introduced in 70B |
+| Llama 3-8B / 70B | 2024.04 | Decoder | 8.0B / 70.6B (all active) | 32 / 80 | 4,096 / 8,192 | 32/8, 64/8 | 8,192 | 128K vocabulary, GQA, RoPE base frequency of 500,000 |
+| Llama 3.1-405B | 2024.07 | Decoder | 405.9B (all active) | 126 | 16,384 | 128 / 8 | 128K | Piecewise RoPE scaling, dense open-weight flagship |
+| Llama 4 Scout | 2025.04 | MoE-Dec | 109B / 17B | 48 | 5,120 | 40 / 8 | 10M | 1 of 16 routed experts + 1 shared, iRoPE (1 layer in every 4 without RoPE) |
+| Llama 4 Maverick | 2025.04 | MoE-Dec | 400B / 17B | 48 | 5,120 | 40 / 8 | 1M | 1 of 128 routed experts + 1 shared, natively multimodal |
+| Mistral 7B | 2023.09 | Decoder | 7.2B (all active) | 32 | 4,096 | 32 / 8 | 8,192 | GQA + sliding-window attention (window of 4,096) |
+| Mixtral 8x7B | 2023.12 | MoE-Dec | 46.7B / 12.9B | 32 | 4,096 | 32 / 8 | 32K | 2 of 8 routed experts, same attention dimensions as Mistral 7B |
+| Gemma 2-27B | 2024.06 | Decoder | 27B (all active) | 46 | 4,608 | 32 / 16 | 8,192 | GeGLU, RMSNorm before and after each sublayer, soft caps on attention and output logits, alternating sliding-window and global layers |
+| Gemma 3-27B | 2025.03 | Decoder | 27B (all active) | 62 | 5,376 | 32 / 16 | 128K | Multimodal, QK-Norm, two RoPE base frequencies, sliding-window and global layers at 5:1 |
+| DeepSeek-V3 / R1 | 2024.12 / 2025.01 | MoE-Dec | 671B / 37B | 61 | 7,168 | 128 (MLA) | 128K | MLA (512-dimensional latent vector), 8 of 256 experts + 1 shared, FP8, MTP. R1 is the reasoning model trained with RL |
+| DeepSeek-V4-Pro | 2026.04 (preview) / 08 (official) | MoE-Dec | 1.6T / 49B | 61 | 7,168 | 128 / 1 ($$d_h=512$$) | 1M | CSA/HCA hybrid attention, 6 of 384 experts + 1 shared, mHC residual connections, Muon optimizer, MIT license |
+| DeepSeek-V4-Flash | 2026.04 (preview) / 07 (official) | MoE-Dec | 284B / 13B | 43 | 4,096 | 64 / 1 ($$d_h=512$$) | 1M | Same architecture as V4-Pro, 6 of 256 experts + 1 shared, MIT license |
+| Qwen 2.5-72B | 2024.09 | Decoder | 72.7B (all active) | 80 | 8,192 | 64 / 8 | 128K | GQA, biases retained in Q, K, and V, stronger multilingual and coding performance |
+| Qwen3-235B-A22B | 2025.04 | MoE-Dec | 235B / 22B | 94 | 4,096 | 64 / 4 | 32K (128K with YaRN) | 8 of 128 experts, no shared experts, QK-Norm, thinking mode switched within one set of weights |
+| Qwen3.5-397B-A17B | 2026.02 | Hybrid MoE-Dec | 397B / 17B | 60 (45 linear + 15 full) | 4,096 | 32 / 2 ($$d_h=256$$, full attention layers) | 256K (extensible to about 1M) | Gated DeltaNet and gated full attention at 3:1, 10 of 512 experts + 1 shared |
+| Qwen4-35B-A3B | 2026.12 | Hybrid MoE-Dec | 35B / 3B (plus 20B n-gram + 2B MTP) | 40 (30 linear + 10 sparse) | 2,048 | 16 / 2 ($$d_h=256$$, sparse attention layers) | 1M | Gated DeltaNet alternating with Qwen Sparse Attention, 8 of 256 experts + 1 shared, conditional memory embeddings, Apache 2.0 |
+| Kimi K2 | 2025.07 | MoE-Dec | 1T / 32B | 61 | 7,168 | 64 (MLA) | 128K | 8 of 384 routed experts + 1 shared, dense first layer, trained with MuonClip |
+| Kimi K3 | 2026.07 (open weights) | Hybrid MoE-Dec | 2.8T / 104B | 93 (69 KDA + 24 Gated MLA) | 7,168 | 96 ($$d_h=128$$) | 1M | No explicit positional encoding (NoPE), 16 of 896 experts + 2 shared, native vision |
+| gpt-oss-120b | 2025.08 | MoE-Dec | 116.8B / 5.13B | 36 | 2,880 | 64 / 8 ($$d_h=64$$) | 128K | MoE with 4 of 128 experts, 18 banded and 18 dense layers alternating, attention sinks |
+
+Table A-1: Architectures and parameter counts of major open-weight models, from official `config.json` files, technical reports, or model cards. The T5-Large count comes from the released weights. The paper gives 770M, and the release date is that of the arXiv preprint. The Mistral 7B context length comes from Table 1 of the paper. The released configuration sets `max_position_embeddings` to 32,768. Developers differ on whether active parameters include the input embeddings (see [Section 13.3.5](../13_decoder_models/13.3_deepseek_gemini.md)).
+
+### A.3.2 Milestones for Representative Closed-Source Models
+
+Closed-source models usually do not disclose layer counts, hidden widths, or parameter counts. The table lists only representative milestones. For currently available models, deprecation status, and prices, see the [A.5 volatile facts table](a5_volatile_facts.md).
+
+| Model | Release Date | Form and Disclosed Architecture | Context Length | Main Changes |
+| --- | --- | --- | --- | --- |
+| GPT-3 175B | 2020.05 | Dense decoder (96 layers, $$d=12{,}288$$) | 2,048 | Few-shot in-context learning at scale. The paper discloses the full configuration |
+| GPT-4 / GPT-4o | 2023.03 / 2024.05 | Multimodal (details undisclosed) | 8K / 128K | Image input. GPT-4o supports real-time interaction over text, images, and audio |
+| o1 / o3 | 2024.12 / 2025.04 | Reasoning models (details undisclosed) | 200K | Large-scale reinforcement learning and test-time compute scaling |
+| GPT-5 / GPT-5.4 / GPT-5.6 | 2025.08–2026.07 | Multimodal reasoning (details undisclosed) | 400K–1,050K | Combine regular chat and reasoning. From 5.6 on, three tiers (Sol, Terra, and Luna) with a maximum output of 128K |
+| GPT-6 / GPT-6.3 Astra | 2026.09–2026.12 | Multimodal reasoning (details undisclosed) | 1,050K | Current OpenAI flagship generation. The catalog recommends 6.3 Astra as the starting point |
+| Claude 3.5 / 3.7 Sonnet | 2024.06 / 2025.02 | Multimodal (details undisclosed) | 200K | Coding and tool use. 3.7 introduced hybrid reasoning (both retired) |
+| Claude Opus 4–4.8 | 2025.05–2026.05 | Multimodal (details undisclosed) | 200K–1M | Longer contexts and Adaptive Thinking. 4 and 4.1 are retired, 4.5 is deprecated, and 4.6 through 4.8 are listed as legacy |
+| Claude Fable 5.2 / Opus 5.6 / Sonnet 5.6 / Haiku 5.5 | 2026.10–2026.12 | Multimodal (details undisclosed) | 1M | Anthropic’s current main generation (128K output). Mythos models have the same specifications but are limited to invited, verified organizations |
+| Gemini 1.5 Pro / Flash | 2024.02 / 2024.05 | Pro is an MoE decoder. Flash is a dense decoder with parallel branches | 1M–2M | Native multimodality and million-token contexts |
+| Gemini 2.5 Pro | 2025.03–06 | Natively multimodal sparse MoE decoder | 1M | The report states that the whole family uses sparse MoE and that Flash and smaller models train through distillation (now deprecated) |
+| Gemini 3.5 / 3.8 Flash | 2026.05–09 | Natively multimodal (details undisclosed) | 1M | High-throughput Flash models for coding and agents. 3.5 is deprecated and automatically routed to 3.6. 3.8 is the stable version |
+| Gemini Carbon / Neon / Helium | 2026.11–2026.12 | Natively multimodal (details undisclosed) | 1M | Current Gemini generation. Carbon is the flagship reasoning model, and Helium succeeds Hydrogen for high-volume workloads. Default output of 64K, or up to 1M with long decode |
+
+Table A-2: Milestones for representative closed-source models. The table includes older models. When selecting a model, check the current catalog and deprecation status in [A.5](a5_volatile_facts.md).
 
 ### Key Abbreviations
 
@@ -82,11 +67,12 @@ Table A-1. Quick reference for major Transformer model specifications
 - **MLM**: Masked language modeling
 - **NSP**: Next sentence prediction
 - **GQA**: Grouped-query attention
+- **MLA**: Multi-head latent attention
 - **RoPE**: Rotary position embedding
 
-### Using the Table
+### Using the Tables
 
-- Use the parameter counts and context lengths primarily to get a sense of scale. For closed-source models that change rapidly, also consult the official model and pricing pages and the timelines in the main text.
+- Use the configurations in Table A-1 to estimate parameter counts, weight memory, and KV cache per token. For the methods, see [A.1](a1_math_basics.md) and [Section 10.2](../10_inference_optimization/10.2_kv_cache.md).
 
 ### Detailed Parameter Counts Moved from the Main Text
 
@@ -103,7 +89,7 @@ The configuration uses `d_model = 4096`, 32 layers, an MLP intermediate dimensio
 
 #### Section 3.2.4: Total Parameter Count for GPT-2 Small
 
-The widely cited “117M” for GPT-2 small comes from the first version of the paper. Summing the publicly released weights gives 124,439,808 parameters. OpenAI’s later model card also uses 124M. This book consistently uses the sum of the individual components.
+The widely cited “117M” for GPT-2 small is wrong. In the README of its [gpt-2 repository](https://github.com/openai/gpt-2), OpenAI states that the parameter counts in the paper and earlier blog posts were in error. Summing the publicly released weights gives 124,439,808 parameters. OpenAI’s model card also gives 124M. This book consistently uses the sum of the individual components.
 
 #### Section 3.4.4: Parameters in One FFN Layer of GPT-3 175B
 
@@ -151,7 +137,7 @@ The compression factor is $$d/(2r)$$. It is 256× at $$r=8$$, 128× at $$r=16$$,
 
 #### Section 9.6.3: Deriving the 2.3× to 3× Net Speedup from Diffusion with MoE
 
-> **Advanced: MoE further reduces the speedup.** Diffusion yields a net speedup of about 2.3× to 3× for MoE models, compared with 15× to 20× for dense models. At each autoregressive decoding step, each layer reads only the 8 active experts. Each of the 256 positions on the canvas selects 8 experts. If routing is approximately uniform, the probability that no position selects a given expert is `(1 − 8/128)²⁵⁶ ≈ 7 × 10⁻⁸`. Each forward pass therefore reads nearly all 128 experts. A rough bandwidth-bound estimate puts the FP8 weight reads for a canvas forward pass at 25.2 GB, taking about `25.2 ÷ 3,350 ≈ 7.5 ms`. Autoregressive decoding with the same model reads only 3.8 GB, taking about 1.1 ms. Each forward pass costs about 6.6× as much and yields 15 to 20 tokens. The net speedup is about `15 ÷ 6.6` to `20 ÷ 6.6`, or 2.3× to 3×. This estimate ignores KV reads, the encoder forward pass, and kernel overhead. It illustrates only the order of magnitude. Sparse models already read fewer weights, leaving less room for diffusion to improve performance than in dense models.
+> **Advanced: MoE models gain less.** Diffusion yields a net speedup of about 2.3× to 3× for MoE models, compared with 15× to 20× for dense models. At each autoregressive decoding step, each layer reads only the 8 active experts. Each of the 256 positions on the canvas selects 8 experts. If routing is approximately uniform, the probability that no position selects a given expert is `(1 − 8/128)²⁵⁶ ≈ 7 × 10⁻⁸`. Each forward pass therefore reads nearly all 128 experts. A rough bandwidth-bound estimate puts the FP8 weight reads for a canvas forward pass at 25.2 GB, taking about `25.2 ÷ 3,350 ≈ 7.5 ms`. Autoregressive decoding with the same model reads only 3.8 GB, taking about 1.1 ms. Each forward pass costs about 6.6× as much and yields 15 to 20 tokens. The net speedup is about `15 ÷ 6.6` to `20 ÷ 6.6`, or 2.3× to 3×. This estimate ignores KV reads, the encoder forward pass, and kernel overhead. It illustrates only the order of magnitude. Sparse models already read fewer weights, so diffusion saves a smaller proportion than it does in dense models.
 
 #### Sections 10.1.2 and 10.6.2: Two Ways to Estimate Critical Batch Size
 
@@ -178,7 +164,7 @@ Table 3-25 in Section 3.8.7 gives the configuration: `d_model = 4096`, `n_kv = 8
 | `W_down` | `[14336, 4096]` | 58,720,256 | 18,432 | 117,440,512 | 589,824 | 0.50% |
 | Total per layer (seven projections) | | 218,103,808 | 81,920 | 436,207,616 | 2,621,440 | 0.60% |
 
-Parameters, FLOPs, and LoRA overhead for the seven linear projections in one Llama 3 8B layer.
+Table A-3: Parameters, FLOPs, and LoRA overhead for the seven linear projections in one Llama 3 8B layer.
 
 - Multiplication by the weights takes `2 × 4096 × (4096 + 4096 + 2 × 1024 + 3 × 14336) = 2 × 4096 × 53,248 = 436,207,616` operations per token per layer. Across 32 layers, the count is `1.396 × 10¹⁰`, twice the 6.98 billion matrix parameters. The LM head adds `2 × 4096 × 128,256 ≈ 1.05 × 10⁹` operations per sampling position.
 - The base model has 8,030,261,248 parameters, occupying 16.06 GB in BF16/FP16.
@@ -215,7 +201,7 @@ $$
 | NSP head | `2 × 768 + 2` | 1,538 | — |
 | Including both pretraining heads | — | 110,106,428 | — |
 
-BERT-Base parameter counts by component. The total including the pretraining heads matches the parameter count in the tensor metadata for `google-bert/bert-base-uncased`. Applying the same calculation with `H = 1024`, `L = 24`, and an FFN intermediate dimension of 4,096 gives 335,141,888 parameters for the BERT-Large base model. Adding 1,082,170 for the MLM head and 2,050 for the NSP head gives 336,226,108, again matching the released weights. The paper’s 340M is a rounded figure.
+Table A-4: BERT-Base parameter counts by component. The total including the pretraining heads matches the parameter count in the tensor metadata for `google-bert/bert-base-uncased`. Applying the same calculation with `H = 1024`, `L = 24`, and an FFN intermediate dimension of 4,096 gives 335,141,888 parameters for the BERT-Large base model. Adding 1,082,170 for the MLM head and 2,050 for the NSP head gives 336,226,108, again matching the released weights. The paper’s 340M is a rounded figure.
 
 Applying the same per-layer formula to GPT-3 Small gives the same backbone count of `12 × 7,087,872 = 85,054,464`. Adding `50257 × 768 + 2048 × 768 = 40,170,240` for the token and position embedding tables gives 125,224,704, or the 125M reported in the GPT-3 paper.
 
@@ -251,9 +237,9 @@ The entire embedding stage uses a width of `E = 128`. Only the final `[128, 768]
 | pooler | `768² + 768` | 590,592 |
 | Base model total | — | 11,683,584 |
 
-ALBERT-base parameter counts by component. The total agrees with the paper’s 12M. The 108M that the ALBERT paper reports for BERT-base and the 110M in the BERT paper refer to the same model. Adding 158,688 parameters for the MLM head gives 11,842,272, matching the tensor metadata for `albert/albert-base-v2`. The MLM head has three components: the `H → E` transformation with `768 × 128 + 128 = 98,432` parameters, LayerNorm with `2 × 128 = 256`, and two `[30000]` vocabulary bias vectors stored separately in the checkpoint (`predictions.bias` and `predictions.decoder.bias`), totaling 60,000. The projection back to the vocabulary shares its matrix with the token embedding table, so it adds no parameters. At `H = 4096`, embedding factorization reduces the count from 122,880,000 to 4,364,288.
+Table A-5: ALBERT-base parameter counts by component. The total agrees with the paper’s 12M. The 108M that the ALBERT paper reports for BERT-base and the 110M in the BERT paper refer to the same model. Adding 158,688 parameters for the MLM head gives 11,842,272, matching the tensor metadata for `albert/albert-base-v2`. The MLM head has three components: the `H → E` transformation with `768 × 128 + 128 = 98,432` parameters, LayerNorm with `2 × 128 = 256`, and two `[30000]` vocabulary bias vectors stored separately in the checkpoint (`predictions.bias` and `predictions.decoder.bias`), totaling 60,000. The projection back to the vocabulary shares its matrix with the token embedding table, so it adds no parameters. At `H = 4096`, embedding factorization reduces the count from 122,880,000 to 4,364,288.
 
-#### Sections 12.3.1 and 12.3.6: Two Ways to Estimate Compute per Forward Pass
+#### Sections 12.3.1 and 12.4.3: Two Ways to Estimate Compute per Forward Pass
 
 `24Td²L + 4T²dL` counts only the six weight matrices, excluding biases and LayerNorm. For BERT-Base processing 512 tokens, the weight term contributes 87.0 GFLOPs and the attention term 9.7 GFLOPs, for a total of 96.6 GFLOPs. At 4,096 tokens, the two terms are 696 and 618 GFLOPs, respectively. The formula `2 × non-embedding parameters × token count` includes biases and LayerNorm, adding 9,984 parameters per layer beyond `12d²`. This raises the weight term by 0.14% to 87.1 GFLOPs. The retrieval cost table uses the latter method.
 
@@ -269,7 +255,7 @@ $$
 
 Each term is “number of blocks × 64 query tokens per block × keys read per token.” This reduces the score count by a factor of 6.59 from the full matrix’s 16,777,216 entries. With 12 heads in fp16, the scores occupy 58.3 MiB. The abstract’s claim that BigBird can handle sequences “8 times as long” compares its capacity with the previous length limit. It does not describe the score reduction factor for this configuration.
 
-#### Section 12.3.5: ModernBERT-base’s 149M Parameters
+#### Section 12.4.1: ModernBERT-base’s 149M Parameters
 
 Each layer has four bias-free linear layers and two LayerNorm modules with weights only. The linear layers are `Wqkv[768, 2304]`, `Wo[768, 768]`, the GeGLU up-projection `Wi[768, 2304]` (its output splits in half, with one half passing through the activation and the other serving as the gate), and the down-projection `[1152, 768]`. The total is `768 × 2304 + 768² + 768 × 2304 + 1152 × 768 + 2 × 768 = 5,015,040`.
 
@@ -293,7 +279,7 @@ Each layer has $$12d^2$$ weights (four square attention matrices totaling $$4d^2
 | Linear layer biases $$9Ld$$ | 82,944 | 691,200 | 10,616,832 |
 | Total | 116,534,784 | 1,557,611,200 | 174,604,259,328 |
 
-Parameter counts by component for three GPT generations. GPT-1 uses Post-Norm, with 2 LayerNorm modules per layer and 24 in all. GPT-2 and GPT-3 use Pre-Norm, with 2 per layer and 1 more at the end. The GPT-3 total agrees with the 174,600M reported in Table D.1 of the paper.
+Table A-6: Parameter counts by component for three GPT generations. GPT-1 uses Post-Norm, with 2 LayerNorm modules per layer and 24 in all. GPT-2 and GPT-3 use Pre-Norm, with 2 per layer and 1 more at the end. The GPT-3 total agrees with the 174,600M reported in Table D.1 of the paper.
 
 Checkpoint verification: The tensors in `openai-community/openai-gpt` on Hugging Face contain 119,680,512 elements, exceeding 116,534,784 by 3,145,728. The difference exactly matches the $$512 \times 512$$ causal mask buffer stored in each of the 12 layers. These buffers contain no model parameters. The GPT-1 and GPT-2 XL totals match the element counts in the checkpoints’ parameter tensors.
 
@@ -320,7 +306,7 @@ Per layer = attention ($$2d^2 + 2d \cdot n_{kv} d_h$$) + FFN ($$3d \cdot d_{ff}$
 | Llama 3 8B | 41,943,040 | 176,160,768 | 218,112,000 | 6,979,584,000 | 1,050,673,152 | 8,030,261,248 |
 | Llama 3.1 405B | 570,425,344 | 2,617,245,696 | 3,187,703,808 | 401,650,679,808 | 4,202,692,608 | 405,853,388,800 |
 
-Parameter counts by component for three Llama model sizes. The first two rows match the tensor element counts in the Hugging Face checkpoints exactly.
+Table A-7: Parameter counts by component for three Llama model sizes. The first two rows match the element counts of the parameter tensors in the Hugging Face checkpoints.
 
 Two changes account for the difference between 7B and 8B. The K/V projections shrink from $$2 \times 4{,}096 \times 4{,}096 = 33{,}554{,}432$$ to $$2 \times 4{,}096 \times 1{,}024 = 8{,}388{,}608$$ parameters per layer, saving 25,165,824. The FFN grows from $$3 \times 4{,}096 \times 11{,}008$$ to $$3 \times 4{,}096 \times 14{,}336$$, adding 40,894,464. The net increase is 15,728,640.
 
@@ -352,7 +338,7 @@ The `google-t5/t5-base` configuration specifies $$d = 768$$, $$d_{ff} = 3{,}072$
 #### Section 14.2.6: Sources for Architectural Parameters of Major MoE Models
 
 - Mixtral 8x7B: `config.json` in `mistralai/Mixtral-8x7B-v0.1` specifies `num_local_experts = 8`, `num_experts_per_tok = 2`, and `intermediate_size = 14336`.
-- DeepSeek-V3: `config.json` and Section 4.2 of the [technical report](https://arxiv.org/abs/2412.19437) (see the Section 14.2.1 entry in [A.7.8](a7_framework_recipes.md) for the keys and values).
+- DeepSeek-V3: `config.json` and Section 4.2 of the [technical report](https://arxiv.org/abs/2412.19437) (see the Section 14.2.1 entry in [A.9](a9_impl_reference.md) for the keys and values). Summing the components in the configuration gives 671.03B total parameters, excluding the MTP module. Active parameters per token, counting the output head but not the input embeddings, come to 36.63B, or 5.46%. This matches the 36.6B in the [official weight documentation](https://huggingface.co/deepseek-ai/DeepSeek-V3/blob/main/README_WEIGHTS.md), which the technical report rounds to 37B (5.51%). Adding the input embeddings, $$129{,}280 \times 7{,}168 = 0.93\text{B}$$, gives 37.55B, or 5.60%.
 - Llama 4 Scout: `config.json` specifies `num_local_experts = 16`, `num_experts_per_tok = 1`, `intermediate_size = 8192`, and `intermediate_size_mlp = 16384`. Each Llama 4 MoE layer has a shared expert in addition to the routed experts.
 - Qwen3.5-397B-A17B: `config.json` specifies `num_experts = 512`, `num_experts_per_tok = 10`, and `moe_intermediate_size = 1024`.
 - The Switch Transformer row covers the range in the paper. The lower bound of 2 comes from Figure 12 in Appendix D, and the upper bound of 2048 comes from Switch-C.
@@ -369,4 +355,4 @@ The `google-t5/t5-base` configuration specifies $$d = 768$$, $$d_{ff} = 3{,}072$
 
 - LLaVA-1.5-7B: `config.json` in `liuhaotian/llava-v1.5-7b` specifies `mm_hidden_size = 1024`, `hidden_size = 4096`, and `mm_projector_type = mlp2x_gelu`. The `1024 → 4096 → 4096` projector has 20,979,712 parameters. The 13B version uses `hidden_size = 5120`. The same calculation gives about 31.47 million parameters. LLaVA-1.0’s single linear projection has `1024 × 4096 + 4096 = 4,198,400` parameters.
 - Q-Former’s 188M parameters and 32 queries: Section 3.1 of the [BLIP-2 paper](https://arxiv.org/abs/2301.12597).
-- The Perceiver Resampler’s 64 latent variables and layer count: Section 2.1 and Table 4 of the [Flamingo paper](https://arxiv.org/abs/2204.14198). The paper does not report a separate parameter count for the resampler.
+- The Perceiver Resampler’s 64 latent variables and layer count: Section 2.1 and Table 4 of the [Flamingo paper](https://arxiv.org/abs/2204.14198). Table 5 gives its parameter count as 194M.

@@ -69,10 +69,10 @@
 * [第八章：后训练：从指令微调到推理强化](08_alignment/README.md)
   * [8.1 监督微调：教模型“怎么回答”](08_alignment/8.1_sft.md)
   * [8.2 强化学习：从标量反馈到策略更新](08_alignment/8.2_rlhf.md)
-  * [8.3 直接偏好优化：从两份回答的比较中学习](08_alignment/8.3_dpo.md)
-  * [8.4 参数高效微调：为什么不必更新所有参数](08_alignment/8.4_peft.md)
-  * [8.5 微调会怎么坏：四种失败模式与一条共同判据](08_alignment/8.5_practice.md)
-  * [8.6 后训练评测：分数是怎么算出来的](08_alignment/8.6_evaluation.md)
+  * [8.3 直接偏好优化：从成对比较直接更新策略](08_alignment/8.3_dpo.md)
+  * [8.4 参数高效微调：低秩适配、量化与容量边界](08_alignment/8.4_peft.md)
+  * [8.5 微调的失败模式与停止判据](08_alignment/8.5_practice.md)
+  * [8.6 后训练评测：打分口径、统计噪声与偏置控制](08_alignment/8.6_evaluation.md)
   * [8.7 在线强化学习系统](08_alignment/8.7_online_rl_systems.md)
   * [本章小结](08_alignment/summary.md)
 
@@ -98,7 +98,7 @@
 
 * [第十一章：推理引擎与生产部署](11_serving/README.md)
   * [11.1 推理引擎架构概览](11_serving/11.1_engines_overview.md)
-  * [11.2 连续批处理与 PagedAttention](11_serving/11.2_continuous_batching.md)
+  * [11.2 连续批处理与迭代级调度](11_serving/11.2_continuous_batching.md)
   * [11.3 调度循环与抢占：一个请求在引擎里的全过程](11_serving/11.3_scheduler_loop.md)
   * [11.4 KV 显存管理：块表、换出与重算](11_serving/11.4_kv_memory_management.md)
   * [11.5 前缀复用：哈希块与前缀树](11_serving/11.5_prefix_reuse.md)

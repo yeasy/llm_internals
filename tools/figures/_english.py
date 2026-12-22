@@ -31,6 +31,7 @@ OFFSETS = {
     "ch12_sparse_patterns": {
         label: (0, -0.3) for label in LABELS if label.startswith("要算 ") and "占满阵" in label
     },
+    "ch14b_superposition_2d": {"特征 2": (-0.3, 0), "特征 5": (0.3, 0)},
     "ch14a_visual_tokens": {"切成 14×14 的块，24 行 24 列": (0, -0.4)},
     "inference_timeline": {"成为下一次\n的输入": (1.6, -0.15)},
 }
