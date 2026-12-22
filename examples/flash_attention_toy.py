@@ -203,6 +203,8 @@ def tiled_hbm_elements(
     Each Q block is read once and its O block is written once; K and V blocks
     not skipped by causal masking are streamed once per Q block.
     """
+    if min(seq_len, head_dim, block_q, block_kv) < 1:
+        raise ValueError("sizes must be positive integers")
     total = 0
     for i_start in range(0, seq_len, block_q):
         i_end = min(i_start + block_q, seq_len)

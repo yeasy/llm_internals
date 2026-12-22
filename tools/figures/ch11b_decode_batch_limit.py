@@ -24,7 +24,7 @@ L, D, N_KV, D_H = 80, 8192, 8, 128
 KV_TOKEN = 2 * L * N_KV * D_H * 2   # FP16，327,680 字节
 BW = 4.8e12                   # H200 显存带宽
 RIDGE_FP8 = 3958e12 / 2 / BW  # 稠密 FP8 峰值 / 带宽
-B_MAX = (141e9 * 0.9 - W - 5e9) / (4096 * KV_TOKEN)
+B_MAX = (141 * 2**30 * 0.9 - W - 5e9) / (4096 * KV_TOKEN)   # 标称 141 GB 实为 GiB
 
 
 def main() -> None:
@@ -49,7 +49,7 @@ def main() -> None:
     ax1b.tick_params(axis="y", colors=WEIGHT_EDGE)
     ax1b.set_ylim(0, 80)
     ax1.axvline(B_MAX, color=ACCENT, lw=1.3, ls=":")
-    ax1.text(B_MAX + 1.2, 1050, f"显存只放得下\n约 {int(B_MAX)} 条，\n浅色段到不了", color=ACCENT, fontsize=10.5, va="top")
+    ax1.text(B_MAX + 0.9, 800, f"显存只放得下\n约 {int(B_MAX)} 条，\n浅色段到不了", color=ACCENT, fontsize=10, va="top")
     for bb in (1, 32):
         s = (W + bb * 4096 * KV_TOKEN) / BW
         ax1.plot([bb], [bb / s], "o", color=DATA_EDGE, ms=5)

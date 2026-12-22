@@ -3,7 +3,7 @@
 正文位置：11_serving/11.1_engines_overview.md
 输出：11_serving/_images/ch11a_engine_components.png
 
-上排是每个请求只经过一次的入口和出口；中排是引擎的迭代循环，每一轮从调度器开始、
+上排是请求的入口和出口；中排是引擎的迭代循环，每一轮从调度器开始、
 到输出处理结束；KV 缓存管理器挂在调度器一侧，因为“还剩多少空闲块”是准入的依据。
 """
 
@@ -27,8 +27,8 @@ def main() -> None:
     use_cjk_font()
     fig, ax = plt.subplots(figsize=(12.2, 7.6))
 
-    # ---- 上排：每个请求只经过一次 ----
-    label(ax, -0.2, Y_TOP + H + 1.0, "入口与出口：每个请求只走一遍（CPU）", fontsize=FS_NAME,
+    # ---- 上排：入口与出口 ----
+    label(ax, -0.2, Y_TOP + H + 1.0, "入口与出口（CPU）", fontsize=FS_NAME,
           bold=True, ha="left")
     box(ax, XS[0], Y_TOP, W, H, "API 服务层\n接收 HTTP 请求\n校验参数", "neutral")
     box(ax, XS[1], Y_TOP, W, H, "输入处理\n套聊天模板\n分词成词元 ID", "neutral")

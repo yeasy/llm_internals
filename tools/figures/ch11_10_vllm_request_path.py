@@ -42,7 +42,8 @@ def main():
     # ---------------- API 服务进程 ----------------
     band(ax, 16.2, 5.2, "API 服务进程", "CPU：HTTP、分词、反分词")
     box(ax, 0.8, 16.8, 5.0, 3.0, "OpenAI 兼容接口\n/v1/chat/completions", "neutral", fontsize=FS_SMALL)
-    box(ax, 7.0, 18.5, 4.8, 1.7, "Renderer + InputProcessor\n套模板、分词、校验", "neutral", fontsize=FS_SMALL)
+    box(ax, 7.0, 18.5, 4.8, 1.7, "Renderer + InputProcessor\n套模板、分词、校验", "neutral",
+        fontsize=FS_SMALL * 0.85)
     box(ax, 7.0, 16.5, 4.8, 1.7, "OutputProcessor\n增量反分词、停止串", "neutral", fontsize=FS_SMALL)
     box(ax, 13.0, 16.8, 4.9, 3.0, "AsyncLLM\n每个请求\n一条输出队列", "neutral", fontsize=FS_SMALL)
     box(ax, 19.2, 16.8, 6.0, 3.0, "EngineCoreClient\n（AsyncMPClient）", "neutral", fontsize=FS_SMALL)

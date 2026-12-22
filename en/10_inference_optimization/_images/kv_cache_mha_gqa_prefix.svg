@@ -22,14 +22,14 @@
   <rect x="0" y="0" width="1280" height="860" fill="#f8fafc"/>
 
   <rect class="panel" x="30" y="30" width="720" height="800"/>
-  <text class="title" x="60" y="72">KV cache growth per generated token</text>
-  <text class="small" x="60" y="100">Relative cache size is illustrative: MHA grows with all KV heads, GQA with grouped KV heads.</text>
+  <text class="title" x="60" y="72">KV cache growth with sequence length</text>
+  <text class="small" x="60" y="100">Relative sizes: GQA has half as many KV heads as MHA, and the first 8K tokens hit the prefix cache.</text>
 
   <line class="axis" x1="110" y1="640" x2="690" y2="640" marker-end="url(#arrow)"/>
   <line class="axis" x1="110" y1="640" x2="110" y2="150" marker-end="url(#arrow)"/>
 
-  <text class="label" x="400" y="708" text-anchor="middle">Generated tokens</text>
-  <text class="label" x="61" y="405" text-anchor="middle" transform="rotate(-90 61 405)">Relative KV cache size</text>
+  <text class="label" x="400" y="708" text-anchor="middle">Sequence length (tokens)</text>
+  <text class="label" x="61" y="405" text-anchor="middle" transform="rotate(-90 61 405)">Relative size of new KV data</text>
 
   <g class="small">
     <line class="grid" x1="110" y1="560" x2="690" y2="560"/>
@@ -56,22 +56,23 @@
     <text x="425" y="665">8K</text>
     <text x="500" y="665">10K</text>
     <text x="580" y="665">12K</text>
+    <text x="660" y="665">14K</text>
   </g>
 
   <polyline fill="none" stroke="#dc2626" stroke-width="5" points="110,640 190,574 270,508 350,442 430,376 510,310 590,244 670,178"/>
-  <polyline fill="none" stroke="#2563eb" stroke-width="5" points="110,640 190,632 270,624 350,616 430,608 510,600 590,592 670,584"/>
-  <polyline fill="none" stroke="#16a34a" stroke-width="5" stroke-dasharray="12 8" points="110,640 190,640 270,640 350,640 430,640 510,620 590,612 670,604"/>
+  <polyline fill="none" stroke="#2563eb" stroke-width="5" points="110,640 190,607 270,574 350,541 430,508 510,475 590,442 670,409"/>
+  <polyline fill="none" stroke="#16a34a" stroke-width="5" stroke-dasharray="12 8" points="110,640 430,640 510,607 590,574 670,541"/>
 
-  <circle cx="510" cy="620" r="7" fill="#16a34a"/>
-  <text class="text" x="400" y="764" text-anchor="middle">A prefix hit reuses the shared prompt.</text>
-  <text class="text" x="400" y="788" text-anchor="middle">Only the suffix needs new KV blocks.</text>
+  <circle cx="430" cy="640" r="7" fill="#16a34a"/>
+  <text class="text" x="400" y="764" text-anchor="middle">After a prefix hit, the shared prompt adds no KV data.</text>
+  <text class="text" x="400" y="788" text-anchor="middle">Only the suffix needs new KV blocks, at the same rate as GQA.</text>
 
   <rect x="150" y="165" width="18" height="18" fill="#dc2626"/>
   <text class="text" x="176" y="180">MHA: one KV head set per query head</text>
   <rect x="150" y="195" width="18" height="18" fill="#2563eb"/>
-  <text class="text" x="176" y="210">GQA: fewer KV head groups reduce slope</text>
+  <text class="text" x="176" y="210">GQA: fewer KV head groups give a smaller slope</text>
   <rect x="150" y="225" width="18" height="18" fill="#16a34a"/>
-  <text class="text" x="176" y="240">Prefix cache: cache grows only on uncached suffix</text>
+  <text class="text" x="176" y="240">GQA + prefix cache: only the uncached suffix adds KV</text>
 
   <rect class="panel" x="780" y="30" width="470" height="800"/>
   <text class="title" x="810" y="72">Head sharing and prefix reuse</text>

@@ -23,6 +23,10 @@ class RequestSpec:
     output_tokens: int
     prompt_tokens: int = 256
 
+    def __post_init__(self) -> None:
+        if self.output_tokens < 1 or self.prompt_tokens < 1 or self.arrival_ms < 0:
+            raise ValueError("output_tokens and prompt_tokens must be >= 1, arrival_ms >= 0")
+
 
 @dataclass(frozen=True)
 class RequestResult:
@@ -123,7 +127,7 @@ def simulate_static_batching(
         step_ms = step_time_fn(len(batch))
         now += max_len * step_ms
         useful_slot_steps += sum(r.output_tokens for r in batch)
-        allocated_slot_steps += len(batch) * max_len
+        allocated_slot_steps += max_batch_size * max_len
 
         for r in batch:
             results.append(
@@ -168,7 +172,7 @@ def simulate_continuous_batching(
         batch_size = len(active)
         now += step_time_fn(batch_size)
         useful_slot_steps += batch_size
-        allocated_slot_steps += batch_size
+        allocated_slot_steps += max_batch_size
 
         next_active: list[tuple[RequestSpec, int]] = []
         for req, remaining in active:
@@ -200,15 +204,20 @@ def simulate_kv_constrained_batching(
 ) -> dict[str, float]:
     """Continuous batching with Prefill interference and finite-KV LIFO preemption.
 
-    When active requests grow past `max_kv_tokens`, the newest active request is
-    preempted (its KV freed and progress rolled back for later recompute), mirroring
-    vLLM's recompute-mode preemption under KV pressure.
+    Each step first grows the running requests by one token. If they no longer fit in
+    `max_kv_tokens`, the newest one is preempted: its KV is freed, the tokens it already
+    produced are kept, and a later prefill recomputes both (vLLM's recompute mode).
+    Waiting requests are admitted only in steps without preemption.
     """
     if not requests or max_batch_size < 1 or max_kv_tokens < 1:
         raise ValueError("requests non-empty, max_batch_size >= 1, max_kv_tokens >= 1")
-    waiting: list[tuple[RequestSpec, int]] = [
-        (r, 0) for r in sorted(requests, key=lambda r: (r.arrival_ms, r.req_id))
-    ]  # (request, generated_so_far)
+    for r in requests:
+        # Preemption cannot help a request that is larger than the whole pool.
+        if r.prompt_tokens + r.output_tokens > max_kv_tokens:
+            raise ValueError(f"request {r.req_id} exceeds max_kv_tokens={max_kv_tokens}")
+    waiting: list[tuple[RequestSpec, int, float]] = [
+        (r, 0, 0.0) for r in sorted(requests, key=lambda r: (r.arrival_ms, r.req_id))
+    ]  # (request, generated_so_far, first_token_ms)
     active: list[list[object]] = []  # [req, generated, first_token_ms]
     now = 0.0
     results: list[RequestResult] = []
@@ -216,35 +225,38 @@ def simulate_kv_constrained_batching(
     allocated_slot_steps = 0
     preemptions = 0
 
-    def kv_used() -> int:
-        return sum(int(item[0].prompt_tokens) + int(item[1]) for item in active)
+    def kv_needed() -> int:
+        """KV of all active requests, including the token each one adds in this step."""
+        return sum(int(item[0].prompt_tokens) + int(item[1]) + 1 for item in active)
 
     while waiting or active:
         # Advance clock if idle and next arrival is in the future.
         if not active and waiting and waiting[0][0].arrival_ms > now:
             now = waiting[0][0].arrival_ms
 
+        # Running requests come first: LIFO preempt the newest until the rest can grow.
+        preempted = False
+        while kv_needed() > max_kv_tokens:
+            victim = active.pop()
+            preempted = True
+            preemptions += 1
+            # Re-queue at the front; prompt and generated tokens are recomputed together.
+            waiting.insert(0, (victim[0], int(victim[1]), float(victim[2])))
+
         # Admit ready requests while both batch-slot and KV budgets allow.
         admitted_prefill_ms = 0.0
-        while waiting and len(active) < max_batch_size and waiting[0][0].arrival_ms <= now:
-            req, prev_gen = waiting[0]
-            needed_kv = req.prompt_tokens + prev_gen + 1
-            if needed_kv > max_kv_tokens:
-                raise ValueError(f"request {req.req_id} exceeds max_kv_tokens={max_kv_tokens}")
-            if kv_used() + needed_kv > max_kv_tokens:
+        while (
+            not preempted
+            and waiting
+            and len(active) < max_batch_size
+            and waiting[0][0].arrival_ms <= now
+        ):
+            req, prev_gen, first_ms = waiting[0]
+            if kv_needed() + req.prompt_tokens + prev_gen + 1 > max_kv_tokens:
                 break
             waiting.pop(0)
             admitted_prefill_ms += prefill_time_fn(req.prompt_tokens + prev_gen)
-            active.append([req, prev_gen, 0.0])
-
-        # Enforce KV ceiling before stepping: LIFO preempt newest request if over budget.
-        while active and kv_used() + len(active) > max_kv_tokens:
-            if len(active) == 1:
-                break
-            victim = active.pop()
-            preemptions += 1
-            # Re-queue at front of waiting list with recompute of generated prefix.
-            waiting.insert(0, (victim[0], int(victim[1])))
+            active.append([req, prev_gen, first_ms])
 
         batch_size = len(active)
         step_ms = admitted_prefill_ms + step_time_fn(batch_size)

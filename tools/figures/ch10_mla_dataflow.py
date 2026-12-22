@@ -71,7 +71,7 @@ def main() -> None:
 
     label(ax, 12.4, 10.6, "MLA：每层为一个词元写入缓存的只有两个向量（形状取 DeepSeek-V3）",
           fontsize=FS_TEXT, bold=True)
-    label(ax, 12.4, 0.2, "橙色是权重，蓝色是数据，青绿色是写入缓存的量；V 的上投影 $W^{UV}$ 同理并入输出投影 $W^O$",
+    label(ax, 12.4, 0.2, "橙色是权重，蓝色是数据，青绿色是写入缓存的量；V 侧先对 $c_j$ 加权求和，再依次乘 $W^{UV}$ 与 $W^O$",
           fontsize=FS, color=MUTED)
     _ = INK
     finish(fig, ax, OUTPUT, xlim=(0, 24.9), ylim=(-0.2, 11.1))

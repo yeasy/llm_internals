@@ -74,7 +74,7 @@ def main() -> None:
     # 右：到达率 -> TPOT
     lam = np.linspace(0.1, LAM_CAP, 300)
     ax2.plot(lam, A / (1 - lam * N_OUT * B_) * 1e3, color=DATA_EDGE, lw=2.2)
-    # 容量墙之后 B 封顶 B_MAX，步长停在 a + b·B_MAX，多出的请求进入等待队列
+    # 达到容量上限之后 B 封顶 B_MAX，步长停在 a + b·B_MAX，多出的请求进入等待队列
     tpot_cap = (A + B_ * B_MAX) * 1e3
     ax2.plot([LAM_CAP, 47], [tpot_cap, tpot_cap], color=DATA_EDGE, lw=1.4, ls="--")
     ax2.axvspan(LAM_CAP, 47, color="#ece9f7", zorder=0)

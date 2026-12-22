@@ -30,7 +30,7 @@
 
   <rect class="layer" x="210" y="440" width="780" height="130" fill="#dcfce7" stroke="#16a34a"/>
   <text class="label" x="240" y="482">Shared memory / SRAM tile buffer</text>
-  <text class="text" x="240" y="510">Resident Q, K, V tiles for the current block</text>
+  <text class="text" x="240" y="510">Q, K, V tiles for the current block</text>
   <rect class="chip" x="240" y="528" width="160" height="28"/>
   <rect class="chip" x="420" y="528" width="160" height="28"/>
   <rect class="chip" x="600" y="528" width="160" height="28"/>
@@ -58,6 +58,6 @@
   <path class="path" stroke="#0f766e" d="M 600 570 C 600 590, 600 600, 625 620"/>
   <path class="path" stroke="#0f766e" d="M 760 570 C 835 590, 890 600, 930 620"/>
 
-  <path class="path" stroke="#64748b" d="M 310 710 C 310 730, 930 730, 930 710"/>
-  <text class="small" x="475" y="748">Output tile written back to HBM after on-chip accumulation</text>
+  <path class="path" stroke="#64748b" d="M 160 665 L 45 665 L 45 190 L 80 190"/>
+  <text class="small" x="28" y="430" text-anchor="middle" transform="rotate(-90 28 430)">Output tile written back to HBM after on-chip accumulation</text>
 </svg>

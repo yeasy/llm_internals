@@ -1,6 +1,6 @@
-"""生成 11.2 节“两个请求的块表指向同一个物理块池”示意图。
+"""生成 11.4 节“两个请求的块表指向同一个物理块池”示意图（仅英文版引用）。
 
-正文位置：11_serving/11.2_continuous_batching.md
+正文位置：en/11_serving/11.4_kv_memory_management.md
 输出：11_serving/_images/ch11a_block_table_mapping.png
 
 设定：块大小 16。请求 A 已有 50 个词元，占 ceil(50 / 16) = 4 块，最后一块写了 50 - 48 = 2 格；
