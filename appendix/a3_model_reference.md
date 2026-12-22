@@ -52,7 +52,7 @@
 | GPT-6 / GPT-6.3 Astra | 2026.09–2026.12 | 多模态推理（细节未公开） | 1,050K | 当前 OpenAI 旗舰代际（6.3 Astra 为目录默认起点，实时目录与定价见 A.5） |
 | Claude 3.5 / 3.7 Sonnet | 2024.06 / 2025.02 | 多模态 Decoder（细节未公开） | 200K | 确立编码与工具使用能力；3.7 引入混合推理（两款均已退役） |
 | Claude Opus 4–4.8 | 2025.05–2026.05 | 多模态 Decoder（细节未公开） | 200K–1M | 扩展长上下文与自适应思考（Adaptive Thinking），现已移入 legacy |
-| Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 | 2026.09–2026.11 | 多模态 Decoder（细节未公开） | 1M | 当前 Anthropic 主力代际（128K 输出；Mythos 系同规格但仅限受邀验证组织） |
+| Claude Fable 5.2 / Opus 5.6 / Sonnet 5.6 / Haiku 5.5 | 2026.10–2026.12 | 多模态 Decoder（细节未公开） | 1M | 当前 Anthropic 主力代际（128K 输出；Mythos 系同规格但仅限受邀验证组织） |
 | Gemini 1.5 Pro / Flash | 2024.02 | Pro 为 MoE-Dec；Flash 为并行分支稠密 Dec | 1M–2M | 率先将百万级原生多模态上下文推向生产 |
 | Gemini 2.5 Pro | 2025.03–06 | 原生多模态稀疏 MoE-Dec | 1M | 论文公开全系采用原生多模态 MoE 与蒸馏 Flash 路线（现已弃用） |
 | Gemini 3.5 / 3.8 Flash | 2026.05–09 | 原生多模态（细节未公开） | 1M | 高吞吐编码与智能体 Flash 系列；3.5 已弃用并自动路由至 3.6，3.8 为稳定档 |

@@ -25,7 +25,7 @@
 | DeepSeek-R1 | 2025.01.20 | MoE-Dec | 671B (37B active) | 61 | 7168 | 128 | 128K | Cold start + multistage training |
 | Claude 3.7 Sonnet | 2025.02.24 | Decoder | Undisclosed | - | - | - | 200K | Hybrid reasoning. Retired on 2026-02-19 |
 | Claude Opus 4 | 2025.05 | Decoder | Undisclosed | - | - | - | 200K | Multimodal and agent capabilities. Retired from the Claude API on 2026-06-15 |
-| Claude Sonnet 4.5 | 2025.09.29 | Decoder | Undisclosed | - | - | - | 200K | High-performance reasoning. Retired from the Claude API on 2026-11-30. Anthropic recommends Sonnet 5.5 as a replacement |
+| Claude Sonnet 4.5 | 2025.09.29 | Decoder | Undisclosed | - | - | - | 200K | High-performance reasoning. Retired from the Claude API on 2026-11-30. Anthropic recommends Sonnet 5.6 as a replacement |
 | Claude Haiku 4.5 | 2025.10.15 | Decoder | Undisclosed | - | - | - | 200K | Fast and lightweight. Superseded by Haiku 5.5 and listed as legacy on the official model page |
 | Gemini 2.5 Pro | 2025.03.25 Experimental, 2025.06.17 stable GA | Multimodal | Undisclosed | - | - | - | 1M | Natively multimodal. Deprecated. Requests automatically redirect to `gemini-3.8-flash` starting 2026-12-01 |
 | Gemini 3 Pro Preview | 2025.11.18 | Multimodal | Undisclosed | - | - | - | 1M | Official documentation lists the shutdown date as 2026-03-09 |
@@ -46,9 +46,11 @@
 | Claude Mythos 5 | 2026.06.09 | Decoder | Undisclosed | - | - | - | 1M | Same specifications and pricing as Fable 5, with always-on Adaptive Thinking. Now available only to organizations verified through Anthropic’s verification program. Access resumed on 2026-07-01 |
 | Claude Sonnet 5 | 2026.06.30 | Decoder | Undisclosed | - | - | - | 1M | 128K output. Adaptive Thinking enabled by default. Model ID `claude-sonnet-5`. Superseded by Sonnet 5.5 in 2026-09 and listed as legacy on the official model page |
 | Claude Opus 5 | 2026.07.24 | Decoder | Undisclosed | - | - | - | 1M | Superseded Opus 4.8. Superseded in turn by Opus 5.5 in 2026-09 and listed as legacy on the official model page. 128K output, Adaptive Thinking enabled by default. Model ID `claude-opus-5` |
-| Claude Opus 5.5 | 2026.09.22 | Decoder | Undisclosed | - | - | - | 1M | Current Opus generation. 128K output. Adaptive Thinking is always on and cannot be disabled. Default effort is medium. \$4/\$20. Model ID `claude-opus-5-5` |
-| Claude Sonnet 5.5 | 2026.09.28 | Decoder | Undisclosed | - | - | - | 1M | Current Sonnet generation. 128K output, Adaptive Thinking enabled by default. \$2/\$10. Same tokenizer as Sonnet 5. Model ID `claude-sonnet-5-5` |
+| Claude Opus 5.5 | 2026.09.22 | Decoder | Undisclosed | - | - | - | 1M | Superseded by Opus 5.6 in 2026-12 and listed as legacy on the official model page. 128K output. Adaptive Thinking is always on and cannot be disabled. Default effort is medium. \$4/\$20. Model ID `claude-opus-5-5` |
+| Claude Sonnet 5.5 | 2026.09.28 | Decoder | Undisclosed | - | - | - | 1M | Superseded by Sonnet 5.6 in 2026-12 and listed as legacy on the official model page. 128K output, Adaptive Thinking enabled by default. \$2/\$10. Same tokenizer as Sonnet 5. Model ID `claude-sonnet-5-5` |
 | Claude Haiku 5.5 | 2026.10.07 | Decoder | Undisclosed | - | - | - | 1M | Current Haiku generation, designed for high-throughput, low-latency tasks. 128K output, Adaptive Thinking, medium effort by default. Starting at \$0.10/\$0.50. Model ID `claude-haiku-5-5` |
+| Claude Opus 5.6 | 2026.12.21 | Decoder | Undisclosed | - | - | - | 1M | Current Opus generation. 128K output. Adaptive Thinking is always on and cannot be disabled. Default effort is medium. \$4/\$20. Model ID `claude-opus-5-6` |
+| Claude Sonnet 5.6 | 2026.12.21 | Decoder | Undisclosed | - | - | - | 1M | Current Sonnet generation. 128K output. Adaptive Thinking is always on and cannot be disabled. Default effort is medium. \$2/\$10. Model ID `claude-sonnet-5-6` |
 | Llama 4 Scout | 2025.04 | MoE-Dec | 109B total / 17B active | - | - | - | 10M | MoE architecture |
 | Llama 4 Maverick | 2025.04 | MoE-Dec | 400B total / 17B active | - | - | - | 1M | MoE architecture |
 | GPT-5 | 2025.08.07 | Decoder | Undisclosed | - | - | - | 400,000 | Reasoning over text and image inputs |
