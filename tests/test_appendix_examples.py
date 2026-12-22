@@ -151,6 +151,13 @@ class AppendixExamplesTest(unittest.TestCase):
         self.assertTrue(torch.allclose(first, shifted, atol=1e-5, rtol=1e-5))
         self.assertFalse(torch.allclose(first, different, atol=1e-5, rtol=1e-5))
 
+    def test_rope_rejects_a_table_shorter_than_the_sequence(self):
+        namespace = {"torch": torch}
+        exec(python_block_after("旋转位置编码"), namespace)
+        cos, sin = namespace["rope_frequencies"](8, max_len=1)
+        with self.assertRaises(ValueError):
+            namespace["apply_rope"](torch.randn(1, 4, 8), cos, sin)
+
     def test_rmsnorm_matches_direct_formula(self):
         namespace = {"torch": torch, "nn": torch.nn}
         exec(python_block_after("RMSNorm"), namespace)

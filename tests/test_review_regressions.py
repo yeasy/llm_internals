@@ -1,0 +1,383 @@
+"""Recompute cross-chapter figures from their inputs and require both editions to match."""
+
+from __future__ import annotations
+
+import ast
+import math
+import re
+import unittest
+from pathlib import Path
+
+from examples.continuous_batching_toy import RequestSpec, percentile
+from examples.flash_attention_toy import tiled_hbm_elements
+from examples.rlvr_countdown_verifier import verify_countdown
+
+
+ROOT = Path(__file__).resolve().parents[1]
+EDITIONS = {"zh": ROOT, "en": ROOT / "en"}
+
+GIB = 1024**3
+# Llama 3 8B, from its config.json.
+D, LAYERS, HEADS, KV_HEADS, FFN, VOCAB = 4096, 32, 32, 8, 14336, 128256
+HEAD_DIM = D // HEADS
+PER_LAYER = 2 * D * D + 2 * D * KV_HEADS * HEAD_DIM + 3 * D * FFN
+PARAMS_8B = LAYERS * PER_LAYER + 2 * VOCAB * D + (2 * LAYERS + 1) * D
+KV_BYTES_PER_TOKEN = 2 * LAYERS * KV_HEADS * HEAD_DIM * 2
+
+
+def read(edition: str, relative: str) -> str:
+    return (EDITIONS[edition] / relative).read_text(encoding="utf-8")
+
+
+def line_with(text: str, *needles: str) -> str:
+    """Return the only line that contains every needle."""
+    hits = [
+        line for line in text.splitlines() if all(needle in line for needle in needles)
+    ]
+    if len(hits) != 1:
+        raise AssertionError(f"expected one line with {needles}, found {len(hits)}")
+    return hits[0]
+
+
+class CapacityTests(unittest.TestCase):
+    """An H100 has 80 GiB of HBM, not 80 decimal gigabytes."""
+
+    def test_8b_concurrency_uses_binary_capacity(self):
+        weights = PARAMS_8B * 2
+        free = 80 * GIB - weights
+        limit = free / (4096 * KV_BYTES_PER_TOKEN)
+        self.assertEqual(round(weights / 1e9, 2), 16.06)
+        self.assertEqual(round(limit), 130)
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                line = line_with(
+                    read(edition, "10_inference_optimization/10.1_bottleneck.md"),
+                    "85.9 − 16.06",
+                )
+                self.assertIn(f"{round(limit)}", line)
+                for path in ("02_attention/2.5_complexity_limits.md",
+                             "03_components/3.7_full_architecture.md"):
+                    text = read(edition, path)
+                    self.assertRegex(text, r"85\.9\s*GB")
+                    self.assertNotIn("63.94", text)
+
+    def test_70b_concurrency_uses_binary_capacity(self):
+        per_request = 4096 * 2 * 80 * 8 * 128 * 2
+        free = 8 * 80 * GIB - 140e9
+        gqa, mha = free / per_request, free / (per_request * 8)
+        self.assertEqual(round(free / 1e9), 547)
+        self.assertEqual((round(gqa), round(mha)), (408, 51))
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                line = line_with(
+                    read(edition, "10_inference_optimization/10.2_kv_cache.md"),
+                    "547 ÷ 1.34",
+                )
+                for value in (408, 51):
+                    self.assertRegex(line, rf"\b{value}\b")
+
+    def test_kv_pool_is_the_same_everywhere_in_chapter_11(self):
+        pool = 80 * GIB * 0.9 - PARAMS_8B * 2 - 2e9
+        self.assertAlmostEqual(pool / 1e9, 59.25, delta=0.011)
+        self.assertAlmostEqual(pool / KV_BYTES_PER_TOKEN, 452_033, delta=40)
+        for edition, root in EDITIONS.items():
+            self.assertIn("59.25", read(edition, "11_serving/11.1_engines_overview.md"))
+            for folder in ("11_serving", "appendix"):
+                for path in sorted((root / folder).glob("*.md")):
+                    with self.subTest(path=str(path.relative_to(ROOT))):
+                        self.assertNotRegex(
+                            path.read_text(encoding="utf-8"), r"53\.94|411,500|25,?720"
+                        )
+
+
+    def test_kv_pool_tensor_shape_in_the_implementation_reference(self):
+        block_bytes = 16 * KV_BYTES_PER_TOKEN
+        pool = 0.9 * 80 * GIB - PARAMS_8B * 2 - 2e9
+        blocks = int(pool // block_bytes)
+        self.assertEqual(blocks, 28252)
+        for edition in EDITIONS:
+            text = read(edition, "appendix/a9_impl_reference.md")
+            with self.subTest(edition=edition):
+                self.assertIn(f"[{blocks}, 8, 16, 256]", text)
+                self.assertIn(f"{blocks * block_bytes / 1e9:.2f} GB", text)
+
+    def test_single_gpu_70b_fp8_concurrency_in_the_hardware_section(self):
+        kv = 4096 * 2 * 80 * 8 * 128 * 2
+        expected = {"H100": (80, 1), "H200": (141, 45), "B200": (180, 73)}
+        for edition in EDITIONS:
+            text = read(edition, "11_serving/11.12_hardware.md")
+            for name, (gib, concurrency) in expected.items():
+                with self.subTest(edition=edition, gpu=name):
+                    total = gib * GIB / 1e9
+                    self.assertEqual(
+                        int((total * 0.9 - 70 - 5) * 1e9 / kv), concurrency
+                    )
+                    line = line_with(text, f"- **{name}**", "× 0.9 − 70 − 5")
+                    self.assertIn(f"{total:.1f} × 0.9", line)
+                    self.assertRegex(line, rf"\b{concurrency}\b|\bone\b")
+
+
+class ArchitectureArithmeticTests(unittest.TestCase):
+    def test_deepseek_v3_active_parameters_follow_the_official_convention(self):
+        d, vocab, layers, dense, expert = 7168, 129280, 61, 18432, 2048
+        attention = (
+            d * 1536 + 1536 * 128 * (128 + 64) + d * (512 + 64)
+            + 512 * 128 * 256 + 128 * 128 * d
+        ) * layers
+        experts = (layers - 3) * (8 + 1) * 3 * d * expert
+        router = (layers - 3) * 256 * d
+        head = vocab * d
+        official = attention + experts + router + 3 * 3 * d * dense + head
+        self.assertEqual(f"{official / 1e9:.1f}", "36.6")
+        self.assertEqual(f"{(official + head) / 1e9:.2f}", "37.55")
+        self.assertEqual(f"{official / 671e9:.1%}", "5.5%")
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                self.assertIn("36.6B", read(edition, "14_future_trends/14.2_moe.md"))
+
+    def test_lm_head_share_excludes_the_input_table(self):
+        head = VOCAB * D
+        share = head / (PARAMS_8B - head)
+        self.assertEqual(f"{share:.1%}", "7.0%")
+        for edition in EDITIONS:
+            for path in ("03_components/3.1_tokenization.md",
+                         "05_pretraining/5.4_data_scaling.md"):
+                with self.subTest(edition=edition, path=path):
+                    line = line_with(read(edition, path), "dV", "7.0%")
+                    self.assertNotIn("6.5%", line)
+            self.assertIn("7.0%", read(edition, "appendix/a3_model_reference.md"))
+
+    def test_encoder_decoder_counts_cross_attention(self):
+        encoder, decoder = 4 + 8, 4 + 4 + 8
+        parameters = (encoder + decoder) / encoder
+        per_token = (encoder + decoder) / 2
+        self.assertEqual(f"{parameters:.2f}", "2.33")
+        self.assertEqual(per_token, 14)
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "05_pretraining/5.3_encoder_decoder.md")
+                self.assertIn("2.33P", text)
+                self.assertIn("14d^2", text)
+
+    def test_merging_mla_projections_would_enlarge_the_weights(self):
+        d, q, rank, heads, head_dim, layers = 7168, 1536, 512, 128, 128, 61
+        full, merged = heads * head_dim, heads * rank
+        query = d * q + q * full + rank * full
+        value = rank * full + full * d
+        extra = (2 * d * merged - query - value) * layers * 2
+        self.assertEqual(f"{query / 1e6:.1f}", "44.6")
+        self.assertEqual(f"{value / 1e6:.1f}", "125.8")
+        self.assertEqual(f"{extra / 1e9:.1f}", "93.8")
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "10_inference_optimization/10.2_kv_cache.md")
+                for value_text in ("44.6M", "125.8M", "93.8 GB"):
+                    self.assertIn(value_text, text)
+
+
+class CitationTests(unittest.TestCase):
+    def test_completep_does_not_point_at_an_unrelated_paper(self):
+        for path in sorted(ROOT.rglob("*.md")):
+            if any(part.startswith(".") or part == "node_modules"
+                   for part in path.relative_to(ROOT).parts):
+                continue
+            with self.subTest(path=str(path.relative_to(ROOT))):
+                self.assertNotIn("2504.13137", path.read_text(encoding="utf-8"))
+
+    def test_reward_model_accuracy_is_not_reported_as_labeler_agreement(self):
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "08_alignment/8.2_rlhf.md").replace("\\%", "%")
+                line = line_with(text, "72.4%", "69.6%", "72.6%")
+                subject = {"zh": "奖励模型在训练组上的准确率", "en": "Reward model accuracy"}
+                self.assertIn(subject[edition], line)
+
+    def test_reference_list_covers_every_arxiv_id_in_the_book(self):
+        arxiv = re.compile(r"arxiv\.org/(?:abs|html|pdf)/(\d{4}\.\d{4,5})")
+        link_order = {}
+        for edition, root in EDITIONS.items():
+            listed_text = read(edition, "appendix/a4_references.md")
+            listed = set(arxiv.findall(listed_text))
+            link_order[edition] = re.findall(r"\]\((https?://[^)\s]+)\)", listed_text)
+            cited = set()
+            for path in [*root.glob("[01]*_*/*.md"), *root.glob("appendix/*.md")]:
+                if path.name != "a4_references.md":
+                    cited |= set(arxiv.findall(path.read_text(encoding="utf-8")))
+            with self.subTest(edition=edition):
+                self.assertGreater(len(cited), 300)
+                self.assertEqual(cited - listed, set())
+        self.assertEqual(link_order["zh"], link_order["en"])
+
+    def test_section_links_name_the_file_they_open(self):
+        pattern = re.compile(
+            r"\[(?:Section\s+)?(\d+\.\d+)(?:\.\d+)?(?:\s*节)?\]\(([^)#\s]+\.md)"
+        )
+        for edition, root in EDITIONS.items():
+            for path in sorted(root.glob("[01]*_*/*.md")) + sorted(
+                (root / "appendix").glob("*.md")
+            ):
+                for number, target in pattern.findall(path.read_text(encoding="utf-8")):
+                    with self.subTest(
+                        edition=edition, path=path.name, link=f"{number} -> {target}"
+                    ):
+                        self.assertTrue(
+                            Path(target).name.startswith(f"{number}_"),
+                            f"{path}: link text {number} opens {target}",
+                        )
+
+
+class StructureTests(unittest.TestCase):
+    """Titles and section numbers must agree with the files they refer to."""
+
+    HEADING = re.compile(r"^#+ (.+?)\s*$", re.M)
+    NUMBERED = re.compile(r"^#+ (\d+\.\d+\.\d+)\b", re.M)
+    LINK = re.compile(r"\[(?:Section\s+)?(\d+\.\d+\.\d+)(?:\s*节)?\]\(([^)#\s]*)")
+    PROSE = {
+        "zh": re.compile(r"(?<![\d.v/=+\-])(\d{1,2}\.\d{1,2}\.\d{1,2})\s*节"),
+        "en": re.compile(r"Sections?\s+(\d{1,2}\.\d{1,2}\.\d{1,2})"),
+    }
+
+    def chapter_files(self, edition):
+        root = EDITIONS[edition]
+        return sorted(root.glob("[01]*_*/*.md")) + sorted((root / "appendix").glob("*.md"))
+
+    def test_table_of_contents_repeats_the_page_titles(self):
+        entry = re.compile(r"^\s*\* \[(.+?)\]\(([^)]+\.md)\)", re.M)
+        for edition, root in EDITIONS.items():
+            entries = entry.findall(read(edition, "SUMMARY.md"))
+            self.assertGreater(len(entries), 100)
+            for title, target in entries:
+                with self.subTest(edition=edition, target=target):
+                    heading = self.HEADING.search((root / target).read_text("utf-8"))
+                    self.assertIsNotNone(heading)
+                    self.assertEqual(title, heading.group(1))
+
+    def test_table_and_figure_numbers_are_unique_continuous_and_captioned(self):
+        labels = {"zh": ("表", "图"), "en": ("Table", "Figure")}
+        for edition in EDITIONS:
+            for label in labels[edition]:
+                plural = "s?" if edition == "en" else ""
+                caption = re.compile(
+                    rf"^[*_]{{0,2}}{label} ((?:\d+|[A-Z])-\d+)[*_]{{0,2}}[:.：]", re.M
+                )
+                mention = re.compile(rf"{label}{plural} ((?:\d+|[A-Z])-\d+)")
+                captions, mentions = [], set()
+                for path in self.chapter_files(edition):
+                    text = path.read_text(encoding="utf-8")
+                    captions += caption.findall(text)
+                    mentions |= set(mention.findall(text))
+                with self.subTest(edition=edition, label=label):
+                    self.assertGreater(len(captions), 100)
+                    self.assertEqual(len(captions), len(set(captions)))
+                    self.assertEqual(mentions - set(captions), set())
+                    chapters = {}
+                    for number in captions:
+                        chapter, index = number.split("-")
+                        chapters.setdefault(chapter, set()).add(int(index))
+                    for chapter, found in chapters.items():
+                        start = min(found)
+                        self.assertLessEqual(start, 1, chapter)
+                        self.assertEqual(found, set(range(start, max(found) + 1)), chapter)
+
+    def test_referenced_subsections_exist(self):
+        for edition in EDITIONS:
+            numbers = {
+                path: set(self.NUMBERED.findall(path.read_text(encoding="utf-8")))
+                for path in self.chapter_files(edition)
+            }
+            every = set().union(*numbers.values())
+            self.assertGreater(len(every), 500)
+            for path in numbers:
+                text = path.read_text(encoding="utf-8")
+                for number, target in self.LINK.findall(text):
+                    opened = (path.parent / target).resolve() if target else path
+                    with self.subTest(edition=edition, path=path.name, link=number):
+                        self.assertIn(number, numbers[opened])
+                for number in self.PROSE[edition].findall(text):
+                    with self.subTest(edition=edition, path=path.name, prose=number):
+                        self.assertIn(number, every)
+
+
+class RecipeTests(unittest.TestCase):
+    def test_sampler_order_follows_the_default_vllm_sampler(self):
+        order = {
+            "zh": ("logit_bias", "三种惩罚", "禁词", "温度", "Min-p", "Top-k"),
+            "en": ("logit_bias", "Three penalties", "Banned words", "Temperature", "Min-p", "Top-k"),
+        }
+        for edition, steps in order.items():
+            row = line_with(read(edition, "09_decoding/9.3_sampling.md"), "| vLLM |")
+            with self.subTest(edition=edition):
+                self.assertIn("v0.29.0/vllm/v1/worker/gpu/sample/sampler.py", row)
+                positions = [row.index(step) for step in steps]
+                self.assertEqual(positions, sorted(positions))
+
+    def test_documented_example_scripts_exist_or_are_restored_first(self):
+        script = re.compile(r"examples/[\w/.-]+\.(?:py|jsonl)")
+        for edition, root in EDITIONS.items():
+            for path in [*root.glob("[01]*_*/*.md"), *root.glob("appendix/*.md")]:
+                text = path.read_text(encoding="utf-8")
+                restored = set()
+                for command in re.findall(r"git restore --source=(?:.*\\\n)*.*", text):
+                    restored |= set(script.findall(command))
+                missing = {
+                    name for name in script.findall(text)
+                    if not (ROOT / name).exists() and name not in restored
+                }
+                with self.subTest(edition=edition, path=path.name):
+                    self.assertEqual(missing, set())
+
+    def test_recipes_avoid_removed_interfaces(self):
+        for edition in EDITIONS:
+            text = read(edition, "appendix/a7_framework_recipes.md")
+            with self.subTest(edition=edition):
+                self.assertNotIn("max_prompt_length", text)
+                self.assertNotRegex(text, r"torch_dtype=torch\.\w+[,)]")
+                self.assertNotRegex(text, r"-m sglang\.bench_serving")
+                self.assertIn("-m sglang.benchmark.serving", text)
+
+    def test_python_blocks_parse(self):
+        for edition in EDITIONS:
+            text = read(edition, "appendix/a7_framework_recipes.md")
+            blocks = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
+            self.assertGreater(len(blocks), 5)
+            for index, block in enumerate(blocks):
+                with self.subTest(edition=edition, block=index):
+                    ast.parse(block)
+
+
+class ExampleInputTests(unittest.TestCase):
+    def test_verifier_scores_malformed_unicode_as_wrong(self):
+        reward, _ = verify_countdown("<answer>\ud800</answer>", [1, 2], 3)
+        self.assertEqual(reward, 0.0)
+
+    def test_tiled_cost_rejects_nonpositive_sizes(self):
+        for sizes in ((0, 64, 64, 64), (4096, 64, 0, 64), (4096, 64, 64, -1)):
+            with self.subTest(sizes=sizes), self.assertRaises(ValueError):
+                tiled_hbm_elements(*sizes)
+
+    def test_batching_toy_rejects_invalid_input(self):
+        with self.assertRaises(ValueError):
+            RequestSpec(req_id=0, arrival_ms=-1.0, output_tokens=1)
+        with self.assertRaises(ValueError):
+            percentile([], 0.95)
+
+
+class NumericalClaimTests(unittest.TestCase):
+    def test_cosine_decay_is_steepest_in_the_middle(self):
+        def rate(progress: float) -> float:
+            step = 1e-6
+            low = 0.5 * (1 + math.cos(math.pi * (progress - step)))
+            high = 0.5 * (1 + math.cos(math.pi * (progress + step)))
+            return (low - high) / (2 * step)
+
+        self.assertGreater(rate(0.5), 5 * rate(0.05))
+        self.assertGreater(rate(0.5), 5 * rate(0.95))
+        for edition, wrong in (("zh", "末期快速"), ("en", "drops quickly at the end")):
+            with self.subTest(edition=edition):
+                self.assertNotIn(
+                    wrong, read(edition, "06_training_techniques/6.2_lr_schedule.md")
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()
