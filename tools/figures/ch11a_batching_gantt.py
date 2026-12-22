@@ -94,7 +94,7 @@ def main() -> None:
     print(f"连续：{c_steps} 步，有用 {len(c_grid)}/{ROWS * c_steps} = "
           f"{len(c_grid) / (ROWS * c_steps):.3f}；E 在第 {first_step(c_grid, 'E')} 步开始")
 
-    fig, ax = plt.subplots(figsize=(12.2, 6.6))
+    fig, ax = plt.subplots(figsize=(11.2, 6.4))
     top1, top2 = 15.2, 6.6
     panel(ax, top1, "静态批处理：整批进、整批出，一批的步数由最长的请求决定", s_grid, s_steps,
           total)
@@ -125,7 +125,7 @@ def main() -> None:
                                    edgecolor=MASK_EDGE, lw=1.0))
         label(ax, lx + 1.35, ybase - 1.97, text, fontsize=FS_SMALL, ha="left")
 
-    finish(fig, ax, OUTPUT, xlim=(-0.4, X0 + total * CW + 7.2), ylim=(ybase - 2.9, top1 + 1.8))
+    finish(fig, ax, OUTPUT, xlim=(-0.4, X0 + total * CW + 7.0), ylim=(ybase - 2.9, top1 + 1.8))
 
 
 if __name__ == "__main__":

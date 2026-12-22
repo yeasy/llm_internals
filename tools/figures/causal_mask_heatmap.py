@@ -4,22 +4,26 @@
 输出：02_attention/_images/causal_mask_heatmap.png
 
 分数与掩码的计算固定 `torch.manual_seed(42)`，每次运行结果可复现；
-正文 2.4 节引用的第 3 行分数与权重即取自本脚本的输出。
+正文 2.4 节引用的第 3 行分数与权重即取自本脚本的输出。位置编号与正文一致，从 1 起。
 """
 
 from __future__ import annotations
 
 import math
 
-import matplotlib.pyplot as plt
 import torch
 import torch.nn.functional as F
+from matplotlib.patches import Rectangle
 
+from _canvas import NAME, SMALL, TEXT, TITLE, arrow, canvas, heat, save, text
+from _diagram import ACCENT, INK, MUTED
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("02_attention", "causal_mask_heatmap.png")
 
 SEQ_LEN, D_K = 4, 8
+CW, CH, TOP = 62, 42, 108
+LEFT_X, RIGHT_X = 70, 424
 
 
 def compute_weights() -> tuple[torch.Tensor, torch.Tensor]:
@@ -37,33 +41,27 @@ def compute_weights() -> tuple[torch.Tensor, torch.Tensor]:
     return F.softmax(scores, dim=-1), F.softmax(scores_masked, dim=-1)
 
 
-def _draw(ax, weights: torch.Tensor, title: str, labels: list[str]):
-    im = ax.imshow(weights.detach().numpy(), cmap="Reds", vmin=0, vmax=1)
-    ax.set_title(title)
-    ax.set_xticks(range(SEQ_LEN))
-    ax.set_yticks(range(SEQ_LEN))
-    ax.set_xticklabels(labels, fontsize=8)
-    ax.set_yticklabels(labels, fontsize=8)
-    for i in range(SEQ_LEN):
-        for j in range(SEQ_LEN):
-            ax.text(j, i, f"{weights[i, j]:.2f}",
-                    ha="center", va="center", fontsize=8)
-    return im
-
-
 def main() -> None:
     use_cjk_font()
-    attn_no_mask, attn_weights = compute_weights()
+    no_mask, masked = compute_weights()
+    future = {(i, j) for i in range(SEQ_LEN) for j in range(i + 1, SEQ_LEN)}
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-    labels = [f"位置 {i}" for i in range(SEQ_LEN)]
-
-    _draw(axes[0], attn_no_mask, "（a）无掩码的注意力权重", labels)
-    im1 = _draw(axes[1], attn_weights, "（b）因果掩码后的注意力权重", labels)
-
-    plt.colorbar(im1, ax=axes.ravel().tolist(), label="权重", shrink=0.8)
-    plt.savefig(OUTPUT, dpi=150, bbox_inches="tight")
-    print(f"已写入 {OUTPUT}")
+    fig, ax = canvas(322)
+    text(ax, 360, 24, "遮住未来位置后，权重只在自己和左边重新分配", TITLE, bold=True)
+    for x, name, weights, hidden in ((LEFT_X, "无掩码", no_mask, ()),
+                                     (RIGHT_X, "加因果掩码", masked, future)):
+        text(ax, x + SEQ_LEN * CW / 2, 62, name, NAME, bold=True)
+        heat(ax, x, TOP, weights.tolist(), CW, CH, TEXT, masked=hidden)
+        for k in range(SEQ_LEN):
+            text(ax, x + (k + 0.5) * CW, TOP - 14, f"位置 {k + 1}", SMALL, MUTED)
+            text(ax, x - 10, TOP + (k + 0.5) * CH, f"位置 {k + 1}", SMALL, MUTED, ha="right")
+        # 正文讲解的第 3 行。
+        ax.add_patch(Rectangle((x, TOP + 2 * CH), SEQ_LEN * CW, CH, fill=False,
+                               edgecolor=ACCENT, linewidth=2.4, zorder=7))
+    arrow(ax, (LEFT_X + 4 * CW + 12, TOP + 2.5 * CH), (RIGHT_X - 56, TOP + 2.5 * CH),
+          color=ACCENT, lw=1.8)
+    text(ax, 360, 300, "行是 Query 位置，列是 Key 位置；灰色格被屏蔽；紫框是正文讲解的第 3 行", SMALL, INK)
+    save(fig, OUTPUT)
 
 
 if __name__ == "__main__":

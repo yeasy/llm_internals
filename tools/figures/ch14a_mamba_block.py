@@ -12,117 +12,105 @@ N = d_state = 16（论文 4.5 节的基准取值），故 d_inner = 8192，状�
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import Circle
 
-from _diagram import (ACCENT, FS_NAME, FS_SMALL, FS_TEXT, FS_TITLE, MUTED,
+from _diagram import (ACCENT, DATA_EDGE, FS_SMALL, FS_TITLE, INK, MUTED,
                       NEW_EDGE, arrow, box, finish, label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("14_future_trends", "ch14a_mamba_block.png")
 
-BW, BH = 4.3, 2.1
-GAP = 1.5
+BH = 3.4                      # 上半幅方框高
+YC, YM, YG = 33.0, 36.4, 29.6     # 中线、主支、门控支的中心高度
+STEPS = 8                     # 下半幅的时间步数
+
+
+def part(ax, x, w, yc, name, note, kind):
+    box(ax, x, yc - BH / 2, w, BH, "", kind)
+    label(ax, x + w / 2, yc + 0.75, name, fontsize=FS_SMALL, bold=True)
+    label(ax, x + w / 2, yc - 0.8, note, fontsize=FS_SMALL)
+
+
+def line(ax, *pts, head=True, color=MUTED):
+    """折线，最后一段带箭头。"""
+    for k, (p, q) in enumerate(zip(pts, pts[1:])):
+        last = head and k == len(pts) - 2
+        arrow(ax, p, q, color=color, lw=1.6, style="-|>" if last else "-")
+
+
+def block(ax) -> None:
+    label(ax, 0, 41.6, "Mamba 块：一支走 SSM，一支做门控，逐格相乘后收回", ha="left",
+          fontsize=FS_TITLE, bold=True)
+    label(ax, 0, 39.7, "d_model = 4096，E = 2，N = 16", ha="left", fontsize=FS_SMALL, color=MUTED)
+
+    part(ax, 0.0, 5.8, YC, "输入 x", "[T, 4096]", "data")
+    part(ax, 7.2, 8.0, YC, "in_proj", "[4096, 16384]", "weight")
+    line(ax, (5.8, YC), (7.2, YC))
+    # 一分为二，各 [T, 8192]
+    line(ax, (15.2, YC), (16.2, YC), (16.2, YM), (17.4, YM))
+    line(ax, (16.2, YC), (16.2, YG), (25.6, YG))
+    part(ax, 17.4, 6.8, YM, "因果 conv1d", "d_conv = 4", "weight")
+    part(ax, 25.6, 5.2, YM, "SiLU", "[T, 8192]", "neutral")
+    part(ax, 32.2, 8.4, YM, "选择性 SSM", "状态 [8192, 16]", "new")
+    line(ax, (24.2, YM), (25.6, YM))
+    line(ax, (30.8, YM), (32.2, YM))
+    part(ax, 25.6, 5.2, YG, "SiLU", "[T, 8192]", "neutral")
+    label(ax, 20.9, YG + 0.9, "门控支", fontsize=FS_SMALL, color=MUTED)
+    label(ax, 20.8, YM + 2.6, "主支", fontsize=FS_SMALL, color=MUTED)
+
+    # 两支在 ⊙ 处汇合
+    xm = 42.8
+    line(ax, (40.6, YM), (xm, YM), (xm, YC + 1.0))
+    line(ax, (30.8, YG), (xm, YG), (xm, YC - 1.0))
+    ax.add_patch(Circle((xm, YC), 1.0, facecolor="white", edgecolor=INK, lw=1.5, zorder=3))
+    ax.add_patch(Circle((xm, YC), 0.22, facecolor=INK, edgecolor="none", zorder=4))
+    label(ax, xm - 1.6, YC, "逐格相乘", fontsize=FS_SMALL, color=MUTED, ha="right")
+    line(ax, (xm + 1.0, YC), (45.4, YC))
+    part(ax, 45.4, 7.2, YC, "out_proj", "[8192, 4096]", "weight")
+    line(ax, (52.6, YC), (54.0, YC))
+    part(ax, 54.0, 5.8, YC, "输出", "[T, 4096]", "data")
+    label(ax, 0, 26.2, "解码时只保留两块状态：SSM 的 [8192, 16] 与卷积的 3 列 [3, 8192]，"
+          "都与已生成多少词元无关。", ha="left", fontsize=FS_SMALL, color=ACCENT)
+
+
+def scan(ax) -> float:
+    ax.plot([0, 60], [24.5, 24.5], color="#d9d8d3", lw=1.0, zorder=0)
+    label(ax, 0, 22.6, "选择性破坏了卷积形式，只能靠关联扫描把串行变并行", ha="left",
+          fontsize=FS_TITLE, bold=True)
+    x0, cw, pitch, ch, drop = 10.0, 5.6, 6.3, 1.8, 3.1
+    y = 18.6
+    label(ax, 0, y + ch / 2, "8 个时间步", ha="left", fontsize=FS_SMALL, color=MUTED)
+    for i in range(STEPS):
+        box(ax, x0 + i * pitch, y, cw, ch, f"t{i + 1}", "data", fontsize=FS_SMALL, rounded=False)
+    span, level = 1, 1
+    while span < STEPS:                     # 每层把相邻两段并成一段
+        y -= drop
+        for i in range(0, STEPS, 2 * span):
+            left = x0 + i * pitch
+            width = (2 * span - 1) * pitch + cw
+            box(ax, left, y, width, ch, f"t{i + 1}…t{min(i + 2 * span, STEPS)}", "new",
+                fontsize=FS_SMALL, rounded=False)
+            for j in (i, i + span):         # 两个子段各自的中心
+                cx = x0 + j * pitch + ((span - 1) * pitch + cw) / 2
+                arrow(ax, (cx, y + drop), (cx, y + ch),
+                      color=DATA_EDGE if span == 1 else NEW_EDGE, lw=1.4)
+        label(ax, 0, y + ch / 2, f"第 {level} 层归并", ha="left", fontsize=FS_SMALL, color=MUTED)
+        span *= 2
+        level += 1
+    label(ax, 0, y - 1.5,
+          "每个青绿框做一次 $(a_1,b_1) \\circ (a_2,b_2) = (a_1 a_2,\\ a_2 b_1 + b_2)$："
+          "8 步的串行链被压成 3 层。", ha="left", fontsize=FS_SMALL, color=ACCENT)
+    label(ax, 0, y - 3.2, "n = 100 万时串行深度 100 万，树形深度只有 20 层（上行）加 20 层（下行）。",
+          ha="left", fontsize=FS_SMALL, color=ACCENT)
+    return y - 4.1
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(12.4, 8.6))
-
-    # ---------- 上半幅：块的形状流 ----------
-    label(ax, 0.0, 15.6, "Mamba 块：形状怎样一步步变化（d_model = 4096，E = 2，N = 16）",
-          ha="left", fontsize=FS_TITLE, bold=True)
-
-    top = 13.7
-    main_chain = [
-        ("输入 x", "[T, 4096]", "data"),
-        ("in_proj", "[4096, 16384]", "weight"),
-        ("拆成两支", "各 [T, 8192]", "data"),
-    ]
-    x = 0.0
-    for name, shape, kind in main_chain:
-        box(ax, x, top - BH, BW, BH, f"{name}\n{shape}", kind, fontsize=FS_SMALL)
-        x += BW
-        if name != "拆成两支":
-            arrow(ax, (x + 0.15, top - BH / 2), (x + GAP - 0.15, top - BH / 2), color=MUTED)
-            x += GAP
-
-    # 主支
-    y2 = top - BH - 3.3
-    label(ax, 0.0, y2 + BH + 0.6, "主支（走 SSM）", ha="left", fontsize=FS_TEXT,
-          bold=True, color=MUTED)
-    chain = [
-        ("因果 conv1d\nd_conv = 4", "[T, 8192]", "weight"),
-        ("SiLU", "[T, 8192]", "neutral"),
-        ("选择性 SSM\n状态 [8192, 16]", "[T, 8192]", "new"),
-    ]
-    x = 0.0
-    for name, shape, kind in chain:
-        box(ax, x, y2, BW, BH, f"{name}\n{shape}", kind, fontsize=FS_SMALL)
-        x += BW
-        if name.startswith("SiLU"):
-            arrow(ax, (x + 0.15, y2 + BH / 2), (x + GAP - 0.15, y2 + BH / 2), color=MUTED)
-            x += GAP
-        elif name.startswith("因果"):
-            arrow(ax, (x + 0.15, y2 + BH / 2), (x + GAP - 0.15, y2 + BH / 2), color=MUTED)
-            x += GAP
-
-    # 门控支与输出
-    y3 = y2 - 3.3
-    label(ax, 0.0, y3 + BH + 0.6, "门控支（逐格相乘）与输出", ha="left", fontsize=FS_TEXT,
-          bold=True, color=MUTED)
-    box(ax, 0.0, y3, BW, BH, "SiLU(z)\n[T, 8192]", "data", fontsize=FS_SMALL)
-    label(ax, BW + GAP / 2, y3 + BH / 2, "⊙", fontsize=FS_TITLE, color=MUTED)
-    box(ax, BW + GAP, y3, BW, BH, "SSM 输出\n[T, 8192]", "new", fontsize=FS_SMALL)
-    arrow(ax, (2 * BW + GAP + 0.15, y3 + BH / 2), (2 * BW + 2 * GAP - 0.15, y3 + BH / 2),
-          color=MUTED)
-    box(ax, 2 * (BW + GAP), y3, BW, BH, "out_proj\n[8192, 4096]", "weight",
-        fontsize=FS_SMALL)
-    label(ax, 3 * BW + 2 * GAP + 0.5, y3 + BH / 2, "→ [T, 4096]", ha="left",
-          fontsize=FS_NAME)
-
-    label(ax, 0.0, y3 - 1.25,
-          "解码时只保留两块状态：SSM 的 [8192, 16] 与卷积的 3 列 [3, 8192]，"
-          "都与已生成多少词元无关。",
-          ha="left", fontsize=FS_TEXT, color=ACCENT)
-
-    # ---------- 下半幅：并行扫描 ----------
-    ysc = y3 - 2.9
-    label(ax, 0.0, ysc, "选择性破坏了卷积形式，只能靠关联扫描把串行变并行",
-          ha="left", fontsize=FS_TITLE, bold=True)
-
-    cw, ch2 = 1.65, 0.85
-    lv0 = ysc - 1.5 - ch2
-    n = 8
-    pitch = 2.2
-    for i in range(n):
-        box(ax, i * pitch, lv0, cw, ch2, f"t{i + 1}", "data", fontsize=FS_SMALL,
-            rounded=False)
-    # 三层归并
-    y = lv0
-    step = 1
-    lvl = 1
-    while step < n:
-        y -= 1.6
-        for i in range(0, n, step * 2):
-            lx = i * pitch
-            rx = (i + step) * pitch
-            box(ax, lx, y, cw + (rx - lx), ch2, f"t{i + 1}…t{min(i + 2 * step, n)}",
-                "new", fontsize=FS_SMALL, rounded=False)
-            arrow(ax, (lx + cw / 2, y + 1.6 - 0.05), (lx + cw / 2, y + ch2 + 0.05),
-                  color=NEW_EDGE, lw=1.1)
-            arrow(ax, (rx + cw / 2, y + 1.6 - 0.05), (rx + cw / 2, y + ch2 + 0.05),
-                  color=NEW_EDGE, lw=1.1)
-        label(ax, n * pitch + 0.3, y + ch2 / 2, f"第 {lvl} 层归并", ha="left",
-              fontsize=FS_SMALL, color=MUTED)
-        step *= 2
-        lvl += 1
-
-    label(ax, 0.0, y - 1.1,
-          "每个方框做一次 $(a_1,b_1) \\circ (a_2,b_2) = (a_1 a_2,\\ a_2 b_1 + b_2)$："
-          "8 步的串行链被压成 3 层。\n"
-          "n = 100 万时串行深度 100 万，树形深度只有 20 层（上行）加 20 层（下行）。",
-          ha="left", fontsize=FS_TEXT, color=ACCENT)
-
-    finish(fig, ax, OUTPUT, xlim=(-0.4, 22.4), ylim=(y - 2.1, 16.2))
+    fig, ax = plt.subplots(figsize=(11.0, 7.6))
+    block(ax)
+    bottom = scan(ax)
+    finish(fig, ax, OUTPUT, xlim=(-0.3, 60.3), ylim=(bottom, 42.8))
 
 
 if __name__ == "__main__":

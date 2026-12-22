@@ -11,91 +11,89 @@
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 
-from _diagram import (ACCENT, DATA_EDGE, FS_SMALL, FS_TEXT, INK, MUTED, NEW_EDGE,
-                      WEIGHT_EDGE, arrow, box, finish, label)
+from _diagram import (ACCENT, DATA_EDGE, DATA_STRONG, FS_NAME, FS_SMALL, FS_TEXT, FS_TITLE,
+                      MASK_EDGE, MUTED, NEW_EDGE, WEIGHT_EDGE, arrow, box, finish, label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("12_encoder_models", "ch12_bert_io.png")
 
 TOKENS = ["[CLS]", "the", "cat", "[SEP]", "a", "pet", "[SEP]"]
 SEGMENT = [0, 0, 0, 0, 1, 1, 1]
+N = len(TOKENS)
 
-CW, CH, GAP = 1.55, 0.72, 0.10
-PITCH = CW + GAP
+X0, CW, PITCH = 12.6, 4.9, 5.2        # 词元网格：左边界、格宽、列距
+CH, ROW = 1.8, 2.3                    # 格高、行距
+WIDTH = N * PITCH - (PITCH - CW)
+
+# 任务头：名称、读取的位置、做法
+HEADS = [
+    ("句级分类", [0], "只取 h0，过 pooler\n再乘 [768, C]"),
+    ("词元级标注", list(range(N)), "取每个 h_i\n共用一个 [768, C]"),
+    ("抽取式问答", list(range(N)), "S、E 与每个 h 点积\n取 i ≤ j 的最大一对"),
+    ("句对任务", [0], "仍只取 h0\n两句靠段嵌入区分"),
+]
+
+
+def row(ax, y, name, cells, kind, op=""):
+    label(ax, X0 - 1.9, y + CH / 2, name, fontsize=FS_SMALL, color=MUTED, ha="right")
+    label(ax, X0 - 0.95, y + CH / 2, op, fontsize=FS_TITLE, color=MUTED)
+    for i, text in enumerate(cells):
+        box(ax, X0 + i * PITCH, y, CW, CH, text, kind=kind, fontsize=FS_SMALL)
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(9.6, 6.4))
-
-    n = len(TOKENS)
-    width = n * PITCH - GAP
+    fig, ax = plt.subplots(figsize=(11.0, 6.7))
+    xc, right = X0 + WIDTH / 2, X0 + WIDTH + 1.0
 
     # ---------- 上半幅：三张嵌入表相加 ----------
-    rows = [
-        ("词元", [t for t in TOKENS], "data"),
-        ("词嵌入 E", ["[768]"] * n, "weight"),
-        ("段嵌入 S", [f"S{s}" for s in SEGMENT], "weight"),
-        ("位置嵌入 P", [f"P{i}" for i in range(n)], "weight"),
-    ]
-    y_top = 9.0
-    for k, (name, cells, kind) in enumerate(rows):
-        y = y_top - k * (CH + 0.30)
-        label(ax, -0.35, y + CH / 2, name, fontsize=FS_SMALL, color=MUTED, ha="right")
-        for i, text in enumerate(cells):
-            box(ax, i * PITCH, y, CW, CH, text, kind=kind, fontsize=FS_SMALL)
-
-    y_sum = y_top - 4 * (CH + 0.30) - 0.24
-    label(ax, -0.35, y_sum + CH / 2, "三者相加\n再 LayerNorm", fontsize=FS_SMALL,
-          color=MUTED, ha="right")
-    for i in range(n):
-        box(ax, i * PITCH, y_sum, CW, CH, r"$x^{(0)}$", kind="new", fontsize=FS_SMALL)
-        arrow(ax, (i * PITCH + CW / 2, y_sum + CH + 0.50),
-              (i * PITCH + CW / 2, y_sum + CH + 0.04), color=NEW_EDGE, lw=1.1)
-    label(ax, width + 0.35, y_sum + CH / 2, r"$X^{(0)}$[7, 768]",
-          fontsize=FS_TEXT, color=NEW_EDGE, ha="left")
-    label(ax, width + 0.35, y_top + CH / 2,
-          "三张表同宽 768\n逐元素相加，不拼接", fontsize=FS_SMALL, color=WEIGHT_EDGE,
+    y = 32.0
+    row(ax, y, "词元", TOKENS, "data")
+    row(ax, y - 1.2 * ROW, "词嵌入 E", ["[768]"] * N, "weight")
+    row(ax, y - 2.2 * ROW, "段嵌入 S", [f"S{s}" for s in SEGMENT], "weight", "+")
+    row(ax, y - 3.2 * ROW, "位置嵌入 P", [f"P{i}" for i in range(N)], "weight", "+")
+    label(ax, right, y - 2.2 * ROW + CH / 2, "三张表同宽 768\n逐元素相加，\n不拼接",
+          fontsize=FS_SMALL, color=WEIGHT_EDGE, ha="left")
+    y_sum = y - 4.5 * ROW
+    row(ax, y_sum, "三者相加\n再 LayerNorm", [r"$x^{(0)}$"] * N, "new", "=")
+    label(ax, right, y_sum + CH / 2, r"$X^{(0)}$[7, 768]", fontsize=FS_TEXT, color=NEW_EDGE,
           ha="left")
 
     # ---------- 中间：编码器 ----------
-    y_enc = y_sum - 1.30
-    box(ax, 0, y_enc, width, 0.86,
-        "12 层双向编码器（无因果掩码）", kind="data", fontsize=FS_TEXT)
-    arrow(ax, (width / 2, y_sum - 0.04), (width / 2, y_enc + 0.86), color=DATA_EDGE, lw=1.4)
-
-    y_out = y_enc - 1.16
-    label(ax, -0.35, y_out + CH / 2, r"$X^{(L)}$", fontsize=FS_SMALL, color=MUTED, ha="right")
-    for i in range(n):
-        box(ax, i * PITCH, y_out, CW, CH, f"h{i}", kind="data", fontsize=FS_SMALL)
-    arrow(ax, (width / 2, y_enc - 0.04), (width / 2, y_out + CH), color=DATA_EDGE, lw=1.4)
-    label(ax, width + 0.35, y_out + CH / 2, r"$X^{(L)}$[7, 768]",
-          fontsize=FS_TEXT, color=DATA_EDGE, ha="left")
+    y_enc = y_sum - 3.4
+    box(ax, X0, y_enc, WIDTH, 2.1, "12 层双向编码器（无因果掩码）", kind="data", fontsize=FS_TEXT,
+        bold=True)
+    arrow(ax, (xc, y_sum), (xc, y_enc + 2.1), color=DATA_EDGE, lw=1.6)
+    y_out = y_enc - 3.1
+    row(ax, y_out, "最终隐状态", [f"h{i}" for i in range(N)], "data")
+    arrow(ax, (xc, y_enc), (xc, y_out + CH), color=DATA_EDGE, lw=1.6)
+    label(ax, right, y_out + CH / 2, r"$X^{(L)}$[7, 768]", fontsize=FS_TEXT, color=DATA_EDGE,
+          ha="left")
 
     # ---------- 下半幅：四类任务头 ----------
-    heads = [
-        ("句级分类", [0], "只取 h0\n过 pooler\n再 [768, C]"),
-        ("词元级标注", list(range(n)), "取每个 h_i\n共享一个头\n再 [768, C]"),
-        ("抽取式问答", [4, 5], "两个向量 S、E\n与各 h 点积\n取 i ≤ j 最大"),
-        ("句对任务", [0], "仍只取 h0\n两句靠段嵌入\n区分"),
-    ]
-    y_head = y_out - 2.85
-    span_left, span_right = -3.4, width + 3.4
-    hw = (span_right - span_left - 3 * 0.40) / 4
-    hh = 2.20
-    for k, (name, picks, note) in enumerate(heads):
-        x = span_left + k * (hw + 0.40)
-        box(ax, x, y_head, hw, hh, "", kind="plain")
-        label(ax, x + hw / 2, y_head + hh - 0.34, name, fontsize=FS_SMALL,
-              color=ACCENT, bold=True)
-        label(ax, x + hw / 2, y_head + 0.82, note, fontsize=FS_SMALL, color=INK)
-        for i in picks:
-            arrow(ax, (i * PITCH + CW / 2, y_out - 0.02),
-                  (x + hw / 2, y_head + hh + 0.04), color=ACCENT, lw=0.8, rad=0.05)
+    y_cap = y_out - 2.0
+    arrow(ax, (xc, y_out), (xc, y_cap + 0.8), color=ACCENT, lw=1.6)
+    label(ax, xc, y_cap, "四类任务头各读哪些位置（蓝格）", fontsize=FS_TEXT, color=ACCENT,
+          bold=True)
+    gap, hh = 0.9, 8.4
+    hw = (60.0 - 3 * gap) / 4
+    cell = 1.65
+    y_head = y_cap - 1.2 - hh
+    for k, (name, picks, note) in enumerate(HEADS):
+        x = k * (hw + gap)
+        box(ax, x, y_head, hw, hh, "", kind="plain", lw=1.2)
+        label(ax, x + hw / 2, y_head + hh - 1.3, name, fontsize=FS_NAME, bold=True)
+        x_strip = x + (hw - N * cell) / 2
+        for i in range(N):
+            hit = i in picks
+            ax.add_patch(Rectangle((x_strip + i * cell, y_head + 3.8), cell, 1.5, zorder=3,
+                                   facecolor=DATA_STRONG if hit else "white",
+                                   edgecolor=DATA_EDGE if hit else MASK_EDGE, lw=1.0))
+        label(ax, x + hw / 2, y_head + 1.85, note, fontsize=FS_SMALL)
 
-    finish(fig, ax, OUTPUT,
-           xlim=(span_left - 0.4, span_right + 0.4), ylim=(y_head - 0.34, y_top + CH + 0.90))
+    finish(fig, ax, OUTPUT, xlim=(-0.3, 60.3), ylim=(y_head - 0.3, y + CH + 0.3))
 
 
 if __name__ == "__main__":

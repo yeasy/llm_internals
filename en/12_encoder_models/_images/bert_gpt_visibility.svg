@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 262" width="720" height="262" role="img" aria-labelledby="t d" font-family="Inter, Helvetica, Arial, sans-serif">
+  <title id="t">What BERT and GPT can see</title>
+  <desc id="d">In the sentence Today's weather is really nice, BERT reads tokens on both sides of the masked second position and predicts weather. GPT, at the third position, reads only the tokens to its left and itself, and predicts the next word, nice.</desc>
+  <defs>
+    <marker id="a12936a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#12936a"/></marker>
+    <marker id="a2a78d6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2a78d6"/></marker>
+  </defs>
+  <rect width="720" height="262" fill="#ffffff"/>
+  <rect x="4" y="4" width="348" height="254" rx="8" fill="#ffffff" stroke="#d9d8d3" stroke-width="1.5"/>
+  <text x="20" y="30" font-size="15" fill="#141413" text-anchor="start" font-weight="600">BERT reads both sides</text>
+  <text x="20" y="50" font-size="12.5" fill="#52514e" text-anchor="start">Bidirectional attention, predicts the masked word</text>
+  <rect x="20" y="126" width="72" height="36" rx="6" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="56.0" y="149" font-size="14" fill="#141413" text-anchor="middle">Today's</text>
+  <rect x="101" y="126" width="72" height="36" rx="6" fill="#e9e6f7" stroke="#4a3aa7" stroke-width="2"/>
+  <text x="137.0" y="149" font-size="14" fill="#4a3aa7" text-anchor="middle" font-weight="600">[MASK]</text>
+  <rect x="182" y="126" width="72" height="36" rx="6" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="218.0" y="149" font-size="14" fill="#141413" text-anchor="middle">is really</text>
+  <rect x="263" y="126" width="72" height="36" rx="6" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="299.0" y="149" font-size="14" fill="#141413" text-anchor="middle">nice</text>
+  <path d="M56.0 124C56.0 94 121.0 94 121.0 123" fill="none" stroke="#2a78d6" stroke-width="1.8" marker-end="url(#a2a78d6)"/>
+  <path d="M218.0 124C218.0 94 159.0 94 159.0 123" fill="none" stroke="#2a78d6" stroke-width="1.8" marker-end="url(#a2a78d6)"/>
+  <path d="M299.0 124C299.0 70 145.0 70 145.0 123" fill="none" stroke="#2a78d6" stroke-width="1.8" marker-end="url(#a2a78d6)"/>
+  <path d="M137.0 164V196" fill="none" stroke="#12936a" stroke-width="1.8" marker-end="url(#a12936a)"/>
+  <rect x="62.0" y="199" width="150" height="36" rx="6" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+  <text x="137.0" y="222" font-size="14" fill="#141413" text-anchor="middle" font-weight="600">Predicts: weather</text>
+  <rect x="368" y="4" width="348" height="254" rx="8" fill="#ffffff" stroke="#d9d8d3" stroke-width="1.5"/>
+  <text x="384" y="30" font-size="15" fill="#141413" text-anchor="start" font-weight="600">GPT reads only the left and itself</text>
+  <text x="384" y="50" font-size="12.5" fill="#52514e" text-anchor="start">Causal attention, predicts the next word</text>
+  <rect x="384" y="126" width="72" height="36" rx="6" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="420.0" y="149" font-size="14" fill="#141413" text-anchor="middle">Today's</text>
+  <rect x="465" y="126" width="72" height="36" rx="6" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="501.0" y="149" font-size="14" fill="#141413" text-anchor="middle">weather</text>
+  <rect x="546" y="126" width="72" height="36" rx="6" fill="#e9e6f7" stroke="#4a3aa7" stroke-width="2"/>
+  <text x="582.0" y="149" font-size="14" fill="#4a3aa7" text-anchor="middle" font-weight="600">is really</text>
+  <rect x="627" y="126" width="72" height="36" rx="6" fill="#f1f0ec" stroke="#a8a69f" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="663.0" y="149" font-size="14" fill="#52514e" text-anchor="middle">nice</text>
+  <path d="M420.0 124C420.0 70 586.0 70 586.0 123" fill="none" stroke="#2a78d6" stroke-width="1.8" marker-end="url(#a2a78d6)"/>
+  <path d="M501.0 124C501.0 94 568.0 94 568.0 123" fill="none" stroke="#2a78d6" stroke-width="1.8" marker-end="url(#a2a78d6)"/>
+  <text x="663.0" y="116" font-size="12.5" fill="#52514e" text-anchor="middle">Not visible</text>
+  <path d="M582.0 164V196" fill="none" stroke="#12936a" stroke-width="1.8" marker-end="url(#a12936a)"/>
+  <rect x="507.0" y="199" width="150" height="36" rx="6" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+  <text x="582.0" y="222" font-size="14" fill="#141413" text-anchor="middle" font-weight="600">Next word: nice</text>
+</svg>

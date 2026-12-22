@@ -1,65 +1,64 @@
-"""图 3-15：串行 Pre-Norm 的两条计算分支与两条残差旁路。"""
+"""生成图 3-16：串行 Pre-Norm 的两条计算分支与两条残差旁路。
+
+正文位置：03_components/3.8_gpt_inference_flow.md
+输出：03_components/_images/transformer_layer_blocks.png
+
+上下两行各是一个子层：上行由 X 得到 U，下行由 U 得到 Y。紫色旁路从归一化之前的主干
+分叉，绕过整个分支再加回来。
+"""
 
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt                    # 测试经由 plt.gca() 读取图中文字
 
-from _diagram import ACCENT, MUTED, arrow, box, finish, label
+from _canvas import SMALL, TEXT, TITLE, arrow, canvas, card, line, text
+from _canvas import save as finish
+from _diagram import ACCENT, MUTED
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("03_components", "transformer_layer_blocks.png")
 
+WIDTHS, GAP, LEFT, H = (100, 118, 146, 126, 100), 27, 11, 50
+XS = [LEFT + sum(WIDTHS[:k]) + k * GAP for k in range(5)]
+
+
+def row(ax, y, blocks, kept):
+    """一个子层：输入 → 归一化 → 计算 → 相加 → 输出，紫色旁路画在上方。"""
+    mid = y + H / 2
+    for x, w, (s, kind) in zip(XS, WIDTHS, blocks):
+        card(ax, x, y, w, H, s, kind, SMALL if "\n" in s else TEXT, spacing=1.5)
+    for k in range(4):
+        arrow(ax, (XS[k] + WIDTHS[k], mid), (XS[k + 1], mid))
+    fork, back = XS[0] + WIDTHS[0] + 9, XS[3] + WIDTHS[3] / 2
+    ax.plot(fork, mid, "o", color=ACCENT, markersize=5, zorder=5)
+    arrow(ax, (fork, mid), (fork, y - 24), (back, y - 24), (back, y), color=ACCENT, lw=2.2)
+    text(ax, (fork + back) / 2, y - 36, kept, SMALL, ACCENT)
+
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(8.4, 11.5))
-    cx = 10.0
+    fig, ax = canvas(364)
+    text(ax, 360, 24, "分支先归一化再计算，算完加回归一化之前的输入", TITLE, bold=True)
 
-    def block(y, h, text, kind="neutral"):
-        box(ax, 6, y, 8, h, text, kind, fontsize=13, linespacing=1.25)
+    top, low = 92, 232
+    row(ax, top, (("层输入 X\n[n, d_model]", "data"), ("Norm ①", "weight"),
+                  ("多头注意力\n+ 输出投影", "weight"), ("X + 注意力输出", "plain"),
+                  ("中间结果 U\n[n, d_model]", "data")),
+        "保留 X：[n, d_model]，不经过 Norm")
+    row(ax, low, (("中间结果 U\n[n, d_model]", "data"), ("Norm ②", "weight"),
+                  ("MLP\n投回原宽度", "weight"), ("U + MLP 输出", "plain"),
+                  ("本层输出 Y\n[n, d_model]", "data")),
+        "保留 U：第二次加回的是 U，不是层输入 X")
+    # 上一行的 U 就是下一行的输入。
+    turn = (top + H + low) / 2 - 22
+    line(ax, (XS[4] + 50, top + H), (XS[4] + 50, turn), (XS[0] + 50, turn), color=MUTED, lw=1.4)
+    arrow(ax, (XS[0] + 50, turn), (XS[0] + 50, low))
 
-    def down(y1, y2):
-        arrow(ax, (cx, y1), (cx, y2))
-
-    label(ax, 8, -0.4, "一层的规律：分支先归一化，算完加回原输入",
-          fontsize=16, bold=True)
-    label(ax, 8, 0.4, "串行 Pre-Norm；n 是本轮输入位置数", fontsize=12, color=MUTED)
-    block(1.2, 1.4, "层输入 X\n[n, d_model]", "data")
-    down(2.6, 3.8)
-    block(3.8, 1.5, "Norm ①\n调整注意力分支的输入尺度", "weight")
-    down(5.3, 5.9)
-    block(5.9, 1.7, "多头注意力 + 输出投影\n输出 [n, d_model]", "weight")
-    down(7.6, 8.3)
-    block(8.3, 1.2, "X + 注意力输出")
-    down(9.5, 10.2)
-    block(10.2, 1.4, "中间结果 U\n[n, d_model]", "data")
-    down(11.6, 12.8)
-    block(12.8, 1.5, "Norm ②\n调整 MLP 分支的输入尺度", "weight")
-    down(14.3, 14.9)
-    block(14.9, 1.7, "MLP：加工后投回原宽度\n输出 [n, d_model]", "weight")
-    down(16.6, 17.3)
-    block(17.3, 1.2, "U + MLP 输出")
-    down(18.5, 19.2)
-    block(19.2, 1.4, "本层输出 Y\n[n, d_model]", "data")
-
-    # 从各自归一化前的主干分叉，不从另一个子层的旧输入分叉。
-    for fork_y, add_y, name in ((3.0, 8.9, "X"), (12.0, 17.9, "U")):
-        ax.plot([cx, 1.7, 1.7], [fork_y, fork_y, add_y],
-                color=ACCENT, lw=1.7)
-        ax.plot(cx, fork_y, "o", color=ACCENT, markersize=4)
-        arrow(ax, (1.7, add_y), (6, add_y), color=ACCENT, lw=1.7)
-        label(ax, 3.5, fork_y + 2.9,
-              f"保留 {name}\n[n, d_model]\n不经过 Norm",
-              fontsize=12, color=ACCENT)
-    label(ax, 3.5, 18.9, "第二次加回 U，\n不是层输入 X", fontsize=12, color=ACCENT)
-    down(20.6, 21.3)
-    label(ax, cx, 21.9, "还有下一层：Y 成为下一层的 X", fontsize=12)
-    label(ax, 8, 23.2, "全部 L 层结束：最终 Norm → 取最后一行 → LM head",
-          fontsize=12, bold=True)
-    label(ax, 8, 24.1, "最终 Norm 不另加残差；Norm 的算法由模型决定",
-          fontsize=12, color=MUTED)
-    finish(fig, ax, OUTPUT, xlim=(0, 16), ylim=(25, -1.2))
+    text(ax, 360, 310, "Y 成为下一层的 X；全部 L 层结束后：最终 Norm → 取最后一行 → LM head", TEXT)
+    text(ax, 360, 336, "n 是本轮输入的位置数；最终 Norm 处不另加残差", SMALL, MUTED)
+    finish(fig, OUTPUT)
 
 
 if __name__ == "__main__":
     main()
+    plt.close("all")

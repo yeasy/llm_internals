@@ -16,7 +16,7 @@ from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("11_serving", "ch11a_chunked_prefill_timeline.png")
 
-DW, PW, H = 1.25, 2.0, 2.2
+DW, PW, H, DH = 1.25, 2.0, 2.7, 1.2
 
 
 def decode_cells(ax, x, y, n):
@@ -27,19 +27,19 @@ def decode_cells(ax, x, y, n):
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(12.2, 6.2))
+    fig, ax = plt.subplots(figsize=(11.0, 5.4))
 
     # ---- 上：整段 Prefill ----
-    ya = 10.2
+    ya = 9.4
     label(ax, 0.0, ya + H + 1.0, "整段 Prefill：长 Prompt 一次算完，这一步里别的请求只能等",
           fontsize=FS_NAME, bold=True, ha="left")
     x = decode_cells(ax, 0.0, ya, 3)
     x_p0 = x
     # 整段 Prefill 与 32 个 Decode 词元同在一步里：Decode 词元只在这一步结束时才各出一个
-    box(ax, x, ya + 0.8, 26.0, H - 0.8, "32K 词元的 Prefill：一次前向，不少于 0.75 s", "new",
+    box(ax, x, ya + DH, 26.0, H - DH, "32K 词元的 Prefill：一次前向，不少于 0.75 s", "new",
         rounded=False, lw=1.0, fontsize=FS_SMALL)
-    box(ax, x, ya, 26.0, 0.8, "同批的 32 个 Decode 词元，与 Prefill 一起算，这一步结束才出", "data",
-        rounded=False, lw=1.0, fontsize=FS_SMALL - 1)
+    box(ax, x, ya, 26.0, DH, "同批的 32 个 Decode 词元，与 Prefill 一起算，这一步结束才出", "data",
+        rounded=False, lw=1.0, fontsize=FS_SMALL)
     x = decode_cells(ax, x + 26.0, ya, 4)
     ax.annotate("", xy=(x_p0, ya - 0.55), xytext=(x_p0 + 26.0, ya - 0.55),
                 arrowprops=dict(arrowstyle="<|-|>", color=ACCENT, lw=1.5, shrinkA=0, shrinkB=0))
@@ -55,9 +55,9 @@ def main() -> None:
     x = decode_cells(ax, 0.0, yb, 3)
     x_c0 = x
     for k in range(16):
-        box(ax, x, yb + 0.8, PW, H - 0.8, f"P{k + 1}", "new", rounded=False, lw=1.0,
+        box(ax, x, yb + DH, PW, H - DH, f"P{k + 1}", "new", rounded=False, lw=1.0,
             fontsize=FS_SMALL)
-        box(ax, x, yb, PW, 0.8, "D", "data", rounded=False, lw=1.0, fontsize=FS_SMALL - 1)
+        box(ax, x, yb, PW, DH, "D", "data", rounded=False, lw=1.0, fontsize=FS_SMALL)
         x += PW
     x_c1 = x
     decode_cells(ax, x, yb, 4)
@@ -68,13 +68,13 @@ def main() -> None:
           color=ACCENT)
 
     # 图例
-    lx = 25.0
-    box(ax, lx, 7.3, 1.0, 0.75, "", "new", rounded=False, lw=1.2)
-    label(ax, lx + 1.35, 7.67, "Prefill 的词元", fontsize=FS_SMALL, ha="left")
-    box(ax, lx + 8.0, 7.3, 1.0, 0.75, "", "data", rounded=False, lw=1.2)
-    label(ax, lx + 9.35, 7.67, "Decode 的词元", fontsize=FS_SMALL, ha="left")
+    lx, ly = 3.75, -1.5
+    box(ax, lx, ly, 1.0, 0.75, "", "new", rounded=False, lw=1.2)
+    label(ax, lx + 1.35, ly + 0.37, "Prefill 的词元", fontsize=FS_SMALL, ha="left")
+    box(ax, lx + 8.0, ly, 1.0, 0.75, "", "data", rounded=False, lw=1.2)
+    label(ax, lx + 9.35, ly + 0.37, "Decode 的词元", fontsize=FS_SMALL, ha="left")
 
-    finish(fig, ax, OUTPUT, xlim=(-0.5, 41.6), ylim=(-0.4, ya + H + 1.9))
+    finish(fig, ax, OUTPUT, xlim=(-0.5, 41.6), ylim=(-1.9, ya + H + 1.9))
 
 
 if __name__ == "__main__":

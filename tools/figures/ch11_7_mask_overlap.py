@@ -13,7 +13,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-from _diagram import (ACCENT, FS_SMALL, FS_TEXT, FS_TITLE, INK, KINDS, MASK_EDGE, MASK_FACE,
+from _diagram import (ACCENT, FS_SMALL, FS_TEXT, INK, KINDS, MASK_EDGE, MASK_FACE,
                       MUTED, finish, label)
 from _style import image_path, use_cjk_font
 
@@ -76,13 +76,13 @@ def scenario(ax, top, title, t_mask, *, overlap):
 
 def main():
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(12.2, 7.4))
-    label(ax, 0.2, 13.6, "掩码只依赖已生成的词元，可以与本轮前向同时算；紫色虚线是采样前的同步点",
-          fontsize=FS_TITLE, bold=True, ha="left")
+    fig, ax = plt.subplots(figsize=(11.0, 6.4))
     m32, m160 = 32 * T_MASK_PER_REQ, 160 * T_MASK_PER_REQ
     scenario(ax, 11.6, "(a) 串行：先算掩码再前向，B = 32", m32, overlap=False)
     scenario(ax, 7.6, "(b) 重叠：掩码短于前向，B = 32，约束不增加延迟", m32, overlap=True)
     scenario(ax, 3.6, "(c) 重叠：掩码长于前向，B = 160，GPU 每轮空等 3.2 ms", m160, overlap=True)
+    label(ax, X0 + (T_FWD + m32) * SCALE, 12.05, "紫色虚线：采样前同步", fontsize=FS_SMALL,
+          color=ACCENT, ha="left")
     # 时间轴
     y = 0.55
     ax.plot([X0, X0 + 16 * SCALE], [y, y], color=MUTED, lw=1.0)
@@ -91,7 +91,7 @@ def main():
         ax.plot([x, x], [y, y - 0.15], color=MUTED, lw=1.0)
         label(ax, x, y - 0.5, f"{ms}", fontsize=FS_SMALL, color=MUTED)
     label(ax, X0 + 16 * SCALE + 0.8, y - 0.5, "ms", fontsize=FS_SMALL, color=MUTED, ha="left")
-    finish(fig, ax, OUTPUT, xlim=(-0.2, 31.5), ylim=(-0.6, 14.4))
+    finish(fig, ax, OUTPUT, xlim=(0.1, 31.2), ylim=(-0.6, 13.0))
 
 
 if __name__ == "__main__":

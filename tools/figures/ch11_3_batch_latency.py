@@ -16,10 +16,11 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import numpy as np
 
-from _diagram import ACCENT, DATA_EDGE, FS_SMALL, FS_TEXT, INK, MUTED, WEIGHT_EDGE
+from _diagram import ACCENT, DATA_EDGE, INK, MUTED, WEIGHT_EDGE
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("11_serving", "ch11_3_batch_latency.png")
+FS_SMALL, FS_TEXT = 11, 11.5
 
 L, D, NH, DH, NKV, DFF, NVOCAB = 32, 4096, 32, 128, 8, 14336, 128256
 PARAMS = L * (2 * D * NH * DH + 2 * D * NKV * DH + 3 * D * DFF + 2 * D) + 2 * NVOCAB * D + D
@@ -43,7 +44,7 @@ def style(ax):
 
 def main() -> None:
     use_cjk_font()
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.0, 4.3))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.0, 4.5))
 
     # 左：批大小 -> TPOT 与吞吐
     b = np.linspace(1, 420, 400)
@@ -82,16 +83,19 @@ def main() -> None:
     ax2.axvline(LAM_INF, color=MUTED, lw=1.0, ls="--")
     ax2.text(LAM_CAP - 0.8, 29, f"KV 池装满\nλ = {LAM_CAP:.1f}", fontsize=FS_SMALL, color=ACCENT,
              ha="right", va="top", linespacing=1.3)
-    ax2.text(LAM_CAP - 0.8, tpot_cap + 1.2, f"B 封顶 {B_MAX}，TPOT 停在 {tpot_cap:.1f} ms",
-             fontsize=FS_SMALL, color=DATA_EDGE, ha="right", va="bottom")
-    ax2.text(LAM_CAP + 0.5, 16.5, "等待队列\n无界增长，\nTTFT 随\n时间上升", fontsize=FS_SMALL,
-             color=ACCENT, ha="left", va="top", linespacing=1.3)
-    ax2.text(LAM_INF + 0.4, 29, f"带宽极限\n1/(Nb)\n= {LAM_INF:.1f}", fontsize=FS_SMALL,
-             color=MUTED, ha="left", va="top", linespacing=1.3)
+    ax2.text(LAM_CAP - 0.8, tpot_cap + 0.4, f"B 封顶 {B_MAX}，\nTPOT 停在 {tpot_cap:.1f} ms",
+             fontsize=FS_SMALL, color=DATA_EDGE, ha="right", va="center", linespacing=1.3)
+    ax2.text(LAM_CAP + 0.5, 16.5, "队列无界\n增长，TTFT\n随时间上升", fontsize=FS_SMALL,
+             color=ACCENT, ha="left", va="top", linespacing=1.3,
+             bbox=dict(facecolor="#ece9f7", edgecolor="none", pad=1.5))
+    ax2.text(LAM_INF - 0.5, 29, f"带宽极限\n1/(Nb)\n= {LAM_INF:.1f}", fontsize=FS_SMALL,
+             color=MUTED, ha="right", va="top", linespacing=1.3)
     for x in (5, 10, 20, 30):
         y = A / (1 - x * N_OUT * B_) * 1e3
         ax2.scatter([x], [y], s=42, color=DATA_EDGE, zorder=4)
-        ax2.text(x - 0.4, y + 1.6, f"{y:.1f}", fontsize=FS_SMALL, color=INK, ha="right")
+        left = x == 30                      # 曲线变陡处写在点的左侧，其余写在上方
+        ax2.text(x - (1.0 if left else 0.4), y + (0 if left else 1.4), f"{y:.1f}",
+                 fontsize=FS_SMALL, color=INK, ha="right", va="center" if left else "bottom")
     ax2.set_xlabel("到达率 λ（请求/秒）", fontsize=FS_TEXT, color=INK)
     ax2.set_ylabel("TPOT（毫秒）", fontsize=FS_TEXT, color=DATA_EDGE)
     ax2.set_xlim(0, 47)
@@ -99,7 +103,7 @@ def main() -> None:
     style(ax2)
     ax2.spines["right"].set_visible(False)
 
-    fig.tight_layout(w_pad=2.5)
+    fig.tight_layout(w_pad=1.8)
     fig.savefig(OUTPUT, dpi=148, facecolor="white")
     print(f"已写入 {OUTPUT}  a={A * 1e3:.3f}ms b={B_ * 1e3:.4f}ms B_half={B_HALF:.0f} "
           f"B_max={B_MAX} lam_cap={LAM_CAP:.1f} lam_inf={LAM_INF:.1f}")

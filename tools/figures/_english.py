@@ -22,18 +22,7 @@ LABELS = json.loads((HERE / "english.json").read_text(encoding="utf-8"))
 # Keep longer English labels clear of nearby arrows, cells and diagrams.
 # Offsets use the original script's axes, so they are independent of DPI.
 OFFSETS = {
-    "ch01_bahdanau_step": {"上一步的解码状态": (-1.05, 0)},
-    "ch02_qkv_roles": {
-        "同一个向量乘三个不同的矩阵：Q 决定“找什么”，K 决定“怎样被找到”，V 决定“被读走什么”": (0, 0.25),
-    },
-    "ch11_8_tp_layer": {"卡 0": (-1, 0), "卡 1": (-1, 0)},
-    "ch11b_disagg_timeline": {"② Prefill：逐层算出 KV": (1.5, 0)},
-    "ch12_sparse_patterns": {
-        label: (0, -0.3) for label in LABELS if label.startswith("要算 ") and "占满阵" in label
-    },
     "ch14b_superposition_2d": {"特征 2": (-0.3, 0), "特征 5": (0.3, 0)},
-    "ch14a_visual_tokens": {"切成 14×14 的块，24 行 24 列": (0, -0.4)},
-    "inference_timeline": {"成为下一次\n的输入": (1.6, -0.15)},
 }
 
 

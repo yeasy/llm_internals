@@ -20,7 +20,8 @@ import math
 
 import matplotlib.pyplot as plt
 
-from _diagram import ACCENT, DATA_EDGE, INK, MUTED, NEW_EDGE, WEIGHT_EDGE
+from _diagram import (DATA_EDGE, FS_SMALL, FS_TEXT, INK, MASK_EDGE, MUTED, NEUTRAL_FACE,
+                      NEW_EDGE, NEW_FACE)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("06_training_techniques", "lr_schedule_comparison.png")
@@ -57,34 +58,37 @@ def wsd(step: int) -> float:
 def main() -> None:
     use_cjk_font()
     steps = list(range(1, TOTAL_STEPS + 1))
-    fig, ax = plt.subplots(figsize=(9.2, 4.4))
-
-    ax.plot(steps, [inverse_sqrt(s) for s in steps], color=MUTED, linewidth=1.8,
-            label="逆平方根（原始 Transformer）")
-    ax.plot(steps, [cosine(s) for s in steps], color=DATA_EDGE, linewidth=1.8,
-            label="余弦退火，降到峰值的 10%")
-    ax.plot(steps, [wsd(s) for s in steps], color=NEW_EDGE, linewidth=1.8,
-            label="WSD：末 10% 步数衰减")
-
-    ax.axvline(WARMUP_STEPS, color=WEIGHT_EDGE, linestyle=":", linewidth=1.4)
-    ax.annotate("预热结束", xy=(WARMUP_STEPS, 1.02), xytext=(WARMUP_STEPS + 600, 1.10),
-                fontsize=10, color=WEIGHT_EDGE,
-                arrowprops=dict(arrowstyle="-", color=WEIGHT_EDGE, lw=1.0))
-    ax.axhline(FLOOR, color=ACCENT, linestyle="--", linewidth=1.0, alpha=0.7)
-    ax.text(TOTAL_STEPS * 0.02, FLOOR + 0.03, "峰值的 10%", fontsize=10, color=ACCENT)
-
     decay_start = int(TOTAL_STEPS * (1 - DECAY_FRAC))
-    ax.annotate("WSD 的衰减段\n（损失在这里骤降）",
-                xy=(19_150, 0.50), xytext=(TOTAL_STEPS * 0.60, 0.62),
-                fontsize=10, color=NEW_EDGE, ha="center",
-                arrowprops=dict(arrowstyle="-|>", color=NEW_EDGE, lw=1.1))
+    fig, ax = plt.subplots(figsize=(7.6, 4.2))
 
-    ax.set_xlabel("训练步数（示意：共 2 万步，预热 2 千步）", fontsize=11, color=INK)
-    ax.set_ylabel("学习率 / 峰值学习率", fontsize=11, color=INK)
+    # 两段变化区间用底色标出：开头的预热，以及 WSD 末尾的衰减段。
+    ax.axvspan(0, WARMUP_STEPS, color=NEUTRAL_FACE, zorder=0)
+    ax.axvspan(decay_start, TOTAL_STEPS, color=NEW_FACE, alpha=0.55, zorder=0)
+    ax.text(WARMUP_STEPS / 2, 1.14, "预热", fontsize=FS_SMALL, color=MUTED, ha="center")
+    ax.text((decay_start + TOTAL_STEPS) / 2, 1.14, "衰减段", fontsize=FS_SMALL, color=NEW_EDGE,
+            ha="center")
+
+    ax.axhline(FLOOR, color=MASK_EDGE, linestyle="--", linewidth=1.0, zorder=1)
+    ax.text(9_000, FLOOR + 0.02, "峰值的 10%", fontsize=FS_SMALL, color=MUTED, va="bottom")
+
+    # 曲线名称直接写在曲线旁，不另设图例。
+    ax.plot(steps, [inverse_sqrt(s) for s in steps], color=MUTED, linewidth=2.0, zorder=3)
+    ax.text(3_000, 0.40, "逆平方根（原始 Transformer）", fontsize=FS_SMALL, color=MUTED)
+    ax.plot(steps, [cosine(s) for s in steps], color=DATA_EDGE, linewidth=2.0, zorder=3)
+    ax.text(8_700, 0.80, "余弦退火：降到峰值的 10%", fontsize=FS_SMALL, color=DATA_EDGE)
+    ax.plot(steps, [wsd(s) for s in steps], color=NEW_EDGE, linewidth=2.0, zorder=3)
+    ax.text(6_000, 1.04, "WSD：保持峰值，最后 10% 的步数降下来", fontsize=FS_SMALL, color=NEW_EDGE)
+
+    ax.set_xlabel("训练步数（示意：共 2 万步，预热 2 千步）", fontsize=FS_TEXT, color=INK)
+    ax.set_ylabel("学习率 / 峰值学习率", fontsize=FS_TEXT, color=INK)
     ax.set_ylim(0, 1.22)
     ax.set_xlim(0, TOTAL_STEPS)
-    ax.legend(fontsize=10, loc="upper right", framealpha=0.95)
-    ax.grid(True, alpha=0.25)
+    ax.set_xticks(range(0, TOTAL_STEPS + 1, 5_000))
+    ax.set_xticklabels([f"{x:,}" for x in range(0, TOTAL_STEPS + 1, 5_000)])
+    ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.tick_params(labelsize=FS_SMALL, colors=MUTED)
+    ax.grid(True, axis="y", color="#e4e4e1", linewidth=0.8)
+    ax.set_axisbelow(True)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
 

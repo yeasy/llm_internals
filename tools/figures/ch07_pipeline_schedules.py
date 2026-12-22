@@ -99,20 +99,16 @@ def panel(ax, top, title, kind):
               fontsize=FS_TEXT, color=ACCENT)
     label(ax, X0 + total * UW + 0.25, top + 0.35, "激活峰值", ha="left", fontsize=FS_SMALL,
           color=ACCENT)
-    busy = M * (TF + TB)
-    label(ax, X0, top - P * RH - 0.45,
-          f"总时长 {total:.0f} 个单位，每级忙 {busy} 个单位，气泡 {total - busy:.0f} 个单位："
-          f"占理想时间 {(total - busy) / busy:.1%}，占总时长 {(total - busy) / total:.1%}。",
-          ha="left", fontsize=FS_SMALL)
-    return top - P * RH - 0.45, total
+    return top - P * RH, total
 
 
 def main() -> None:
     use_cjk_font()
     fig, ax = plt.subplots(figsize=(9.8, 6.6))
     b1, total = panel(ax, 12.0, "GPipe：先做完全部前向，再做全部反向", "gpipe")
-    b2, _ = panel(ax, b1 - 2.7, "1F1B：预热后一次前向、一次反向交替", "1f1b")
-    ly = b2 - 1.1
+    b2, total_1f1b = panel(ax, b1 - 2.3, "1F1B：预热后一次前向、一次反向交替", "1f1b")
+    assert total == total_1f1b
+    ly = b2 - 0.75
     for k, (face, edge, text) in enumerate(((DATA_FACE, DATA_EDGE, "前向 F（宽 1）"),
                                             (WEIGHT_FACE, WEIGHT_EDGE, "反向 B（宽 2）"),
                                             (MASK_FACE, MASK_EDGE, "气泡（空转）"))):
@@ -120,7 +116,13 @@ def main() -> None:
         ax.add_patch(Rectangle((x, ly - 0.28), 0.9, 0.56, facecolor=face, edgecolor=edge))
         label(ax, x + 1.1, ly, text, ha="left", fontsize=FS_SMALL)
     label(ax, X0 + 15.6, ly, "格内数字是微批量编号", ha="left", fontsize=FS_SMALL, color=MUTED)
-    finish(fig, ax, OUTPUT, xlim=(-0.2, X0 + total * UW + 2.6), ylim=(ly - 0.8, 13.5))
+    # 两种调度的总时长与气泡相同，合并成一句，放在图的末尾。
+    busy = M * (TF + TB)
+    label(ax, 0.0, ly - 1.25,
+          f"两种调度的总时长都是 {total:.0f} 个单位，每级忙 {busy} 个、空转 {total - busy:.0f} 个："
+          f"气泡占理想时间 {(total - busy) / busy:.1%}，占总时长 {(total - busy) / total:.1%}",
+          ha="left", fontsize=FS_SMALL)
+    finish(fig, ax, OUTPUT, xlim=(-0.2, X0 + total * UW + 2.6), ylim=(ly - 1.9, 13.5))
 
 
 if __name__ == "__main__":

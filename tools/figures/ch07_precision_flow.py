@@ -29,7 +29,7 @@ def node(ax, x, y, text, kind, note):
 def main() -> None:
     use_cjk_font()
     fig, ax = plt.subplots(figsize=(9.8, 6.0))
-    label(ax, 0.0, 12.6, "混合精度的一步：16 位负责算，FP32 负责记账", ha="left", fontsize=FS_TITLE,
+    label(ax, 0.0, 11.7, "混合精度的一步：16 位负责算，FP32 负责记账", ha="left", fontsize=FS_TITLE,
           bold=True)
     xs = (0.0, 9.4, 18.8)
     top, bot = 8.6, 2.6
@@ -51,19 +51,18 @@ def main() -> None:
     label(ax, xs[0] + W / 2 + 0.3, (top + bot + H) / 2 + 0.35, "在 FP32 上累加更新量", ha="left",
           fontsize=FS_SMALL)
 
-    label(ax, xs[2] + W / 2 - 0.3, (top + bot + H) / 2 - 0.2, "仅 FP16：损失先乘 S",
-          ha="right", fontsize=FS_SMALL, color=ACCENT)
-    label(ax, (xs[0] + W + xs[1]) / 2, bot + H + 1.0, "仅 FP16：梯度除以 S，", fontsize=FS_SMALL,
-          color=ACCENT)
-    label(ax, (xs[0] + W + xs[1]) / 2, bot + H + 0.45, "遇 inf/NaN 跳过本步", fontsize=FS_SMALL,
-          color=ACCENT)
+    # 紫色：损失缩放的两处操作，贴着各自对应的箭头写。
+    label(ax, xs[2] + W / 2 - 0.3, (top + bot + H) / 2 + 0.35, "损失先乘 S", ha="right",
+          fontsize=FS_SMALL, color=ACCENT)
+    label(ax, (xs[0] + W + xs[1]) / 2, yb + 1.15, "梯度除以 S；\n遇 inf/NaN\n跳过本步",
+          fontsize=FS_SMALL, color=ACCENT)
 
-    label(ax, 0.0, 0.75,
-          "橙色为长期驻留的模型状态：2 + 2 + 4 + 4 + 4 = 16 字节/参数，与纯 FP32 训练的 4 + 4 + 4 + 4 相同。",
-          ha="left", fontsize=FS_SMALL)
-    label(ax, 0.0, 0.15, "混合精度省下的是激活显存、通信字节和矩阵乘法的时间，不是模型状态。",
-          ha="left", fontsize=FS_SMALL, color=ACCENT)
-    finish(fig, ax, OUTPUT, xlim=(-0.3, xs[2] + W + 0.3), ylim=(-0.3, 13.3))
+    label(ax, 0.0, 0.7,
+          "橙色合计 2 + 2 + 4 + 4 + 4 = 16 字节/参数，与纯 FP32 训练的 4 + 4 + 4 + 4 相同；",
+          ha="left", fontsize=FS_TEXT)
+    label(ax, 0.0, -0.15, "省下的是激活显存、通信字节和矩阵乘法的时间，不是模型状态",
+          ha="left", fontsize=FS_TEXT)
+    finish(fig, ax, OUTPUT, xlim=(-0.3, xs[2] + W + 0.3), ylim=(-0.7, 12.4))
 
 
 if __name__ == "__main__":

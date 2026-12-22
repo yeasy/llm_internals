@@ -4,7 +4,7 @@
 输出：05_pretraining/_images/ch05_scaling_curves.png
 
 左图用 Chinchilla 论文正文公布的一组系数，右图用 arXiv 2404.10102 的重拟合系数
-（原因见第 28-29 行的注释）。
+（原因见系数定义处的注释）。
 
 左：固定 D = 1.4T，画 L(N) 与 A / N^0.34。固定 D 时 B / D^0.28 也是常数，
     所以减去 E 还不够直；把全部与 N 无关的项都减掉，才得到斜率 -0.34 的直线。
@@ -14,11 +14,10 @@
 
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
 import numpy as np
 
-from _diagram import (ACCENT, DATA_EDGE, FS_NAME, FS_SMALL, FS_TEXT, INK, MUTED,
-                      NEW_EDGE, WEIGHT_EDGE)
+from _canvas import NAME, PX, SMALL, TITLE, canvas, chart_axes, save, text
+from _diagram import ACCENT, DATA_EDGE, INK, MUTED, NEW_EDGE, WEIGHT_EDGE
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("05_pretraining", "ch05_scaling_curves.png")
@@ -40,72 +39,57 @@ def loss_refit(n, d):
 
 def main() -> None:
     use_cjk_font()
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 4.0))
+    fig, page = canvas(372)
+    text(page, 360, 24, "减掉全部常数项才得到直线；算力固定时损失有最低点", TITLE, bold=True)
 
-    # ---------------- 左：L 弯、L - E 直 ----------------
+    # ---------------- 左：L 弯、L - E 也弯、只剩参数项才直 ----------------
+    text(page, 193, 60, "同一条幂律，三种画法", NAME, bold=True)
+    ax = chart_axes(fig, 58, 80, 270, 236)
     n = np.logspace(7, 12, 300)
     d_fixed = 1.4e12
     total = loss(n, d_fixed)
     data_term = B / d_fixed ** BETA
-    ax1.plot(n, total, color=DATA_EDGE, lw=2.4, label="L（含 E 与数据项）")
-    ax1.plot(n, total - E, color=NEW_EDGE, lw=2.2, ls="-.",
-             label="L - E（仍含数据项，弯）")
-    ax1.plot(n, A / n ** ALPHA, color=ACCENT, lw=2.4, ls="--",
-             label="A / N^0.34（斜率 -0.34，直）")
-    ax1.axhline(E, color=MUTED, lw=1.0, ls=":")
-    ax1.text(1.5e9, E * 0.92, "E = 1.69：拟合下限，不是理论极限",
-             fontsize=FS_SMALL, color=MUTED, ha="left", va="top")
-    ax1.plot([5e10, 1.2e12], [data_term, data_term], color=NEW_EDGE, lw=1.0, ls=":")
-    ax1.text(1.4e7, 24,
-             f"D 固定时 B / D^0.28 = {data_term:.3f} 也是常数，\n"
-             f"L - E 因此压平到 {data_term:.3f}，并不是直线",
-             fontsize=FS_SMALL, color=NEW_EDGE, ha="left", va="top",
-             linespacing=1.45)
-    ax1.set_xscale("log")
-    ax1.set_yscale("log")
-    ax1.set_xlabel("参数量 N", fontsize=FS_TEXT, color=INK)
-    ax1.set_ylabel("损失（每词元 nat）", fontsize=FS_TEXT, color=INK)
-    ax1.set_title("同一组数据，画法不同", fontsize=FS_NAME, color=INK)
-    ax1.legend(fontsize=FS_SMALL, frameon=False, loc="lower left",
-               bbox_to_anchor=(0.0, -0.02), labelspacing=0.25, handlelength=1.6)
-    ax1.set_ylim(0.012, 30)
-    ax1.set_yticks([0.03, 0.1, 0.3, 1, 3, 10])
-    ax1.set_yticklabels(["0.03", "0.1", "0.3", "1", "3", "10"])
-    ax1.set_xticks([1e7, 1e8, 1e9, 1e10, 1e11, 1e12])
-    ax1.set_xticklabels(["1e7", "1e8", "1e9", "1e10", "1e11", "1e12"])
-    for spine in ("top", "right"):
-        ax1.spines[spine].set_visible(False)
-    ax1.tick_params(labelsize=FS_SMALL)
+    ax.axhline(E, color=MUTED, lw=1.0, ls=":")
+    ax.axhline(data_term, color=MUTED, lw=1.0, ls=":")
+    ax.plot(n, total, color=DATA_EDGE, lw=2.4)
+    ax.plot(n, total - E, color=NEW_EDGE, lw=2.4)
+    ax.plot(n, A / n ** ALPHA, color=ACCENT, lw=2.4)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(1e7, 1e12)
+    ax.set_ylim(0.025, 8)
+    text(ax, 9e11, 3.1, "$L$：压平到常数项之和", SMALL, DATA_EDGE, ha="right")
+    text(ax, 9e11, 1.2, "E = 1.69，拟合下限", SMALL, MUTED, ha="right")
+    text(ax, 9e11, 0.42, f"$L-E$：压平到 {data_term:.3f}", SMALL, NEW_EDGE, ha="right")
+    text(ax, 1.4e7, 0.1, "$A/N^{0.34}$：直线，\n斜率 −0.34", SMALL, ACCENT, ha="left")
+    ax.set_yticks([0.03, 0.1, 0.3, 1, 3], ["0.03", "0.1", "0.3", "1", "3"])
+    ax.set_xticks([1e7, 1e8, 1e9, 1e10, 1e11, 1e12], ["1e7", "1e8", "1e9", "1e10", "1e11", "1e12"])
+    ax.minorticks_off()
+    ax.set_xlabel("参数量 N", fontsize=SMALL * PX, color=INK)
+    ax.set_ylabel("损失（nat/词元，对数）", fontsize=SMALL * PX, color=INK)
 
     # ---------------- 右：IsoFLOP 剖面 ----------------
-    budgets = [(1e21, DATA_EDGE, (4.5e9, 2.62)), (1e23, NEW_EDGE, (1.3e11, 2.30)),
-               (1e25, WEIGHT_EDGE, (2.2e9, 1.87))]
-    for c, color, tpos in budgets:
+    text(page, 566, 60, "三个算力预算下的 IsoFLOP 剖面", NAME, bold=True)
+    ax = chart_axes(fig, 426, 80, 280, 236)
+    budgets = ((1e21, DATA_EDGE, (3.2e9, 2.58)), (1e23, NEW_EDGE, (8e10, 2.27)),
+               (1e25, WEIGHT_EDGE, (2.5e9, 1.90)))
+    for c, color, (tx, ty) in budgets:
         nn = np.logspace(8, 12.4, 2000)
         dd = c / (6 * nn)
         ll = loss_refit(nn, dd)
-        ax2.plot(nn, ll, color=color, lw=2.2)
+        ax.plot(nn, ll, color=color, lw=2.4)
         k = int(np.argmin(ll))
-        ax2.scatter([nn[k]], [ll[k]], s=70, color=color, edgecolor="white",
-                    linewidth=1.4, zorder=5)
-        exp = int(np.log10(c))
-        ax2.text(tpos[0], tpos[1], f"C = 1e{exp}\n{dd[k] / nn[k]:.0f} 词元/参数",
-                 fontsize=FS_SMALL, color=color, ha="center", va="center",
-                 linespacing=1.35)
-    ax2.set_xscale("log")
-    ax2.set_xlabel("参数量 N（数据量由 D = C / 6N 定）", fontsize=FS_TEXT, color=INK)
-    ax2.set_ylabel("损失（每词元 nat）", fontsize=FS_TEXT, color=INK)
-    ax2.set_title("固定算力时，最优点是抛物线的底", fontsize=FS_NAME, color=INK)
-    ax2.set_ylim(1.75, 3.6)
-    ax2.set_xticks([1e8, 1e9, 1e10, 1e11, 1e12])
-    ax2.set_xticklabels(["1e8", "1e9", "1e10", "1e11", "1e12"])
-    for spine in ("top", "right"):
-        ax2.spines[spine].set_visible(False)
-    ax2.tick_params(labelsize=FS_SMALL)
-
-    fig.tight_layout()
-    fig.savefig(OUTPUT, dpi=150, bbox_inches="tight", facecolor="white")
-    print(f"已写入 {OUTPUT}")
+        ax.plot([nn[k]], [ll[k]], "o", color=color, ms=8, mec="white", mew=1.4, zorder=5)
+        text(ax, tx, ty, f"C = 1e{int(np.log10(c))}\n{dd[k] / nn[k]:.0f} 词元/参数", SMALL, color)
+    ax.set_xscale("log")
+    ax.set_xlim(1e8, 10 ** 12.4)
+    ax.set_ylim(1.75, 3.5)
+    ax.set_yticks([2.0, 2.5, 3.0, 3.5])
+    ax.set_xticks([1e8, 1e9, 1e10, 1e11, 1e12], ["1e8", "1e9", "1e10", "1e11", "1e12"])
+    ax.minorticks_off()
+    ax.set_xlabel("参数量 N（数据量 D = C / 6N）", fontsize=SMALL * PX, color=INK)
+    ax.set_ylabel("损失（nat/词元）", fontsize=SMALL * PX, color=INK)
+    save(fig, OUTPUT)
 
 
 if __name__ == "__main__":

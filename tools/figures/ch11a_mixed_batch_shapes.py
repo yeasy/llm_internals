@@ -28,7 +28,7 @@ def strip(ax, x, y, cached, new):
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(12.2, 9.4))
+    fig, ax = plt.subplots(figsize=(11.2, 8.8))
 
     # ---- ①：本轮选中的三个请求 ----
     label(ax, 0.0, 25.2, "① 本轮选中的三个请求", fontsize=FS_NAME, bold=True, ha="left")
@@ -48,15 +48,15 @@ def main() -> None:
         box(ax, xb, top - (i + 1) * rh, 6.0, rh, name, "new", rounded=False, lw=1.0,
             fontsize=FS_SMALL)
     arrow(ax, (14.4, 19.9), (xb - 0.3, 19.9))
-    label(ax, xb + 7.0, 21.4, "X[7, 4096]", fontsize=FS_TEXT, color=ACCENT, ha="left")
+    label(ax, xb + 7.0, 21.8, "X[7, 4096]", fontsize=FS_TEXT, color=ACCENT, ha="left")
     label(ax, xb + 7.0, 19.4, "没有“批”这一维\n行数 = 本轮词元数 = 5 + 1 + 1\n"
           "“R2·8”指 R2 的第 8 个位置", fontsize=FS_SMALL, color=MUTED, ha="left")
 
     # ② → ③
     ybot = top - 7 * rh
     arrow(ax, (xb + 3.0, ybot), (xb + 3.0, 14.2), style="-")
-    arrow(ax, (xb + 3.0, 14.2), (13.4, 14.2), style="-")
-    arrow(ax, (13.4, 14.2), (13.4, 11.3))
+    arrow(ax, (xb + 3.0, 14.2), (14.2, 14.2), style="-")
+    arrow(ax, (14.2, 14.2), (14.2, 11.3))
 
     # ---- ③：线性层 ----
     label(ax, 0.0, 12.9, "③ 带权重的层：7 行一次算完", fontsize=FS_NAME, bold=True, ha="left")
@@ -93,7 +93,7 @@ def main() -> None:
         box(ax, 26.4, y, 0.9, 0.7, "", kind, rounded=False, lw=1.2)
         label(ax, 27.7, y + 0.35, text, fontsize=FS_SMALL, ha="left")
 
-    finish(fig, ax, OUTPUT, xlim=(-0.5, 42.5), ylim=(-2.4, 26.3))
+    finish(fig, ax, OUTPUT, xlim=(-0.4, 42.2), ylim=(-2.4, 26.3))
 
 
 if __name__ == "__main__":

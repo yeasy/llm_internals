@@ -15,8 +15,8 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon, Rectangle
 
-from _diagram import (ACCENT, DATA_EDGE, DATA_FACE, FS_SMALL, FS_TEXT, FS_TITLE, MUTED, NEW_EDGE,
-                      NEW_FACE, NEUTRAL_EDGE, NEUTRAL_FACE, WEIGHT_EDGE, WEIGHT_FACE, finish, label)
+from _diagram import (DATA_EDGE, DATA_FACE, FS_SMALL, FS_TEXT, FS_TITLE, MUTED, NEW_EDGE,
+                      NEW_FACE, WEIGHT_EDGE, WEIGHT_FACE, finish, label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("07_distributed_training", "ch07_reshard.png")
@@ -45,9 +45,9 @@ def shards(ax, y, n, title, face, edge, focus=None, overlap=None, above=True):
 def main() -> None:
     use_cjk_font()
     fig, ax = plt.subplots(figsize=(9.8, 5.2))
-    label(ax, 0.0, 9.3, "卡数变了：按逻辑行号重新切，而不是按文件搬", ha="left", fontsize=FS_TITLE,
+    label(ax, 0.0, 9.6, "卡数变了：按逻辑行号重新切，而不是按文件搬", ha="left", fontsize=FS_TITLE,
           bold=True)
-    y_old, y_mid, y_new = 6.6, 4.3, 2.0
+    y_old, y_mid, y_new = 6.9, 4.4, 1.9
     old_size, new_size = ROWS // OLD, ROWS // NEW
     lo, hi = FOCUS * new_size, (FOCUS + 1) * new_size
     overlap = sorted({r // old_size for r in range(lo, hi)})
@@ -71,13 +71,16 @@ def main() -> None:
                           (X0 + hi * CW, y_new + RH), (X0 + lo * CW, y_new + RH)],
                          closed=True, facecolor=NEW_FACE, edgecolor="none", alpha=0.55, zorder=1))
 
-    label(ax, X0, 0.55,
-          f"新的卡 {FOCUS} 要第 {lo} 到 {hi - 1} 行：与旧分片 {overlap[0]} 交于第 {lo} 行，"
-          f"与旧分片 {overlap[1]} 交于第 {overlap[1] * old_size} 到 {hi - 1} 行，只读这两段。",
-          ha="left", fontsize=FS_SMALL, color=ACCENT)
-    label(ax, X0, -0.05, "元数据只需记录：逻辑张量的全局形状，以及每个已存分片覆盖的行区间。",
-          ha="left", fontsize=FS_SMALL, color=MUTED)
-    finish(fig, ax, OUTPUT, xlim=(-0.2, X0 + ROWS * CW + 0.3), ylim=(-0.5, 10.0))
+    # 每段读哪几行，直接写在连接带旁边。
+    r0, r1 = overlap[1] * old_size, hi - 1
+    ya, yb = (y_old + y_mid + RH) / 2, (y_mid + y_new + RH) / 2
+    label(ax, X0 + lo * CW - 0.25, ya, f"从旧分片 {overlap[0]} 只读第 {lo} 行", ha="right",
+          fontsize=FS_SMALL, color=NEW_EDGE)
+    label(ax, X0 + hi * CW + 0.25, ya, f"从旧分片 {overlap[1]} 读第 {r0}~{r1} 行", ha="left",
+          fontsize=FS_SMALL, color=NEW_EDGE)
+    label(ax, X0 + hi * CW + 0.25, yb, f"新的卡 {FOCUS} 要第 {lo}~{hi - 1} 行", ha="left",
+          fontsize=FS_SMALL, color=NEW_EDGE)
+    finish(fig, ax, OUTPUT, xlim=(-0.2, X0 + ROWS * CW + 0.3), ylim=(1.0, 10.3))
 
 
 if __name__ == "__main__":

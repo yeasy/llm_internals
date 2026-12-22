@@ -31,7 +31,7 @@ LABEL_NUDGE = {"MPT-30B-Instruct": 1.1, "LongChat-13B (16K)": -1.1}  # 两条线
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(8.6, 4.8))
+    fig, ax = plt.subplots(figsize=(8.6, 4.6))
 
     for name, acc, color, marker in SERIES:
         ax.plot(POSITIONS, acc, color=color, marker=marker, lw=2.0, ms=7, zorder=3)
@@ -49,6 +49,7 @@ def main() -> None:
     ax.set_ylim(48, 80)
     ax.set_xlabel("含答案的文档在 20 篇中的位置", fontsize=FS_TEXT, color=INK)
     ax.set_ylabel("准确率（%）", fontsize=FS_TEXT, color=INK)
+    ax.tick_params(labelsize=FS_SMALL)
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(axis="y", color="#e4e4e1", lw=0.8, zorder=0)
 

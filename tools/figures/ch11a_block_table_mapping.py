@@ -28,8 +28,8 @@ TOKENS = {"A": 50, "B": 40}
 TABLES = {"A": [1, 4, 7, 2], "B": [1, 4, 8]}
 
 CH = 1.7                 # 池中每个物理块的高度
-POOL_X, POOL_W = 17.5, 12.5
-TAB_W, NUM_W = 8.8, 2.4  # 块表里“逻辑块”一格与“物理块号”一格的宽度
+POOL_X, POOL_W = 15.4, 12.8
+TAB_W, NUM_W = 8.8, 2.2  # 块表里“逻辑块”一格与“物理块号”一格的宽度
 RH = 1.7                 # 块表每行的高度
 
 
@@ -46,7 +46,7 @@ def main() -> None:
     use_cjk_font()
     for req, table in TABLES.items():
         assert len(table) == math.ceil(TOKENS[req] / BLOCK)
-    fig, ax = plt.subplots(figsize=(12.2, 7.4))
+    fig, ax = plt.subplots(figsize=(11.0, 6.9))
     top = N_POOL * CH
 
     # ---- 中：物理块池 ----
@@ -83,9 +83,9 @@ def main() -> None:
     def table(req: str, x_logic: float, x_num: float, y_top: float, side: str) -> None:
         rows = TABLES[req]
         title_x = min(x_logic, x_num)
-        label(ax, title_x, y_top + 1.55, f"请求 {req} 的块表", fontsize=FS_NAME, bold=True,
+        label(ax, title_x, y_top + 2.0, f"请求 {req} 的块表", fontsize=FS_NAME, bold=True,
               ha="left")
-        label(ax, title_x, y_top + 0.6, f"已有 {TOKENS[req]} 个词元，占 {len(rows)} 块",
+        label(ax, title_x, y_top + 0.75, f"已有 {TOKENS[req]} 个词元，占 {len(rows)} 块",
               fontsize=FS_SMALL, color=MUTED, ha="left")
         for logical, phys in enumerate(rows):
             y = y_top - (logical + 1) * RH
@@ -102,7 +102,7 @@ def main() -> None:
 
     ya_top = top - 1.2 * CH
     table("A", 0.0, TAB_W, ya_top, "left")
-    xb_num = POOL_X + POOL_W + 6.2
+    xb_num = POOL_X + POOL_W + 4.6
     table("B", xb_num + NUM_W, xb_num, ya_top, "right")
 
     label(ax, 0.0, 1.9, "块表只存整数块号；\n物理块不必相邻，也不必按序；\n没写满的块（2、8）还会继续写", fontsize=FS_SMALL,

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import matplotlib.pyplot as plt
 
-from _diagram import (ACCENT, FS_NAME, FS_SMALL, FS_TEXT, MUTED, NEW_EDGE, arrow, box, finish,
+from _diagram import (ACCENT, FS_NAME, FS_SMALL, MUTED, NEW_EDGE, arrow, box, finish,
                       label)
 from _style import image_path, use_cjk_font
 
@@ -23,17 +23,24 @@ Y_TOP, Y_LOOP, Y_MEM = 16.4, 8.6, 0.4
 Y_ADMIT, Y_BACK = 14.6, 7.0
 
 
+def part(ax, k, y, name, note, kind):
+    """第 k 列的一个组件：首行名称加粗，下面两行写它做什么。"""
+    box(ax, XS[k], y, W, H, "", kind)
+    label(ax, XS[k] + W / 2, y + H - 0.85, name, bold=True)
+    label(ax, XS[k] + W / 2, y + 1.3, note, fontsize=FS_SMALL)
+
+
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(12.2, 7.6))
+    fig, ax = plt.subplots(figsize=(11.2, 7.6))
 
     # ---- 上排：入口与出口 ----
     label(ax, -0.2, Y_TOP + H + 1.0, "入口与出口（CPU）", fontsize=FS_NAME,
           bold=True, ha="left")
-    box(ax, XS[0], Y_TOP, W, H, "API 服务层\n接收 HTTP 请求\n校验参数", "neutral")
-    box(ax, XS[1], Y_TOP, W, H, "输入处理\n套聊天模板\n分词成词元 ID", "neutral")
-    box(ax, XS[2], Y_TOP, W, H, "等待队列\n按到达顺序\n或优先级排队", "neutral")
-    box(ax, XS[3], Y_TOP, W, H, "流式返回\nAPI 服务层用 SSE\n逐段推给客户端", "neutral")
+    part(ax, 0, Y_TOP, "API 服务层", "接收 HTTP 请求\n校验参数", "neutral")
+    part(ax, 1, Y_TOP, "输入处理", "套聊天模板\n分词成词元 ID", "neutral")
+    part(ax, 2, Y_TOP, "等待队列", "按到达顺序\n或优先级排队", "neutral")
+    part(ax, 3, Y_TOP, "流式返回", "API 服务层用 SSE\n逐段推给客户端", "neutral")
     for k in (0, 1):
         arrow(ax, (XS[k] + W, Y_TOP + H / 2), (XS[k + 1], Y_TOP + H / 2))
 
@@ -48,10 +55,10 @@ def main() -> None:
     # ---- 中排：迭代循环 ----
     label(ax, 10.2, Y_LOOP + H + 1.0, "迭代循环：每轮一次前向，运行中的请求各前进一步",
           fontsize=FS_NAME, bold=True, ha="left")
-    box(ax, XS[0], Y_LOOP, W, H, "调度器\n选出本轮的请求\n和各自的词元数", "neutral")
-    box(ax, XS[1], Y_LOOP, W, H, "执行器（GPU）\n用权重做全部 L 层\n的一次前向", "weight")
-    box(ax, XS[2], Y_LOOP, W, H, "采样器\n每个请求的 logits\n→ 一个新词元", "data")
-    box(ax, XS[3], Y_LOOP, W, H, "输出处理\n增量反分词\n判断是否该停", "neutral")
+    part(ax, 0, Y_LOOP, "调度器", "选出本轮的请求\n和各自的词元数", "neutral")
+    part(ax, 1, Y_LOOP, "执行器（GPU）", "用权重做全部 L 层\n的一次前向", "weight")
+    part(ax, 2, Y_LOOP, "采样器", "每个请求的 logits\n→ 一个新词元", "data")
+    part(ax, 3, Y_LOOP, "输出处理", "增量反分词\n判断是否该停", "neutral")
     for k in range(3):
         arrow(ax, (XS[k] + W, Y_LOOP + H / 2), (XS[k + 1], Y_LOOP + H / 2))
 
@@ -65,17 +72,17 @@ def main() -> None:
     arrow(ax, (xo, Y_LOOP), (xo, Y_BACK), style="-", color=ACCENT, lw=1.6)
     arrow(ax, (xo, Y_BACK), (XS[0] + 6.6, Y_BACK), style="-", color=ACCENT, lw=1.6)
     arrow(ax, (XS[0] + 6.6, Y_BACK), (XS[0] + 6.6, Y_LOOP), color=ACCENT, lw=1.6)
-    label(ax, 31.0, Y_BACK - 0.65, "没结束的请求留到下一轮；结束的请求释放 KV 块",
+    label(ax, 29.6, Y_BACK - 0.65, "没结束的请求留到下一轮；结束的请求释放 KV 块",
           fontsize=FS_SMALL, color=ACCENT)
 
     # ---- 下排：显存里的 KV ----
-    box(ax, XS[0], Y_MEM, W, H, "KV 缓存管理器\n记空闲块的账\n分配与释放", "neutral")
+    part(ax, 0, Y_MEM, "KV 缓存管理器", "记空闲块的账\n分配与释放", "neutral")
     arrow(ax, (XS[0] + 2.4, Y_LOOP), (XS[0] + 2.4, Y_MEM + H), style="<|-|>")
     label(ax, XS[0] + 2.75, 5.35, "还剩几块", fontsize=FS_SMALL, color=MUTED, ha="left")
 
-    box(ax, XS[1], Y_MEM, W, H, "KV 块池（显存）\n所有请求的 K、V\n按块存放", "data")
+    part(ax, 1, Y_MEM, "KV 块池（显存）", "所有请求的 K、V\n按块存放", "data")
     arrow(ax, (XS[1] + W / 2, Y_LOOP), (XS[1] + W / 2, Y_MEM + H), style="<|-|>")
-    label(ax, XS[1] + W / 2 + 0.35, 5.35, "注意力内核按块读写", fontsize=FS_SMALL,
+    label(ax, XS[1] + W / 2 + 0.35, 5.0, "注意力内核按块读写", fontsize=FS_SMALL,
           color=MUTED, ha="left")
     arrow(ax, (XS[0] + W, Y_MEM + H / 2), (XS[1], Y_MEM + H / 2), color=MUTED)
     label(ax, (XS[0] + W + XS[1]) / 2, Y_MEM + H / 2 + 0.55, "块号", fontsize=FS_SMALL,

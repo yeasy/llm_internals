@@ -26,7 +26,7 @@ OUTPUT = image_path("14_future_trends", "ch14b_superposition_2d.png")
 
 N = 5
 R = 1.7
-FS, FS_S = 10.0, 9.0
+FS, FS_S = 11.0, 9.5
 BIAS = 0.31
 ANG = [pi / 2 + 2 * pi * k / N for k in range(N)]
 
@@ -41,11 +41,11 @@ def main() -> None:
     for k, a in enumerate(ANG):
         edge = DATA_EDGE if k == 0 else WEIGHT_EDGE
         arrow(ax, (0, 0), (R * cos(a), R * sin(a)), color=edge, lw=1.8, zorder=3)
-        label(ax, (R + 0.42) * cos(a), (R + 0.42) * sin(a), f"特征 {k + 1}",
+        label(ax, (R + 0.52) * cos(a), (R + 0.42) * sin(a), f"特征 {k + 1}",
               fontsize=FS_S, color=edge)
     ax.add_patch(Arc((0, 0), 1.3, 1.3, theta1=18, theta2=90, color=ACCENT, lw=1.4,
                      zorder=4))
-    label(ax, 1.12, 0.92, "72°", fontsize=FS_S, color=ACCENT)
+    label(ax, 0.88, 0.62, "72°", fontsize=FS_S, color=ACCENT)
     label(ax, 0, -R - 1.05, "5 个方向挤进 2 维：\n相邻夹角 72°，余弦 0.309",
           fontsize=FS_S, color=INK)
 

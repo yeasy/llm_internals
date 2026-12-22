@@ -17,8 +17,9 @@
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 
-from _diagram import ACCENT, FS_NAME, FS_SMALL, FS_TEXT, MUTED, arrow, box, label
+from _diagram import ACCENT, FS_NAME, FS_SMALL, FS_TEXT, MUTED, box, finish, label
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("11_serving", "ch11_10_vllm_free_queue.png")
@@ -81,14 +82,14 @@ def simulate():
     hit = [p.table["h1"], p.table["h2"]]   # 请求 B：前 32 个词元与 A 相同，共 42 个
     p.touch(hit)
     b = hit + p.get_new_blocks(1)
-    rows.append(("接着来请求 B", "前 32 个词元与 A 相同：\n1、2 号从队列中间摘走",
+    rows.append(("走向一：请求 B 到来", "前 32 个词元与 A 相同：\n1、2 号从队列中间摘走",
                  list(p.free), {"B": b}, dict(p.table), []))
 
     p.free, p.ref, p.hash_of, p.table = snapshot   # 回到“请求 A 结束”之后，换一种走向
     p.evicted = []
     c = p.get_new_blocks(7)                # 请求 C：100 个词元，无公共前缀 → 7 块，前 6 块写满
     p.cache_full_blocks(c[:6], [f"h{k}" for k in range(3, 9)])
-    rows.append(("或者来请求 C", "100 个词元、无公共前缀：取 7 块，\n淘汰 h2；写满的 6 块登记 h3-h8",
+    rows.append(("走向二：请求 C 到来", "100 个词元、无公共前缀：\n取 7 块，取到 2 号即淘汰 h2",
                  list(p.free), {"C": c}, dict(p.table), list(p.evicted)))
     return rows, p.hash_of
 
@@ -116,57 +117,52 @@ def hash_lines(table):
 def main():
     use_cjk_font()
     rows, _ = simulate()
-    fig = plt.figure(figsize=(10.0, 7.54))
-    ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
+    fig, ax = plt.subplots(figsize=(11.0, 8.6))
 
-    cw, ch = 1.05, 1.05
-    x_q, x_use, x_tab = 7.3, 16.7, 22.75
-    top = 17.2
-    label(ax, 0.4, top + 1.15, "时刻", ha="left", fontsize=FS_NAME, bold=True)
-    label(ax, x_q, top + 1.15, "空闲队列（左端是队首，先被取走）", ha="left", fontsize=FS_NAME, bold=True)
-    label(ax, x_use, top + 1.15, "请求占用的块", ha="left", fontsize=FS_NAME, bold=True)
-    label(ax, x_tab, top + 1.15, "哈希表", ha="left", fontsize=FS_NAME, bold=True)
+    cw = 2.3                                   # 空闲队列每格的边长
+    uw = 1.85                                  # 占用列每格的宽度
+    x_q, x_use, x_tab = 16.0, 36.4, 52.6
+    row_h, top = 7.3, 36.5
+    for x, text in ((0.0, "时刻"), (x_q, "空闲队列（从左端取块）"), (x_use, "请求占用的块"),
+                    (x_tab, "哈希表")):
+        label(ax, x, top + 2.4, text, ha="left", fontsize=FS_NAME, bold=True)
+
+    # “请求 A 结束”之后分成两种走向：底色把这两行圈在一起
+    ax.add_patch(Rectangle((-1.0, top - 5 * row_h + 0.6), 63.0, 2 * row_h - 0.2,
+                           facecolor="#f7f6fc", edgecolor="none", zorder=0))
 
     hashed_at = [set(), {1, 2}, {1, 2}, {1, 2}, {1}]
     for i, (title, note, free, used, table, evicted) in enumerate(rows):
-        y = top - i * 3.45
-        label(ax, 0.4, y - 0.3, title, ha="left", fontsize=FS_TEXT, bold=True)
-        label(ax, 0.4, y - 1.5, note, ha="left", fontsize=FS_SMALL, color=MUTED)
+        y = top - i * row_h
+        ax.plot([-1.0, 62.0], [y + 0.5, y + 0.5], color="#d9d8d3", lw=0.9, zorder=0)
+        label(ax, 0.0, y - 1.3, title, ha="left", fontsize=FS_TEXT, bold=True)
+        label(ax, 0.0, y - 4.2, note, ha="left", fontsize=FS_SMALL, color=MUTED)
+        cy = y - 2.9
         for j, blk in enumerate(free):
             kind = "data" if blk in hashed_at[i] else "neutral"
-            box(ax, x_q + j * (cw + 0.08), y - ch - 0.35, cw, ch, str(blk), kind,
-                fontsize=FS_TEXT, rounded=False)
-        if not free:
-            label(ax, x_q, y - 0.9, "（空）", ha="left", fontsize=FS_SMALL, color=MUTED)
+            box(ax, x_q + j * cw, cy - cw / 2, cw, cw, str(blk), kind, fontsize=FS_TEXT,
+                rounded=False)
         for name, blks in used.items():
-            label(ax, x_use, y - 0.88, name, ha="left", fontsize=FS_TEXT, bold=True)
+            label(ax, x_use, cy, name, ha="left", fontsize=FS_TEXT, bold=True)
             for j, blk in enumerate(blks):
                 hit = name == "B" and j < 2
-                box(ax, x_use + 0.75 + j * (cw * 0.62 + 0.06), y - ch - 0.35, cw * 0.62, ch, str(blk),
-                    "data" if hit else "new", fontsize=FS_SMALL, rounded=False)
-        text = "\n".join(hash_lines(table)) or "空"
-        label(ax, x_tab, y - 0.88, text, ha="left", fontsize=FS_SMALL)
+                box(ax, x_use + 2.0 + j * uw, cy - cw / 2, uw, cw, str(blk),
+                    "data" if hit else "new", fontsize=FS_TEXT, rounded=False)
+        lines = hash_lines(table) or ["空"]
+        label(ax, x_tab, cy + (0.9 if evicted else 0), "\n".join(lines), ha="left",
+              fontsize=FS_SMALL)
         if evicted:
-            label(ax, x_tab, y - 1.7, "h2 已删", ha="left", fontsize=FS_SMALL, color=ACCENT)
-        if i < len(rows) - 1:
-            ax.plot([0.3, 25.7], [y - 2.75, y - 2.75], color="#d9d8d3", lw=0.8, zorder=0)
+            label(ax, x_tab, cy - 1.75, "h2 已删", ha="left", fontsize=FS_SMALL, color=ACCENT)
 
     # 图例
-    yl = -0.1
-    box(ax, 0.4, yl, 0.8, 0.8, "", "neutral", rounded=False)
-    label(ax, 1.4, yl + 0.4, "空闲、无哈希", ha="left", fontsize=FS_SMALL)
-    box(ax, 5.6, yl, 0.8, 0.8, "", "data", rounded=False)
-    label(ax, 6.6, yl + 0.4, "带哈希：可被命中；留在队列里时也可被淘汰", ha="left", fontsize=FS_SMALL)
-    box(ax, 17.6, yl, 0.8, 0.8, "", "new", rounded=False)
-    label(ax, 18.6, yl + 0.4, "本次新分配", ha="left", fontsize=FS_SMALL)
-    arrow(ax, (x_q - 0.1, top + 0.45), (x_q + 1.6, top + 0.45), color=MUTED, lw=1.0)
+    yl = top - 5 * row_h - 2.2
+    for x, kind, text in ((0.0, "neutral", "空闲、无哈希"),
+                          (x_q, "data", "带哈希：可被命中，空闲时也可被淘汰"),
+                          (x_use + 2.0 + 2 * uw, "new", "本次新分配")):
+        box(ax, x, yl, 1.5, 1.5, "", kind, rounded=False)
+        label(ax, x + 2.1, yl + 0.75, text, ha="left", fontsize=FS_SMALL)
 
-    ax.set_xlim(0, 26)
-    ax.set_ylim(-0.6, 19.0)
-    ax.set_aspect("equal")
-    ax.axis("off")
-    fig.savefig(OUTPUT, dpi=150, facecolor="white")
-    print(f"已写入 {OUTPUT}")
+    finish(fig, ax, OUTPUT, xlim=(-1.0, 62.0), ylim=(yl - 0.4, top + 3.8))
     for r in rows:
         print(r[0], "| 空闲队列", r[2], "| 占用", r[3], "| 哈希表", r[4], "| 淘汰", r[5])
 

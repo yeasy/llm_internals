@@ -13,9 +13,10 @@ all-to-all 里每一对（源，目的）的数据量都不同，而且每一步
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 
-from _diagram import (ACCENT, FS_NAME, FS_SMALL, FS_TEXT, FS_TITLE, INK, MUTED,
-                      arrow, box, finish, label)
+from _diagram import (ACCENT, FS_NAME, FS_SMALL, FS_TEXT, INK, MUTED, arrow, box, finish,
+                      label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("11_serving", "ch11_8_ep_all_to_all.png")
@@ -36,9 +37,9 @@ def main() -> None:
     total = sum(row_sums)
     mean = total / N
 
-    fig, ax = plt.subplots(figsize=(12.4, 5.6))
-    label(ax, 0.2, 9.6, "dispatch：每张卡把词元副本发给专家所在的卡", ha="left",
-          fontsize=FS_TITLE, bold=True)
+    fig, ax = plt.subplots(figsize=(11.2, 5.2))
+    label(ax, 1.4, 9.6, "dispatch：每张卡把词元副本发给专家所在的卡", ha="left",
+          fontsize=FS_NAME, bold=True)
 
     x0, top = 4.4, 7.6
     label(ax, x0 + N * CW / 2, top + 1.05, "目的卡（专家所在的卡）", fontsize=FS_SMALL, color=MUTED)
@@ -55,27 +56,31 @@ def main() -> None:
         label(ax, x0 + (N + 0.75) * CW, y + CH / 2, str(row_sums[i]), fontsize=FS_NAME,
               color=MUTED)
     y_sum = top - (N + 1) * CH
+    busiest = col_sums.index(max(col_sums))
+    ax.add_patch(Rectangle((x0 + busiest * CW, y_sum), CW, (N + 1) * CH, fill=False,
+                           edgecolor=ACCENT, linewidth=2.2, zorder=6))
     label(ax, x0 - 0.25, y_sum + CH / 2, "列和", ha="right", fontsize=FS_TEXT, color=ACCENT)
     for j in range(N):
         label(ax, x0 + (j + 0.5) * CW, y_sum + CH / 2, str(col_sums[j]), fontsize=FS_NAME,
               color=ACCENT, bold=True)
-    label(ax, 0.2, y_sum - 0.75,
+    label(ax, 1.4, y_sum - 0.75,
           f"灰色对角线留在本卡，共 {local} 份；其余 {total - local} 份要走网络。",
           ha="left", fontsize=FS_SMALL, color=INK)
 
     # 右侧：各卡要处理的份数
     bx, by, unit = 16.2, y_sum + CH + 0.1, 0.36
     label(ax, bx - 0.4, 9.6, "各卡上的专家要处理的份数（列和）", ha="left",
-          fontsize=FS_TITLE, bold=True)
-    bar_w, gap = 1.5, 0.9
+          fontsize=FS_NAME, bold=True)
+    bar_w, gap = 1.7, 0.8
     for j, v in enumerate(col_sums):
         x = bx + j * (bar_w + gap)
-        kind = "new" if v == max(col_sums) else "data"
-        box(ax, x, by, bar_w, v * unit, "", kind, rounded=False, lw=1.2)
-        ax.text(x + bar_w / 2, by + v * unit + 0.45, str(v), ha="center", va="center",
-                fontsize=FS_NAME, color=ACCENT if v == max(col_sums) else INK,
-                fontweight="bold" if v == max(col_sums) else "normal", zorder=8,
-                bbox=dict(facecolor="white", edgecolor="none", pad=1.5))
+        if j == busiest:
+            ax.add_patch(Rectangle((x, by), bar_w, v * unit, facecolor="#e9e6f7",
+                                   edgecolor=ACCENT, linewidth=1.8, zorder=2))
+        else:
+            box(ax, x, by, bar_w, v * unit, "", "data", rounded=False, lw=1.2)
+        label(ax, x + bar_w / 2, by + v * unit - 0.5, str(v), fontsize=FS_NAME,
+              color=ACCENT if j == busiest else INK, bold=True)
         label(ax, x + bar_w / 2, by - 0.45, f"卡 {j}", fontsize=FS_TEXT)
     x_end = bx + N * (bar_w + gap) - gap
     ax.plot([bx - 0.3, x_end + 0.3], [by + mean * unit, by + mean * unit], color=MUTED,
@@ -86,7 +91,7 @@ def main() -> None:
           f"这一层要等卡 0 算完 {max(col_sums)} 份，工作量是均衡时的 {max(col_sums) / mean:.2f} 倍。",
           ha="left", fontsize=FS_SMALL, color=ACCENT)
     arrow(ax, (x0 + (N + 1.4) * CW, top - 2 * CH), (bx - 0.9, top - 2 * CH), color=MUTED)
-    finish(fig, ax, OUTPUT, xlim=(-0.2, 28.6), ylim=(y_sum - 1.4, 10.3))
+    finish(fig, ax, OUTPUT, xlim=(1.2, 28.4), ylim=(y_sum - 1.4, 10.3))
 
 
 if __name__ == "__main__":

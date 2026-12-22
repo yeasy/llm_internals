@@ -1,63 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
-  <defs>
-    <style>
-      .title { font: 700 26px Arial, Helvetica, sans-serif; fill: #0f172a; }
-      .label { font: 700 18px Arial, Helvetica, sans-serif; fill: #0f172a; }
-      .text { font: 16px Arial, Helvetica, sans-serif; fill: #334155; }
-      .small { font: 14px Arial, Helvetica, sans-serif; fill: #475569; }
-      .layer { stroke-width: 2; rx: 18; }
-      .chip { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.5; rx: 12; }
-      .path { stroke-width: 4; fill: none; marker-end: url(#arrow); }
-    </style>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
-    </marker>
-  </defs>
-
-  <rect x="0" y="0" width="1200" height="760" fill="#f8fafc"/>
-
-  <text class="title" x="70" y="70">FlashAttention-3 on Hopper: memory hierarchy and overlapped compute</text>
-  <text class="small" x="70" y="100">Based on the FlashAttention-3 paper's Hopper-specific optimizations: TMA, warp specialization, interleaved GEMM and softmax, FP8 support.</text>
-
-  <rect class="layer" x="80" y="140" width="1040" height="100" fill="#e2e8f0" stroke="#64748b"/>
-  <text class="label" x="110" y="180">HBM</text>
-  <text class="text" x="110" y="210">Global K/V tiles, Q tiles, output O tiles</text>
-
-  <rect class="layer" x="140" y="280" width="920" height="110" fill="#dbeafe" stroke="#2563eb"/>
-  <text class="label" x="170" y="322">TMA + producer warps</text>
-  <text class="text" x="170" y="350">Asynchronously stage next K/V tile from HBM into on-chip SRAM</text>
-  <text class="text" x="170" y="374">Copy runs in parallel with compute instead of blocking it</text>
-
-  <rect class="layer" x="210" y="440" width="780" height="130" fill="#dcfce7" stroke="#16a34a"/>
-  <text class="label" x="240" y="482">Shared memory / SRAM tile buffer</text>
-  <text class="text" x="240" y="510">Q, K, V tiles for the current block</text>
-  <rect class="chip" x="240" y="528" width="160" height="28"/>
-  <rect class="chip" x="420" y="528" width="160" height="28"/>
-  <rect class="chip" x="600" y="528" width="160" height="28"/>
-  <text class="small" x="300" y="547">Q tile</text>
-  <text class="small" x="474" y="547">K tile</text>
-  <text class="small" x="657" y="547">V tile</text>
-
-  <rect class="chip" x="160" y="620" width="300" height="90"/>
-  <text class="label" x="190" y="654">Tensor Cores</text>
-  <text class="text" x="190" y="682">QK^T GEMM and PV matmul</text>
-
-  <rect class="chip" x="500" y="620" width="250" height="90"/>
-  <text class="label" x="530" y="654">CUDA Cores</text>
-  <text class="text" x="530" y="678">Online softmax: rescale</text>
-  <text class="text" x="530" y="698">and merge statistics</text>
-
-  <rect class="chip" x="790" y="620" width="280" height="90"/>
-  <text class="label" x="820" y="654">FP8 block quantization</text>
-  <text class="text" x="820" y="678">Per-tile scaling reduces traffic</text>
-  <text class="text" x="820" y="698">and limits quantization error</text>
-
-  <path class="path" stroke="#2563eb" d="M 600 240 C 600 255, 600 265, 600 280"/>
-  <path class="path" stroke="#16a34a" d="M 600 390 C 600 405, 600 420, 600 440"/>
-  <path class="path" stroke="#0f766e" d="M 390 570 C 350 590, 330 600, 310 620"/>
-  <path class="path" stroke="#0f766e" d="M 600 570 C 600 590, 600 600, 625 620"/>
-  <path class="path" stroke="#0f766e" d="M 760 570 C 835 590, 890 600, 930 620"/>
-
-  <path class="path" stroke="#64748b" d="M 160 665 L 45 665 L 45 190 L 80 190"/>
-  <text class="small" x="28" y="430" text-anchor="middle" transform="rotate(-90 28 430)">Output tile written back to HBM after on-chip accumulation</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="500" viewBox="0 0 720 500" role="img" aria-labelledby="t d" font-family="Inter, Helvetica, Arial, sans-serif">
+<title id="t">FlashAttention-3 data path and overlapped execution</title>
+<desc id="d">Top: TMA loads the next K and V tiles from HBM into on-chip SRAM asynchronously, Tensor Cores run matrix multiplication, CUDA Cores run online softmax, and the output is written back at the end of a row block. Bottom: at any moment, loading, matrix multiplication, and softmax work on adjacent tiles.</desc>
+<defs><marker id="a12936a" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#12936a"/></marker><marker id="a141413" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#141413"/></marker></defs>
+<rect width="720" height="500" fill="#ffffff"/>
+<text x="6" y="22" font-size="15" fill="#141413" font-weight="700">Loading, matmul, and softmax run at the same time on different units</text>
+<rect x="6" y="38" width="708" height="40" rx="4" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.5"/>
+<text x="360" y="63.04" font-size="14" fill="#141413" text-anchor="middle">HBM: full Q, K, V, and output O</text>
+<rect x="6" y="142" width="708" height="92" rx="4" fill="#ffffff" stroke="#6b6a66" stroke-width="1.5"/>
+<text x="193" y="163" font-size="14" fill="#141413" font-weight="700">On-chip SRAM</text>
+<rect x="20" y="176" width="158" height="44" rx="4" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="99" y="203.04" font-size="14" fill="#141413" text-anchor="middle">Next K, V tile</text>
+<rect x="193" y="176" width="158" height="44" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="272" y="203.04" font-size="14" fill="#141413" text-anchor="middle">Q block, current K, V</text>
+<rect x="366" y="176" width="158" height="44" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="445" y="203.04" font-size="14" fill="#141413" text-anchor="middle">Scores S</text>
+<rect x="539" y="176" width="158" height="44" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="618" y="203.04" font-size="14" fill="#141413" text-anchor="middle">State m, ℓ, Õ</text>
+<path d="M99 78 L99 176" fill="none" stroke="#12936a" stroke-width="2" marker-end="url(#a12936a)"/>
+<text x="109" y="104" font-size="13" fill="#0b6b4c">Asynchronous TMA load,</text>
+<text x="109" y="122" font-size="13" fill="#0b6b4c">issued by dedicated warps</text>
+<path d="M618 176 L618 78" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<text x="608" y="104" font-size="13" fill="#52514e" text-anchor="end">Write O and LSE</text>
+<text x="608" y="122" font-size="13" fill="#52514e" text-anchor="end">after each row block</text>
+<rect x="20" y="278" width="410" height="52" rx="4" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.5"/>
+<text x="225" y="298.89" font-size="14" fill="#141413" text-anchor="middle" font-weight="700">Tensor Cores: matrix multiplication</text>
+<text x="225" y="319.19" font-size="14" fill="#141413" text-anchor="middle">First S = QKᵀ, then add PV to Õ</text>
+<rect x="470" y="278" width="239" height="52" rx="4" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.5"/>
+<text x="589.5" y="298.89" font-size="14" fill="#141413" text-anchor="middle" font-weight="700">CUDA Cores: online softmax</text>
+<text x="589.5" y="319.19" font-size="14" fill="#141413" text-anchor="middle">Update m, ℓ from S; output P</text>
+<path d="M272 220 L272 278" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<path d="M392 278 L392 220" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<path d="M496 220 L496 278" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<path d="M618 278 L618 220" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<path d="M470 312 L430 312" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<text x="452" y="304" font-size="14" fill="#141413" text-anchor="middle">P</text>
+<path d="M6 350 L714 350" fill="none" stroke="#d5d4cf" stroke-width="1"/>
+<text x="6" y="374" font-size="14" fill="#141413" font-weight="700">At any moment the three units work on adjacent tiles (schematic)</text>
+<rect x="391" y="386" width="104" height="102" rx="3" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.6"/>
+<text x="172" y="410" font-size="14" fill="#141413" text-anchor="end">TMA: load K, V</text>
+<rect x="189" y="392" width="92" height="26" rx="2" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="235" y="410.04" font-size="14" fill="#141413" text-anchor="middle">Tile 1</text>
+<rect x="293" y="392" width="92" height="26" rx="2" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="339" y="410.04" font-size="14" fill="#141413" text-anchor="middle">Tile 2</text>
+<rect x="397" y="392" width="92" height="26" rx="2" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="443" y="410.04" font-size="14" fill="#141413" text-anchor="middle">Tile 3</text>
+<rect x="501" y="392" width="92" height="26" rx="2" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="547" y="410.04" font-size="14" fill="#141413" text-anchor="middle">Tile 4</text>
+<rect x="605" y="392" width="92" height="26" rx="2" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="651" y="410.04" font-size="14" fill="#141413" text-anchor="middle">Tile 5</text>
+<text x="172" y="442" font-size="14" fill="#141413" text-anchor="end">Tensor Cores: QKᵀ</text>
+<rect x="293" y="424" width="92" height="26" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="339" y="442.04" font-size="14" fill="#141413" text-anchor="middle">Tile 1</text>
+<rect x="397" y="424" width="92" height="26" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="443" y="442.04" font-size="14" fill="#141413" text-anchor="middle">Tile 2</text>
+<rect x="501" y="424" width="92" height="26" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="547" y="442.04" font-size="14" fill="#141413" text-anchor="middle">Tile 3</text>
+<rect x="605" y="424" width="92" height="26" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="651" y="442.04" font-size="14" fill="#141413" text-anchor="middle">Tile 4</text>
+<text x="172" y="474" font-size="14" fill="#141413" text-anchor="end">CUDA Cores: softmax</text>
+<rect x="397" y="456" width="92" height="26" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="443" y="474.04" font-size="14" fill="#141413" text-anchor="middle">Tile 1</text>
+<rect x="501" y="456" width="92" height="26" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="547" y="474.04" font-size="14" fill="#141413" text-anchor="middle">Tile 2</text>
+<rect x="605" y="456" width="92" height="26" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="651" y="474.04" font-size="14" fill="#141413" text-anchor="middle">Tile 3</text>
 </svg>

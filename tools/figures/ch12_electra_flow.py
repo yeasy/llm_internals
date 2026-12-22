@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import matplotlib.pyplot as plt
 
-from _diagram import (ACCENT, DATA_EDGE, FS_SMALL, FS_TEXT, INK, MUTED,
-                      NEW_EDGE, WEIGHT_EDGE, arrow, box, finish, label)
+from _diagram import (ACCENT, DATA_EDGE, FS_SMALL, FS_TEXT, INK, MUTED, NEW_EDGE,
+                      WEIGHT_EDGE, arrow, box, finish, label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("12_encoder_models", "ch12_electra_flow.png")
@@ -21,72 +21,62 @@ ORIG = ["the", "chef", "cooked", "the", "meal", "."]
 MASKED_AT = (2, 3)
 SAMPLED = {2: "ate", 3: "the"}   # 位置 3 恰好采样回原词，标签因此是 original
 
-CW, CH, GAP = 1.95, 0.80, 0.14
-PITCH = CW + GAP
+X0, CW, PITCH, CH = 11.6, 5.4, 6.0, 2.0
+Y1, Y2, YG, Y3, Y4 = 22.0, 17.6, 13.2, 8.8, 4.2      # 四行词格与生成器的下边界
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(9.4, 5.6))
-
+    fig, ax = plt.subplots(figsize=(11.0, 5.1))
     n = len(ORIG)
-    width = n * PITCH - GAP
+    width = n * PITCH - (PITCH - CW)
+
+    def mid(i):
+        return X0 + i * PITCH + CW / 2
 
     def row(y, texts, kinds, name):
-        label(ax, -0.4, y + CH / 2, name, fontsize=FS_SMALL, color=MUTED, ha="right")
+        label(ax, X0 - 0.9, y + CH / 2, name, fontsize=FS_SMALL, color=MUTED, ha="right")
         for i, (t, k) in enumerate(zip(texts, kinds)):
-            box(ax, i * PITCH, y, CW, CH, t, kind=k, fontsize=FS_SMALL)
-
-    y1, y2, y3, y4 = 6.60, 4.90, 2.30, 0.60
-
-    row(y1, ORIG, ["data"] * n, "原始序列 x")
+            changed = t == "replaced"
+            box(ax, X0 + i * PITCH, y, CW, CH, t, kind=k, fontsize=FS_SMALL, bold=changed,
+                color=ACCENT if changed else INK)
 
     masked = [("[MASK]" if i in MASKED_AT else t) for i, t in enumerate(ORIG)]
-    kinds2 = ["neutral" if i in MASKED_AT else "data" for i in range(n)]
-    row(y2, masked, kinds2, "遮 15%\n→ 生成器输入")
-
     corrupted = [SAMPLED.get(i, t) for i, t in enumerate(ORIG)]
-    kinds3 = ["new" if i in MASKED_AT else "data" for i in range(n)]
-    row(y3, corrupted, kinds3, "按分布采样填回\n→ 判别器输入")
-
     labels = ["replaced" if corrupted[i] != ORIG[i] else "original" for i in range(n)]
-    row(y4, labels, ["plain"] * n, "判别器标签")
+    row(Y1, ORIG, ["data"] * n, "原始序列 x")
+    row(Y2, masked, ["neutral" if i in MASKED_AT else "data" for i in range(n)],
+        "遮 15%\n→ 生成器输入")
+    row(Y3, corrupted, ["new" if i in MASKED_AT else "data" for i in range(n)],
+        "采样填回\n→ 判别器输入")
+    row(Y4, labels, ["plain"] * n, "判别器标签")
 
-    # 生成器方框
-    gen_y = y2 - 1.28
-    box(ax, MASKED_AT[0] * PITCH - 0.72, gen_y, 2 * PITCH - GAP + 1.44, 0.92,
-        "小生成器 MLM + 采样", kind="weight", fontsize=FS_SMALL)
-    for i in MASKED_AT:
-        arrow(ax, (i * PITCH + CW / 2, y2 - 0.04), (i * PITCH + CW / 2, gen_y + 0.92),
-              color=WEIGHT_EDGE, lw=1.2)
-        arrow(ax, (i * PITCH + CW / 2, gen_y - 0.04), (i * PITCH + CW / 2, y3 + CH),
-              color=NEW_EDGE, lw=1.2)
+    # 生成器只管两个被遮的位置，其余位置原样往下传
+    box(ax, X0 + MASKED_AT[0] * PITCH - 0.2, YG, 2 * PITCH - (PITCH - CW) + 0.4, CH + 0.2,
+        "小生成器 MLM + 采样", kind="weight", fontsize=FS_SMALL, bold=True)
     for i in range(n):
-        if i not in MASKED_AT:
-            arrow(ax, (i * PITCH + CW / 2, y2 - 0.04), (i * PITCH + CW / 2, y3 + CH),
-                  color=DATA_EDGE, lw=1.0)
-        arrow(ax, (i * PITCH + CW / 2, y1 - 0.04), (i * PITCH + CW / 2, y2 + CH),
-              color=DATA_EDGE, lw=1.0)
-        arrow(ax, (i * PITCH + CW / 2, y3 - 0.04), (i * PITCH + CW / 2, y4 + CH),
-              color=ACCENT, lw=1.0)
+        x = mid(i)
+        arrow(ax, (x, Y1), (x, Y2 + CH), color=DATA_EDGE, lw=1.3)
+        if i in MASKED_AT:
+            arrow(ax, (x, Y2), (x, YG + CH + 0.2), color=WEIGHT_EDGE, lw=1.3)
+            arrow(ax, (x, YG), (x, Y3 + CH), color=NEW_EDGE, lw=1.3)
+        else:
+            arrow(ax, (x, Y2), (x, Y3 + CH), color=DATA_EDGE, lw=1.3)
+        arrow(ax, (x, Y3), (x, Y4 + CH), color=ACCENT, lw=1.3)
 
     # 右侧注解
-    right = width + 0.45
-    label(ax, right, y2 + CH / 2, "生成器损失\n只在 2 个位置", fontsize=FS_SMALL,
-          color=WEIGHT_EDGE, ha="left")
-    label(ax, right, gen_y + 0.46,
-          "从输出分布采样，不取 argmax\n采样是离散的，梯度不回传",
-          fontsize=FS_SMALL, color=MUTED, ha="left")
-    label(ax, right, y3 + CH / 2, "判别器读全部\n6 个位置", fontsize=FS_SMALL,
-          color=NEW_EDGE, ha="left")
-    label(ax, right, y4 + CH / 2,
-          "判别器损失铺满 6 个位置\n采样恰回原词的位置标 original",
-          fontsize=FS_SMALL, color=ACCENT, ha="left")
-    label(ax, width / 2, y4 - 0.55,
+    right = X0 + width + 1.1
+    for y, text, color in ((Y2 + CH / 2, "生成器损失\n只算 2 个被遮位置", WEIGHT_EDGE),
+                           (YG + CH / 2, "采样，不取 argmax\n梯度不回传生成器", MUTED),
+                           (Y3 + CH / 2, "判别器读全部\n6 个位置", MUTED),
+                           (Y4 + CH / 2, "判别器损失\n铺满 6 个位置", ACCENT)):
+        label(ax, right, y, text, fontsize=FS_SMALL, color=color, ha="left")
+    label(ax, mid(MASKED_AT[1]) - CW / 2, Y4 - 1.0, "采样恰好回到原词，标 original", fontsize=FS_SMALL,
+          color=MUTED, ha="left")
+    label(ax, 30.0, 0.8,
           r"总损失 $\mathcal{L}=\mathcal{L}_{MLM}(\theta_G)+50\cdot\mathcal{L}_{Disc}(\theta_D)$；"
-          "下游只保留判别器",
-          fontsize=FS_TEXT, color=INK)
-    finish(fig, ax, OUTPUT, xlim=(-5.2, width + 5.4), ylim=(y4 - 1.10, y1 + CH + 0.40))
+          "下游只保留判别器", fontsize=FS_TEXT)
+    finish(fig, ax, OUTPUT, xlim=(0, 60), ylim=(-0.3, Y1 + CH + 0.3))
 
 
 if __name__ == "__main__":

@@ -10,60 +10,61 @@
 
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
 import numpy as np
 
-from _diagram import ACCENT, DATA_EDGE, FS_SMALL, FS_TEXT, INK, MUTED, WEIGHT_EDGE
+from _canvas import PX, SMALL, TEXT, TITLE, canvas, chart_axes, save, text
+from _diagram import ACCENT, DATA_EDGE, INK, WEIGHT_EDGE
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("02_attention", "ch02_flops_crossover.png")
 
 D = 4096
-MARKS = (2048, 8192, 32768, 131072)
+MARKS = (2048, 8192, 32768, 131072, 524288)
 
 
 def main() -> None:
     use_cjk_font()
-    n = np.logspace(np.log10(512), np.log10(1 << 20), 400)
+    n = np.logspace(np.log10(1024), np.log10(1 << 20), 400)
     linear = 24 * n * D * D
     quad_bi = 4 * n * n * D
     quad_causal = 2 * n * n * D
 
-    fig, ax = plt.subplots(figsize=(8.6, 4.6))
+    fig, page = canvas(370)
+    text(page, 360, 24, "平方项要到几万词元才追上线性项（d = 4096）", TITLE, bold=True)
+    ax = chart_axes(fig, 66, 54, 504, 258)
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.plot(n, linear / 1e12, color=WEIGHT_EDGE, lw=2.2, label="与权重相乘：$24nd^2$")
-    ax.plot(n, quad_bi / 1e12, color=DATA_EDGE, lw=2.2, label="打分与读取，双向：$4n^2d$")
-    ax.plot(n, quad_causal / 1e12, color=DATA_EDGE, lw=2.0, linestyle=(0, (5, 2)),
-            label="打分与读取，因果：$2n^2d$")
+    ax.plot(n, linear / 1e12, color=WEIGHT_EDGE, lw=2.4)
+    ax.plot(n, quad_bi / 1e12, color=DATA_EDGE, lw=2.4)
+    ax.plot(n, quad_causal / 1e12, color=DATA_EDGE, lw=2.2, linestyle=(0, (5, 2)))
 
-    crossings = ((6 * D, "双向的交点\nn = 6d = 24,576", 0.11, 5.5, "left"),
-                 (12 * D, "因果的交点\nn = 12d = 49,152", 1.5, 0.12, "left"))
-    for x, text, fx, fy, ha in crossings:
+    # 曲线在右端就近标注，不另设图例。
+    end = 1 << 20
+    for y, s, color in ((3.2e4, "双向打分与读取\n$4n^2d$", DATA_EDGE),
+                        (4.6e3, "因果打分与读取\n$2n^2d$（虚线）", DATA_EDGE),
+                        (24 * end * D * D / 1e12, "与权重相乘\n$24nd^2$", WEIGHT_EDGE)):
+        text(ax, end * 1.12, y, s, SMALL, color, ha="left", spacing=1.3)
+
+    for x, s, tx, ty, ha in ((6 * D, "双向交点\nn = 6d = 24,576", 0.75, 7.0, "right"),
+                             (12 * D, "因果交点\nn = 12d = 49,152", 1.25, 0.16, "left")):
         y = 24 * x * D * D / 1e12
-        ax.scatter([x], [y], s=70, color=ACCENT, zorder=5, edgecolor="white", linewidth=1.4)
-        ax.annotate(text, xy=(x, y), xytext=(x * fx, y * fy), fontsize=FS_SMALL, color=ACCENT,
-                    ha=ha, arrowprops=dict(arrowstyle="-", color=ACCENT, lw=1.0))
+        ax.scatter([x], [y], s=64, color=ACCENT, zorder=5, edgecolor="white", linewidth=1.4)
+        ax.annotate(s, xy=(x, y), xytext=(x * tx, y * ty), fontsize=TEXT * PX, color=ACCENT,
+                    ha=ha, va="center", linespacing=1.35, zorder=6,
+                    arrowprops=dict(arrowstyle="-", color=ACCENT, lw=1.0, shrinkB=5))
 
-    for x in MARKS:
-        ax.axvline(x, color="#e4e4e1", lw=1.0, zorder=0)
-    ax.set_xticks(list(MARKS))
-    ax.set_xticklabels(["2K", "8K", "32K", "128K"])
-    ax.set_ylim(0.15, 2e7)
-    ax.set_yticks([1e0, 1e2, 1e4, 1e6])
-    ax.set_yticklabels(["1", "$10^2$", "$10^4$", "$10^6$"])
-    ax.set_xlabel("序列长度 n（词元）", fontsize=FS_TEXT, color=INK)
-    ax.set_ylabel("一层的计算量（TFLOPs）", fontsize=FS_TEXT, color=INK)
-    ax.set_title("d = 4096 时，平方项在哪里追上线性项", fontsize=FS_TEXT, color=INK, pad=10)
-    ax.tick_params(labelsize=FS_SMALL, colors=MUTED)
-    ax.grid(True, which="major", axis="y", color="#e4e4e1", lw=0.8)
+    ax.set_xlim(1024, end)
+    ax.set_ylim(0.15, 6e4)
+    ax.set_xticks(MARKS, ["2K", "8K", "32K", "128K", "512K"])
+    ax.set_yticks([1e0, 1e1, 1e2, 1e3, 1e4], ["1", "10", "100", "1,000", "10,000"])
     ax.minorticks_off()
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    ax.legend(fontsize=FS_SMALL, loc="upper left", frameon=False)
-    fig.savefig(OUTPUT, dpi=150, bbox_inches="tight", facecolor="white")
+    ax.grid(True, color="#e4e4e1", lw=0.8)
+    ax.set_axisbelow(True)
+    ax.set_xlabel("序列长度 n（词元，对数）", fontsize=TEXT * PX, color=INK)
+    ax.set_ylabel("一层的计算量（TFLOPs，对数）", fontsize=TEXT * PX, color=INK)
+    save(fig, OUTPUT)
     ratios = {int(x): round(4 * x * x * D / (24 * x * D * D) * 100, 1) for x in MARKS}
-    print(f"已写入 {OUTPUT}  双向平方项占线性项百分比={ratios}")
+    print(f"双向平方项占线性项百分比={ratios}")
 
 
 if __name__ == "__main__":

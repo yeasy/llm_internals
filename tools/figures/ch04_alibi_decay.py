@@ -11,59 +11,49 @@ ALiBi 给第 h 个头的分数加上 -r_h*(m-n)。Softmax 之前加一个负偏�
 
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
 
-from _diagram import ACCENT, DATA_EDGE, INK, MUTED, NEW_EDGE, WEIGHT_EDGE
+from _canvas import PX, SMALL, TEXT, TITLE, canvas, chart_axes, save, text
+from _diagram import ACCENT, INK
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("04_position_encoding", "ch04_alibi_decay.png")
 
 N_HEAD = 8
-COLORS = [DATA_EDGE, "#5b9bde", WEIGHT_EDGE, "#f09a6f",
-          NEW_EDGE, "#5cb99a", ACCENT, "#8a7fd0"]
+# 斜率是有次序的量，用同一蓝色由深到浅表示由陡到缓。
+SLOPES = LinearSegmentedColormap.from_list("slopes", ["#10386b", "#2a78d6", "#8db9ee"])
 
 
 def main() -> None:
     use_cjk_font()
-    dist = np.arange(1, 16385)
-    fig, ax = plt.subplots(figsize=(9, 4.4))
+    dist = np.geomspace(1, 16384, 1200)
+    fig, page = canvas(384)
+    text(page, 360, 24, "斜率减半，有效窗口加倍：8 个头从 9 到 1,179 个词元", TITLE, bold=True)
+    ax = chart_axes(fig, 62, 54, 640, 272)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.axhline(1e-2, color=ACCENT, ls=(0, (5, 3)), lw=1.4)
+    text(ax, 1.1, 6.2e-3, "权重乘子降到 1%", SMALL, ACCENT, ha="left", va="top")
 
+    # 1% 线上标距离 d = ln(100)/r，曲线下端标斜率。
     for h in range(1, N_HEAD + 1):
-        r = 2.0 ** (-h)
-        ax.loglog(dist, np.exp(-r * dist), color=COLORS[h - 1], lw=1.8,
-                  label=f"$r$ = 1/{2 ** h}")
-
-    ax.axhline(1e-2, color=MUTED, ls="--", lw=1.2)
-    ax.text(1.3, 1.35e-2, "权重乘子降到 1%", color=MUTED, fontsize=10)
-
-    # 标出每个头降到 1% 的距离：d = ln(100)/r
-    offsets = {1: (0.62, 2.0e-4), 4: (0.62, 2.0e-4), 8: (2.4, 1.2e-3)}
-    for h in (1, 4, 8):
-        r = 2.0 ** (-h)
+        r, color = 2.0 ** (-h), SLOPES((h - 1) / (N_HEAD - 1))
+        ax.plot(dist, np.exp(-r * dist), color=color, lw=2.2)
         d = np.log(100) / r
-        fx, fy = offsets[h]
-        ax.plot([d], [1e-2], "o", color=COLORS[h - 1], ms=6)
-        ax.annotate(f"{d:,.0f}", xy=(d, 1e-2), xytext=(d * fx, fy),
-                    color=COLORS[h - 1], fontsize=10,
-                    arrowprops=dict(arrowstyle="->", color=COLORS[h - 1], lw=1.1))
+        ax.plot([d], [1e-2], "o", color=color, ms=6.5, mec="white", mew=1.0, zorder=5)
+        text(ax, d * 1.09, 2.3e-2, f"{d:,.0f}", SMALL, INK, ha="left")
+        text(ax, np.log(3e6) / r * 1.09, 3e-7, f"1/{2 ** h}", SMALL, INK, ha="left")
+    text(ax, 26, 3e-7, "斜率 r =", SMALL, INK, ha="right")
 
-    ax.set_xlabel("查询与键的距离 m - n（词元）")
-    ax.set_ylabel("权重乘子 exp(-r × 距离)")
-    ax.set_title("8 个头的 ALiBi 偏置：每个头是一扇多宽的软窗", fontsize=12, color=INK)
     ax.set_xlim(1, 16384)
     ax.set_ylim(1e-8, 2)
-    # 中文字体缺 U+2212，负指数的默认刻度标签会掉字形，这里改用 ASCII 减号自绘。
-    ax.set_yticks([1e0, 1e-2, 1e-4, 1e-6, 1e-8])
-    ax.set_yticklabels(["1", "1e-2", "1e-4", "1e-6", "1e-8"])
-    ax.set_xticks([1, 10, 100, 1000, 10000])
-    ax.set_xticklabels(["1", "10", "100", "1,000", "10,000"])
-    ax.grid(True, which="major", alpha=0.25)
-    ax.legend(fontsize=9, loc="lower left", ncol=2)
-
-    fig.tight_layout()
-    fig.savefig(OUTPUT, dpi=150, facecolor="white")
-    print(f"已写入 {OUTPUT}")
+    ax.set_yticks([1e0, 1e-2, 1e-4, 1e-6, 1e-8], ["1", "1e-2", "1e-4", "1e-6", "1e-8"])
+    ax.set_xticks([1, 10, 100, 1000, 10000], ["1", "10", "100", "1,000", "10,000"])
+    ax.minorticks_off()
+    ax.set_xlabel("查询与键的距离 m − n（词元，对数）", fontsize=TEXT * PX, color=INK)
+    ax.set_ylabel("权重乘子 exp(−r × 距离)，对数", fontsize=TEXT * PX, color=INK)
+    save(fig, OUTPUT)
     for h in range(1, N_HEAD + 1):
         r = 2.0 ** (-h)
         print(f"  r = 1/{2 ** h:<4d} 降到 1% 的距离 {np.log(100) / r:8,.0f}；"

@@ -106,11 +106,11 @@ def top_panel(ax):
     label(ax, 12.0, top + 0.75, "逐行相乘", fontsize=FS_SMALL, color=MUTED)
     grid(ax, 11.0, top, PARTS, cell_w=C, cell_h=C, fontsize=FS_TEXT, fmt=num,
          row_kinds={2: "neutral"})
-    arrow(ax, (13.4, top - 2.0), (16.0, top - 2.0))
-    label(ax, 14.7, top - 1.55, "逐列相加", fontsize=FS_SMALL, color=MUTED)
-    label(ax, 17.2, top - 0.9, "输出 y  [1, 2]", fontsize=FS_SMALL, color=MUTED)
-    grid(ax, 16.2, top - 1.5, [Y], kind="new", cell_w=C, cell_h=C, fontsize=FS_TEXT, fmt=num)
-    label(ax, 17.2, top - 3.2, "形状回到 x 的 [1, 2]", fontsize=FS_SMALL - 1, color=MUTED)
+    arrow(ax, (13.4, top - 2.0), (17.4, top - 2.0))
+    label(ax, 15.4, top - 1.55, "逐列相加", fontsize=FS_SMALL, color=MUTED)
+    label(ax, 18.6, top - 0.9, "输出 y  [1, 2]", fontsize=FS_SMALL, color=MUTED)
+    grid(ax, 17.6, top - 1.5, [Y], kind="new", cell_w=C, cell_h=C, fontsize=FS_TEXT, fmt=num)
+    label(ax, 18.6, top - 3.2, "形状回到 x 的 [1, 2]", fontsize=FS_SMALL - 1, color=MUTED)
 
 
 def bottom_panel(ax):
@@ -133,8 +133,8 @@ def bottom_panel(ax):
              fontsize=FS_SMALL, fmt=num)
         label(ax, gx + 4 * cw + 0.3, y - 0.5, note, fontsize=FS_SMALL, color=MUTED, ha="left")
 
-    op(ax, gx + 2 * cw, 6.85, "⊙")
-    label(ax, gx + 2 * cw + 0.6, 6.85, "逐元素相乘", fontsize=FS_SMALL - 1, color=MUTED, ha="left")
+    op(ax, gx + 2 * cw, 6.3, "⊙")
+    label(ax, gx + 2 * cw + 0.6, 6.3, "逐元素相乘", fontsize=FS_SMALL - 1, color=MUTED, ha="left")
     y = 3.4
     arrow(ax, (gx + 2 * cw, 4.3), (gx + 2 * cw, y + 0.1))
     label(ax, 0.0, y - 0.5, "中间向量", fontsize=FS_TEXT, bold=True, ha="left")

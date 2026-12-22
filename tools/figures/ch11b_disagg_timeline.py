@@ -11,81 +11,97 @@
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, Rectangle
 
-from _diagram import (ACCENT, FS_NAME, FS_SMALL, FS_TEXT, INK, MUTED, NEW_EDGE, arrow, box,
-                      dots, finish, label)
+from _diagram import (ACCENT, DATA_EDGE, FS_NAME, FS_SMALL, FS_TEXT, INK, MUTED, NEW_EDGE,
+                      arrow, box, dots, finish, label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("11_serving", "ch11b_disagg_timeline.png")
 
-LANES = [("用户", 9.6), ("全局调度器", 7.7), ("Prefill 实例", 5.8), ("网络", 3.9), ("Decode 实例", 2.0)]
-H = 1.0  # 方框高度
+LANES = [("用户", 16.8), ("全局调度器", 12.9), ("Prefill 实例", 8.9), ("网络", 4.8),
+         ("Decode 实例", 0.9)]
+H = 1.9                    # 方框高度
+X0, X1 = 9.4, 61.6         # 泳道的左右端
+
+
+def step(ax, x, y, n):
+    """编号圆点，压在方框左上角，不占方框里的位置。"""
+    ax.add_patch(Circle((x, y), 0.72, facecolor=INK, edgecolor="white", lw=1.3, zorder=8))
+    ax.text(x, y - 0.03, str(n), fontsize=FS_SMALL, color="white", fontweight="bold",
+            ha="center", va="center", zorder=9)
+
+
+def card(ax, x, y, w, text, kind, n=None):
+    box(ax, x, y, w, H, text, kind, fontsize=FS_SMALL)
+    if n:
+        step(ax, x, y + H, n)
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(10, 4.4))
+    fig, ax = plt.subplots(figsize=(11.2, 4.9))
+    y_user, y_sched, y_pre, y_net, y_dec = (y for _, y in LANES)
 
     # 泳道底线与名称
     for name, y in LANES:
-        ax.plot([4.5, 31.5], [y - 0.25, y - 0.25], color="#d9d8d3", lw=1.0, zorder=0)
-        label(ax, 4.2, y + H / 2, name, fontsize=FS_NAME, ha="right", bold=True)
-    y_user, y_sched, y_pre, y_net, y_dec = (y for _, y in LANES)
-
-    # 1. 请求到达，调度器选一对实例
-    box(ax, 4.8, y_user, 2.8, H, "发出请求", "plain", fontsize=FS_SMALL)
-    box(ax, 5.4, y_sched, 4.6, H, "① 选一对实例", "neutral", fontsize=FS_SMALL)
-    arrow(ax, (6.2, y_user), (6.2, y_sched + H), color=MUTED)
-    arrow(ax, (8.4, y_sched), (8.4, y_pre + H), color=MUTED)
-    arrow(ax, (6.2, y_sched), (6.2, y_dec + H), color=MUTED, lw=1.0)
-
-    # 2. Prefill 逐层计算，最后选出首词元
-    w = 2.8
-    layer_x = [7.0, 10.0, 15.0]
-    for x, n in zip(layer_x, ["第 1 层", "第 2 层", "第 L 层"]):
-        box(ax, x, y_pre, w, H, n, "data", fontsize=FS_SMALL)
-    dots(ax, 13.9, y_pre + H / 2, color=INK, spread=0.34, r=0.09)
-    label(ax, 12.4, y_pre + H + 0.38, "② Prefill：逐层算出 KV", fontsize=FS_SMALL, color=MUTED)
-    pre_end = 21.2
-    box(ax, 18.0, y_pre, pre_end - 18.0, H, "选出首词元", "new", fontsize=FS_SMALL)
-
-    # 3. KV 逐层发出：每层算完即发，与后面各层的计算重叠
-    net = [(9.9, 3.3, "第 1 层 KV"), (13.3, 3.3, "第 2 层 KV"), (18.0, 4.4, "第 L 层 KV")]
-    for (x1, sw, n), x0 in zip(net, layer_x):
-        box(ax, x1, y_net, sw, H, n, "data", fontsize=FS_SMALL)
-        arrow(ax, (x0 + w - 0.1, y_pre), (x1 + 0.3, y_net + H), color=MUTED, lw=1.0)
-    dots(ax, 17.3, y_net + H / 2, color=INK, spread=0.34, r=0.09)
-    label(ax, 14.5, y_net - 0.62, "③ 传输与计算重叠", fontsize=FS_SMALL, color=MUTED)
-    tail_end = 22.4
+        ax.plot([0, X1], [y - 0.95, y - 0.95], color="#d9d8d3", lw=1.0, zorder=0)
+        label(ax, 0, y + H / 2, name, fontsize=FS_NAME, ha="left", bold=True)
 
     # 尾巴：Prefill 已结束而最后几层的 KV 还在路上
-    for x in (pre_end, tail_end):
-        ax.plot([x, x], [y_dec + H + 0.05, y_user - 0.2], color=ACCENT, lw=1.1,
-                ls=(0, (4, 3)), zorder=0)
+    pre_end, tail_end = 41.0, 44.4
+    ax.add_patch(Rectangle((pre_end, y_dec - 0.95), tail_end - pre_end,
+                           y_user - y_dec + 0.95, facecolor="#e9e6f7", edgecolor="none",
+                           zorder=-1))
+
+    # 1. 请求到达，调度器选一对实例
+    card(ax, X0, y_user, 6.0, "发出请求", "plain")
+    card(ax, X0, y_sched, 7.6, "选一对实例", "neutral", 1)
+    arrow(ax, (X0 + 3.0, y_user), (X0 + 3.0, y_sched + H), color=MUTED)
+    arrow(ax, (X0 + 5.6, y_sched), (X0 + 5.6, y_pre + H), color=MUTED)
+    arrow(ax, (X0 + 1.6, y_sched), (X0 + 1.6, y_dec + H), color=MUTED)
+
+    # 2. Prefill 逐层计算，最后选出首词元
+    w, layer_x = 5.2, [13.8, 19.4, 28.4]
+    for x, text, n in zip(layer_x, ["第 1 层", "第 2 层", "第 L 层"], (2, None, None)):
+        card(ax, x, y_pre, w, text, "data", n)
+    dots(ax, 26.5, y_pre + H / 2, color=INK, spread=0.7, r=0.16)
+    label(ax, 26.5, y_pre + H + 0.8, "逐层算出 KV", fontsize=FS_SMALL, color=MUTED)
+    card(ax, 34.0, y_pre, pre_end - 34.0, "选出首词元", "new")
+
+    # 3. KV 逐层发出：每层算完即发，与后面各层的计算重叠
+    net = [(19.4, 6.6, "第 1 层 KV", 3), (26.2, 6.6, "第 2 层 KV", None),
+           (35.6, tail_end - 35.6, "第 L 层 KV", None)]
+    for (x1, sw, text, n), x0 in zip(net, layer_x):
+        card(ax, x1, y_net, sw, text, "data", n)
+        arrow(ax, (x0 + w - 0.2, y_pre), (x1 + 1.6, y_net + H), color=DATA_EDGE, lw=1.3)
+    dots(ax, 34.2, y_net + H / 2, color=INK, spread=0.7, r=0.16)
+    label(ax, 15.0, y_net + H / 2, "算完一层\n就发一层", fontsize=FS_SMALL, color=MUTED)
 
     # 4. Decode 侧：预分配块、接收 KV、进入运行队列
-    box(ax, 4.8, y_dec, 4.6, H, "④ 预分配 KV 块", "neutral", fontsize=FS_SMALL)
-    box(ax, 9.6, y_dec, tail_end - 9.6, H, "接收 KV，同时照常为别的请求 Decode", "plain",
-        fontsize=FS_SMALL)
-    dec_x = [22.6, 25.6, 28.6]
-    for x, n in zip(dec_x, ["⑤ 第 2 个", "第 3 个", "第 4 个"]):
-        box(ax, x, y_dec, 2.9, H, n, "new", fontsize=FS_SMALL)
+    card(ax, X0, y_dec, 8.8, "预分配 KV 块", "neutral", 4)
+    card(ax, 18.6, y_dec, tail_end - 18.6, "接收 KV，同时照常为别的请求 Decode", "plain")
+    dec_x, dw = [44.8, 50.5, 56.2], 5.4
+    for x, text, n in zip(dec_x, ["第 2 个", "第 3 个", "第 4 个"], (5, None, None)):
+        card(ax, x, y_dec, dw, text, "new", n)
 
     # 返回用户
-    arrow(ax, (19.6, y_pre + H), (19.6, y_user), color=NEW_EDGE)
-    box(ax, 18.2, y_user, 2.8, H, "首词元", "new", fontsize=FS_SMALL)
-    for x, n in zip(dec_x, ["第 2 个", "第 3 个", "第 4 个"]):
-        arrow(ax, (x + 1.45, y_dec + H), (x + 1.45, y_user), color=NEW_EDGE, lw=1.0)
-        box(ax, x + 0.2, y_user, 2.5, H, n, "new", fontsize=FS_SMALL)
+    arrow(ax, (37.5, y_pre + H), (37.5, y_user), color=NEW_EDGE, lw=1.8)
+    card(ax, 34.5, y_user, 6.0, "首词元", "new")
+    for x, text in zip(dec_x, ["第 2 个", "第 3 个", "第 4 个"]):
+        arrow(ax, (x + dw / 2, y_dec + H), (x + dw / 2, y_user), color=NEW_EDGE)
+        card(ax, x, y_user, dw, text, "new")
 
     # 标注：TTFT 与“尾巴”
-    ax.annotate("", xy=(21.0, y_user + H + 0.55), xytext=(4.8, y_user + H + 0.55),
-                arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2))
-    label(ax, 12.9, y_user + H + 1.0, "TTFT：排队 + Prefill，不含 KV 传输", fontsize=FS_TEXT)
-    label(ax, 31.5, y_dec - 0.85, "两条紫色虚线之间：没被计算遮住的传输尾巴，只推迟第 2 个词元",
-          fontsize=FS_SMALL, color=ACCENT, ha="right")
+    yt = y_user + H + 0.7
+    ax.annotate("", xy=(40.5, yt), xytext=(X0, yt),
+                arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, shrinkA=0, shrinkB=0))
+    label(ax, (X0 + 40.5) / 2, yt + 0.95, "TTFT：排队 + Prefill，不含 KV 传输", fontsize=FS_TEXT,
+          bold=True)
+    label(ax, tail_end, y_dec - 1.95, "紫色区间是传输的尾巴：没被计算遮住，只推迟第 2 个词元",
+          fontsize=FS_SMALL, color=ACCENT, ha="center")
 
-    finish(fig, ax, OUTPUT, xlim=(0.2, 31.8), ylim=(0.6, 12.4))
+    finish(fig, ax, OUTPUT, xlim=(-0.3, X1 + 0.3), ylim=(-1.9, yt + 1.9))
 
 
 if __name__ == "__main__":

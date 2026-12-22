@@ -26,57 +26,25 @@ from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("13_decoder_models", "ch13_tokens_per_param.png")
 
-# 标签压在等值线上会被线划穿，统一垫一层白底。
-LABEL_BBOX = dict(boxstyle="round,pad=0.18", facecolor="white",
-                  edgecolor="none", alpha=0.88)
-
 # (名字, N, D, 颜色, 文字相对点的像素偏移, 水平对齐, 垂直对齐)
 MODELS = [
-    ("GPT-3 175B", 174.6e9, 300e9, WEIGHT_EDGE, (-12, 6), "right", "bottom"),
-    ("LLaMA 1 7B", 6.7e9, 1.0e12, DATA_EDGE, (-12, 0), "right", "center"),
-    ("LLaMA 1 65B", 65.2e9, 1.4e12, DATA_EDGE, (-14, -12), "right", "top"),
-    ("Llama 2 70B", 70e9, 2.0e12, DATA_EDGE, (14, 4), "left", "bottom"),
-    ("Llama 3 8B", 8.03e9, 15e12, NEW_EDGE, (-12, 0), "right", "center"),
-    ("Llama 3.1 405B", 405.85e9, 15.6e12, NEW_EDGE, (0, 16), "center", "bottom"),
-    ("DeepSeek-V3（激活 37B）", 37e9, 14.8e12, ACCENT, (0, 16), "center", "bottom"),
+    ("GPT-3 175B", 174.6e9, 300e9, WEIGHT_EDGE, (12, 2), "left", "bottom"),
+    ("LLaMA 1 7B", 6.7e9, 1.0e12, DATA_EDGE, (12, 0), "left", "center"),
+    ("LLaMA 1 65B", 65.2e9, 1.4e12, DATA_EDGE, (12, -2), "left", "top"),
+    ("Llama 2 70B", 70e9, 2.0e12, DATA_EDGE, (-12, 2), "right", "bottom"),
+    ("Llama 3 8B", 8.03e9, 15e12, NEW_EDGE, (12, -2), "left", "top"),
+    ("Llama 3.1 405B", 405.85e9, 15.6e12, NEW_EDGE, (-12, -2), "right", "top"),
+    ("DeepSeek-V3（激活 37B）", 37e9, 14.8e12, ACCENT, (0, 12), "center", "bottom"),
 ]
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(10.0, 6.4))
+    fig, ax = plt.subplots(figsize=(9.0, 6.0))
 
     xlo, xhi = 2e9, 3.0e12
     ylo, yhi = 2e11, 1.1e14
     n = np.logspace(np.log10(xlo), np.log10(xhi), 200)
-
-    # D/N 等值线；标签放在线与右边界的交点附近，保证落在画面内。
-    for ratio, bold, x_at in ((20, True, 1.0e10), (200, False, 2.4e11), (2000, False, 2.0e10)):
-        ax.plot(n, ratio * n, ls="--", lw=2.2 if bold else 1.0,
-                color=ACCENT if bold else MUTED, alpha=1.0 if bold else 0.6, zorder=1)
-        text = "D/N = 20（Chinchilla）" if bold else f"D/N = {ratio:,}"
-        ax.text(x_at, ratio * x_at * 1.06, text, fontsize=FS_SMALL,
-                color=ACCENT if bold else MUTED, rotation=30,
-                rotation_mode="anchor", ha="left", va="bottom", zorder=4,
-                bbox=LABEL_BBOX)
-
-    # 等算力线 6ND = C
-    for c, tag, x_at in ((3.14e23, "6ND = 3.1e23（GPT-3）", 8.0e9),
-                         (3.8e25, "6ND = 3.8e25（Llama 3.1 405B）", 6.0e11)):
-        ax.plot(n, c / (6 * n), ls=":", lw=1.3, color=INK, alpha=0.45, zorder=1)
-        ax.text(x_at, c / (6 * x_at) * 1.05, tag, fontsize=FS_SMALL,
-                color=INK, alpha=0.75, rotation=-30,
-                rotation_mode="anchor", ha="left", va="bottom", zorder=4,
-                bbox=LABEL_BBOX)
-
-    for name, N, D, color, off, ha, va in MODELS:
-        ax.scatter([N], [D], s=110, color=color, edgecolor="white",
-                   linewidth=1.5, zorder=5)
-        ax.annotate(f"{name}\nD/N = {D / N:,.0f}" if D / N >= 10
-                    else f"{name}\nD/N = {D / N:.1f}",
-                    xy=(N, D), xytext=off, textcoords="offset points",
-                    fontsize=FS_SMALL, color=INK, ha=ha, va=va,
-                    linespacing=1.35, zorder=6, bbox=LABEL_BBOX)
 
     ax.set_xscale("log")
     ax.set_yscale("log")
@@ -85,14 +53,42 @@ def main() -> None:
     ax.set_xlabel("参数量 N（对数坐标）", fontsize=FS_TEXT)
     ax.set_ylabel("训练词元数 D（对数坐标）", fontsize=FS_TEXT)
     ax.set_title("每个参数分到多少词元：GPT-3 是 1.7，Llama 3 8B 是 1,868",
-                 fontsize=FS_NAME, pad=14)
+                 fontsize=FS_NAME, fontweight="bold", pad=12)
     ax.grid(True, which="major", ls="-", lw=0.4, color="#dddddc", zorder=0)
     ax.tick_params(labelsize=FS_SMALL)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
-
     fig.tight_layout()
-    fig.savefig(OUTPUT, dpi=125, facecolor="white")
+    # 斜率为 1 的线在画面上的实际角度，标签按它旋转，才与线平行
+    (x0, y0), (x1, y1) = ax.transData.transform([(1e10, 1e12), (1e11, 1e13)])
+    angle = float(np.degrees(np.arctan2(y1 - y0, x1 - x0)))
+
+    # D/N 等值线
+    for ratio, bold, x_at in ((20, True, 1.25e11), (200, False, 2.3e11), (2000, False, 1.4e10)):
+        ax.plot(n, ratio * n, ls="--", lw=2.2 if bold else 1.0,
+                color=ACCENT if bold else MUTED, alpha=1.0 if bold else 0.6, zorder=1)
+        text = "D/N = 20（Chinchilla）" if bold else f"D/N = {ratio:,}"
+        ax.text(x_at, ratio * x_at * 1.07, text, fontsize=FS_SMALL,
+                color=ACCENT if bold else MUTED, rotation=angle,
+                rotation_mode="anchor", ha="left", va="bottom", zorder=4)
+
+    # 等算力线 6ND = C
+    for c, tag, x_at, va in ((3.14e23, "6ND = 3.1e23", 1.75e10, "top"),
+                             (3.8e25, "6ND = 3.8e25", 7.0e11, "top")):
+        ax.plot(n, c / (6 * n), ls=":", lw=1.4, color=INK, alpha=0.55, zorder=1)
+        ax.text(x_at, c / (6 * x_at) * 0.92, tag, fontsize=FS_SMALL, color=MUTED,
+                rotation=-angle, rotation_mode="anchor", ha="left", va=va, zorder=4)
+
+    for name, N, D, color, off, ha, va in MODELS:
+        ax.scatter([N], [D], s=110, color=color, edgecolor="white",
+                   linewidth=1.5, zorder=5)
+        ax.annotate(f"{name}\nD/N = {D / N:,.0f}" if D / N >= 10
+                    else f"{name}\nD/N = {D / N:.1f}",
+                    xy=(N, D), xytext=off, textcoords="offset points",
+                    fontsize=FS_SMALL, color=INK, ha=ha, va=va,
+                    linespacing=1.35, zorder=6)
+
+    fig.savefig(OUTPUT, dpi=150, facecolor="white")
     print(f"已写入 {OUTPUT}")
 
 

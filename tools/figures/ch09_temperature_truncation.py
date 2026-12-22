@@ -11,7 +11,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import numpy as np
 
-from _diagram import (ACCENT, DATA_EDGE, DATA_FACE, FS_SMALL, FS_TEXT, INK, MASK_EDGE, MASK_FACE,
+from _diagram import (ACCENT, DATA_EDGE, DATA_FACE, FS_NAME, FS_SMALL, INK, MASK_EDGE, MASK_FACE,
                       MUTED)
 from _style import image_path, use_cjk_font
 
@@ -19,6 +19,7 @@ OUTPUT = image_path("09_decoding", "ch09_temperature_truncation.png")
 
 LOGITS = np.array([2.0, 1.0, 0.0, -1.0, -2.0])
 TOP_P, MIN_P = 0.9, 0.1
+FS_LABEL = 10.6                 # 柱顶数字：再大就会与相邻柱子的数字相碰
 
 
 def softmax(z):
@@ -28,7 +29,7 @@ def softmax(z):
 
 def main():
     use_cjk_font()
-    fig, axes = plt.subplots(1, 3, figsize=(9.8, 3.9), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(8.8, 4.7), sharey=True)
     for ax, t in zip(axes, (0.5, 1.0, 2.0)):
         p = softmax(LOGITS / t)
         m = int(np.searchsorted(np.cumsum(p), TOP_P) + 1)        # Top-p 保留的个数
@@ -39,24 +40,29 @@ def main():
             ax.bar(i + 1, v, width=0.72, color=DATA_FACE if keep else MASK_FACE,
                    edgecolor=DATA_EDGE if keep else MASK_EDGE, linewidth=1.3, zorder=2)
             y_text = max(v, thr) + 0.02 if abs(v - thr) < 0.09 else v + 0.02   # 让数字避开阈值虚线
-            ax.text(i + 1, y_text, f"{v:.3f}", ha="center", va="bottom", fontsize=9.5,
+            text = f"{v:.3f}" if v >= 0.0005 else f"{v:.4f}"
+            ax.text(i + 1, y_text, text, ha="center", va="bottom", fontsize=FS_LABEL,
                     color=INK if keep else MUTED)
         ax.axhline(thr, color=ACCENT, lw=1.4, linestyle=(0, (4, 2)), zorder=3)
         n_minp = int((p >= thr).sum())
-        ax.text(5.5, 0.93, f"Min-p 阈值 0.1 × {p.max():.3f} = {thr:.3f}\n保留 {n_minp} 个", ha="right",
-                va="top", fontsize=9.5, color=ACCENT, linespacing=1.4)
-        ax.set_title(f"T = {t:g}    熵 {entropy:.3f} bit\nTop-p(0.9) 保留 {m} 个", fontsize=FS_SMALL)
+        # 每幅图的三行读数：熵，以及两种截断各保留几个。
+        for k, (text, color) in enumerate(((f"熵 {entropy:.3f} bit", INK),
+                                           (f"Top-p 0.9 保留 {m} 个", DATA_EDGE),
+                                           (f"Min-p 阈值 {thr:.3f}，保留 {n_minp} 个", ACCENT))):
+            ax.text(0.55, 1.36 - 0.1 * k, text, ha="left", va="top", fontsize=FS_SMALL, color=color)
+        ax.set_title(f"T = {t:g}", fontsize=FS_NAME, fontweight="bold", color=INK)
         ax.set_xticks(range(1, 6))
-        ax.set_xlabel("词元（按 logit 从高到低）", fontsize=FS_SMALL)
-        ax.set_ylim(0, 1.0)
+        ax.set_xlabel("词元（按 logit 从高到低）", fontsize=FS_SMALL, color=INK)
+        ax.set_ylim(0, 1.38)
+        ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
         ax.set_xlim(0.4, 5.6)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
-        ax.tick_params(labelsize=9.5)
-    axes[0].set_ylabel("概率", fontsize=FS_SMALL)
-    fig.suptitle("logits = [2, 1, 0, -1, -2]：蓝色柱在 Top-p(0.9) 的核内，灰色柱被截掉；紫色虚线是 Min-p(0.1) 的阈值",
-                 fontsize=FS_TEXT - 0.5, x=0.01, ha="left")
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+        ax.tick_params(labelsize=FS_LABEL, colors=MUTED)
+    axes[0].set_ylabel("概率", fontsize=FS_SMALL, color=INK)
+    fig.suptitle("logits = [2, 1, 0, -1, -2]：温度越高，分布越平，保留的词元越多",
+                 fontsize=FS_NAME, fontweight="bold", color=INK, x=0.012, ha="left")
+    fig.tight_layout(rect=(0, 0, 1, 0.99))
     fig.savefig(OUTPUT, dpi=150, facecolor="white")
     print(f"已写入 {OUTPUT}")
 

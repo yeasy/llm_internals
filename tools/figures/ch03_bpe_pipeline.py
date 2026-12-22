@@ -9,69 +9,50 @@
 
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
-
-from _diagram import ACCENT, FS_NAME, FS_SMALL, FS_TEXT, FS_TITLE, MUTED, arrow, box, finish, label
+from _canvas import NAME, SMALL, TEXT, TITLE, arrow, canvas, card, save, text
+from _diagram import ACCENT, MUTED
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("03_components", "ch03_bpe_pipeline.png")
 
 PIECES = ["I", "_love", "_模型", "_2024", "!"]
-BYTES = ["73", "32 108 111\n118 101", "32 230 168 161\n229 158 139", "32 50 48 50 52", "33"]
+BYTES = ["73", "32 108 111\n118 101", "32 230 168 161\n229 158 139", "32 50 48\n50 52", "33"]
 TOKENS = [["I"], ["_love"], ["_?", "?", "?", "?", "?", "?"], ["_2024"], ["!"]]
 IDS = [["40"], ["1842"], ["10545", "101", "94", "161", "252", "233"], ["48609"], ["0"]]
 
-WIDTHS = [1.5, 3.8, 7.4, 4.0, 1.5]
-GAP = 0.5
-X0 = 4.6
-ROWS = {"text": 13.4, "piece": 11.0, "byte": 8.4, "token": 5.8}
-H = 1.4
+WIDTHS = [42, 88, 276, 86, 42]
+GAP, X0 = 14, 124
+ROWS = (52, 116, 180, 252)      # 四行的上沿
+H = 38
+SPLIT_FACE = "#ece9f8"          # 紫色底：一个片段裂成多个词元
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(11.6, 6.4))
+    fig, ax = canvas(334)
+    text(ax, 360, 24, "同样是一个片段，英文合成一个词元，中文裂成六个", TITLE, bold=True)
 
-    xs, x = [], X0
-    for w in WIDTHS:
-        xs.append(x)
-        x += w + GAP
-    total = x - GAP - X0
+    xs = [X0 + sum(WIDTHS[:k]) + k * GAP for k in range(len(WIDTHS))]
+    total = sum(WIDTHS) + (len(WIDTHS) - 1) * GAP
+    for y, h, s in zip(ROWS, (H, H, H, H), ("原始文本", "预分词片段\n空格归后一片段",
+                                            "UTF-8 字节\n基础词表 256 个", "合并后的词元\n与 ID")):
+        text(ax, X0 - 14, y + h / 2, s, SMALL, MUTED, ha="right")
 
-    label(ax, X0 + total / 2, 15.7, "一段文本到词元 ID：切片 → 字节 → 合并",
-          fontsize=FS_TITLE, bold=True)
-
-    def row_label(y, text):
-        label(ax, X0 - 0.5, y + H / 2, text, fontsize=FS_TEXT, color=MUTED, ha="right")
-
-    box(ax, X0, ROWS["text"], total, H, "I love 模型 2024!", kind="data", fontsize=FS_NAME)
-    row_label(ROWS["text"], "原始文本")
-
-    row_label(ROWS["piece"], "预分词片段\n（空格归属后一片段）")
-    for x0, w, p in zip(xs, WIDTHS, PIECES):
-        box(ax, x0, ROWS["piece"], w, H, p, kind="data", fontsize=FS_NAME)
-        arrow(ax, (x0 + w / 2, ROWS["text"]), (x0 + w / 2, ROWS["piece"] + H), color=MUTED, lw=1.2)
-
-    row_label(ROWS["byte"], "UTF-8 字节\n（基础词表 256 个）")
-    for x0, w, b in zip(xs, WIDTHS, BYTES):
-        box(ax, x0, ROWS["byte"], w, H, b, kind="neutral", fontsize=FS_SMALL)
-        arrow(ax, (x0 + w / 2, ROWS["piece"]), (x0 + w / 2, ROWS["byte"] + H), color=MUTED, lw=1.2)
-
-    row_label(ROWS["token"], "合并后的词元\n与 ID")
-    for x0, w, toks, ids in zip(xs, WIDTHS, TOKENS, IDS):
-        arrow(ax, (x0 + w / 2, ROWS["byte"]), (x0 + w / 2, ROWS["token"] + H), color=MUTED, lw=1.2)
+    card(ax, X0, ROWS[0], total, H, "I love 模型 2024!", "data", NAME)
+    for x, w, piece, raw, toks, ids in zip(xs, WIDTHS, PIECES, BYTES, TOKENS, IDS):
+        for a, b in zip(ROWS, ROWS[1:]):
+            arrow(ax, (x + w / 2, a + H), (x + w / 2, b), lw=1.2, head=9)
+        card(ax, x, ROWS[1], w, H, piece, "data", NAME)
+        card(ax, x, ROWS[2], w, H, raw, "neutral", SMALL)
         cw = w / len(toks)
-        kind = "new" if len(toks) > 1 else "weight"
-        fs = FS_SMALL if len(toks) == 1 else 8.8
-        for k, (t, i) in enumerate(zip(toks, ids)):
-            box(ax, x0 + k * cw, ROWS["token"], cw, H, f"{t}\n{i}", kind=kind,
-                fontsize=fs, rounded=False)
+        split = len(toks) > 1
+        for k, (tok, i) in enumerate(zip(toks, ids)):
+            card(ax, x + k * cw, ROWS[3], cw, H, f"{tok}\n{i}", "data", SMALL, radius=0,
+                 face=SPLIT_FACE if split else None, edge=ACCENT if split else None)
 
-    label(ax, X0, 4.7, "5 个片段变成 10 个词元", fontsize=FS_TEXT, color=ACCENT, ha="left")
-    label(ax, X0 + total, 4.7, "下划线代表空格，问号代表不完整的字符",
-          fontsize=FS_SMALL, color=MUTED, ha="right")
-
-    finish(fig, ax, OUTPUT, xlim=(0, X0 + total + 0.4), ylim=(4.2, 16.4))
+    text(ax, X0, 314, "5 个片段变成 10 个词元", TEXT, ACCENT, ha="left")
+    text(ax, X0 + total, 314, "下划线代表空格，问号代表不完整的字符", SMALL, MUTED, ha="right")
+    save(fig, OUTPUT)
 
 
 if __name__ == "__main__":

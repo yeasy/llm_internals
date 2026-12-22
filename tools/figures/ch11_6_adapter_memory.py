@@ -21,7 +21,7 @@ from matplotlib.patches import Rectangle
 OUTPUT = image_path("11_serving", "ch11_6_adapter_memory.png")
 
 CELL = 0.8
-SLOTS = (("a", 16), ("b", 8), ("c", 64), ("d", 8))  # (适配器, 秩)；最大秩 64，每格 8 个秩；a、b、c 与图 11.6-1 同秩
+SLOTS = (("a", 16), ("b", 8), ("c", 64), ("d", 8))  # (适配器, 秩)；最大秩 64，每格 8 个秩；a、b、c 与 ch11_6_segmented_lora_batch.py 同秩
 POOL = (
     "1 1 a 2 1 3 . 2 3 b 1 .",
     "2 1 3 1 . a 2 3 1 3 . 2",

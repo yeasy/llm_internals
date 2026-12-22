@@ -40,7 +40,7 @@ def roof(intensity):
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(9.6, 5.2))
+    fig, ax = plt.subplots(figsize=(9.2, 5.2))
     lo, hi = 0.5, 4000
     x = np.logspace(np.log10(lo), np.log10(hi), 400)
     ax.plot(x, roof(x), color=INK, lw=2.4, zorder=3)
@@ -58,9 +58,9 @@ def main() -> None:
             ha="center", va="center", linespacing=1.4)
 
     points = [
-        (1, "Decode B = 1", (34, -14)),
-        (32, "Decode B = 32", (36, -22)),
-        (256, "Decode B = 256", (-6, -24)),
+        (1, "B = 1", (14, -4)),
+        (32, "B = 32", (14, -6)),
+        (256, "B = 256", (10, -10)),
     ]
     for batch, name, offset in points:
         real = decode_intensity(batch)
@@ -73,8 +73,7 @@ def main() -> None:
                    zorder=5)
         ax.annotate(f"{name}\n强度 {real:.0f}" if real >= 10 else f"{name}\n强度 {real:.1f}",
                     xy=(real, roof(real)), xytext=offset, textcoords="offset points",
-                    fontsize=FS_SMALL, color=INK, ha="left", va="top", linespacing=1.35,
-                    bbox=dict(boxstyle="square,pad=0.15", facecolor="white", edgecolor="none"))
+                    fontsize=FS_SMALL, color=INK, ha="left", va="top", linespacing=1.35)
 
     pre = 512.0
     ax.scatter([pre], [roof(pre)], s=110, color=WEIGHT_EDGE, edgecolor="white", linewidth=1.6, zorder=5)
@@ -83,9 +82,9 @@ def main() -> None:
                 linespacing=1.35)
 
     ax.scatter([0.9], [900], s=90, facecolor="white", edgecolor=DATA_EDGE, linewidth=1.8, zorder=4)
-    ax.text(1.15, 900, "只数权重（强度 = B）", fontsize=FS_SMALL, color=INK, va="center")
+    ax.text(1.15, 900, "Decode，只数权重（强度 = B）", fontsize=FS_SMALL, color=INK, va="center")
     ax.scatter([0.9], [480], s=110, color=DATA_EDGE, edgecolor="white", linewidth=1.6, zorder=4)
-    ax.text(1.15, 480, "计入 KV 读取（上下文 1,000）", fontsize=FS_SMALL, color=INK, va="center")
+    ax.text(1.15, 480, "Decode，计入 KV 读取（上下文 1,000）", fontsize=FS_SMALL, color=INK, va="center")
     ax.annotate("", xy=(0.75, 250), xytext=(1.08, 250),
                 arrowprops=dict(arrowstyle="-|>", color=ACCENT, lw=1.4))
     ax.text(1.15, 250, "KV 读取把工作点拖向左下", fontsize=FS_SMALL, color=ACCENT, va="center")

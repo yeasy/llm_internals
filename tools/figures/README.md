@@ -24,9 +24,14 @@ python tools/figures/attention_heatmap.py
 | 脚本 | 生成 | 正文位置 |
 | --- | --- | --- |
 | `llm_technology_map.py` | 图 1-0 大模型技术全景图 | [1.0](../../01_introduction/1.0_technology_map.md) |
+| `ch01_rnn_unroll.py` | 图 1-2 RNN 沿时间展开 | [1.2](../../01_introduction/1.2_rnn_cnn_limits.md) |
+| `ch01_lstm_cell.py` | 图 1-3 LSTM 单元结构 | [1.2](../../01_introduction/1.2_rnn_cnn_limits.md) |
 | `ch01_gradient_paths.py` | 图 1-4 一步回传各要乘什么 | [1.2](../../01_introduction/1.2_rnn_cnn_limits.md) |
+| `ch01_seq2seq_bottleneck.py` | 图 1-5 Seq2Seq 的固定维度瓶颈 | [1.3](../../01_introduction/1.3_attention_birth.md) |
 | `ch01_bahdanau_step.py` | 图 1-6 解码第 $$t$$ 步的五个动作 | [1.3](../../01_introduction/1.3_attention_birth.md) |
+| `ch01_transformer_arch.py` | 图 1-7 Transformer 编码器-解码器整体架构 | [1.4](../../01_introduction/1.4_transformer_idea.md) |
 | `ch01_path_and_steps.py` | 图 1-8 同一段长度 $$n = 8$$ 的序列 | [1.4](../../01_introduction/1.4_transformer_idea.md) |
+| `ch01_milestones.py` | 图 1-9 从 Transformer 到大语言模型的技术转折 | [1.5](../../01_introduction/1.5_milestones.md) |
 | `ch02_qkv_roles.py` | 图 2-1 三路投影各自流向哪里 | [2.1](../../02_attention/2.1_qkv_intuition.md) |
 | `attention_heatmap.py` | 图 2-2 缩放点积注意力权重热力图 | [2.2](../../02_attention/2.2_scaled_dot_product.md) |
 | `ch02_multihead_reshape.py` | 图 2-3 多头在实现里的一次大投影与重塑 | [2.3](../../02_attention/2.3_multi_head.md) |
@@ -54,7 +59,7 @@ python tools/figures/attention_heatmap.py
 | `ch05_shift_labels.py` | 图 5-1 一条序列怎样错一位变成 T−1 个训练样本 | [5.1](../../05_pretraining/5.1_autoregressive.md) |
 | `ch05_mlm_masking.py` | 图 5-2 一条句子经 80/10/10 改写后的掩码示例 | [5.2](../../05_pretraining/5.2_masked_lm.md) |
 | `ch05_mask_shapes.py` | 图 5-3 全可见、因果、前缀三种注意力掩码形状 | [5.3](../../05_pretraining/5.3_encoder_decoder.md) |
-| `ch05_scaling_curves.py` | 图 5-4 同一条幂律的线性坐标与双对数坐标画法 | [5.4](../../05_pretraining/5.4_data_scaling.md) |
+| `ch05_scaling_curves.py` | 图 5-4 同一条幂律的三种画法与 IsoFLOP 剖面 | [5.4](../../05_pretraining/5.4_data_scaling.md) |
 | `ch05_data_pipeline.py` | 图 5-5 FineWeb 管线的逐步保留量 | [5.5](../../05_pretraining/5.5_data_pipeline.md) |
 | `ch05_minhash_scurve.py` | 图 5-6 三组 $$(b, r)$$ 下的候选概率曲线 | [5.5](../../05_pretraining/5.5_data_pipeline.md) |
 | `lr_schedule_comparison.py` | 图 6-1 三种学习率调度策略对比 | [6.2](../../06_training_techniques/6.2_lr_schedule.md) |
@@ -127,4 +132,4 @@ python tools/figures/attention_heatmap.py
 
 `tests/test_figure_scripts.py` 负责校验正文引用与磁盘脚本的一致性：正文图题链到的每个脚本必须存在，`tools/figures/` 下的每个脚本必须至少被一处正文（含中英文版）图题引用，每个脚本 `OUTPUT` 声明的插图必须已提交，所有脚本须通过语法检查，且正文不得内联 `matplotlib` 绘图代码块。该测试不解析上方的清单表格，增删或重编图号时须手动同步本表。
 
-`_style.py` 提供中文字体与输出路径；`_diagram.py` 提供 3.8 节各示意图共用的配色与绘图原语（方框、箭头、带数值的矩阵、省略号）。以下划线开头的文件是公共模块，不单独生成插图。
+`_style.py` 提供中文字体与输出路径；`_diagram.py` 提供各示意图共用的配色与绘图原语（方框、箭头、带数值的矩阵、省略号）；`_canvas.py` 提供第 1–5 章各图共用的画布：宽 720 单位，与正文宽度一致，坐标与字号都按正文中的像素计。以下划线开头的文件是公共模块，不单独生成插图。

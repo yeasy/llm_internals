@@ -1,64 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520">
-  <defs>
-    <style>
-      .title { font: 700 24px Arial, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #0f172a; }
-      .sub { font: 14px Arial, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #475569; }
-      .label { font: 700 16px Arial, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #0f172a; }
-      .text { font: 15px Arial, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #334155; }
-      .mono { font: 14px "Courier New", "PingFang SC", monospace; fill: #0f172a; }
-      .small { font: 13px Arial, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #475569; }
-      .box { rx: 12; stroke-width: 1.5; }
-      .path { stroke-width: 3; fill: none; marker-end: url(#arrow); }
-    </style>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
-    </marker>
-  </defs>
-  <rect x="0" y="0" width="1120" height="520" fill="#f8fafc"/>
-  <text class="title" x="60" y="54">Online Softmax：单遍流式更新即可得到精确的 (m, &#8467;)</text>
-  <text class="sub" x="60" y="82">不需要预先知道全局最大值：新块抬高最大值 m 时，把已有的累积和乘以 e^(m_old &#8722; m_new)。</text>
-
-  <!-- streamed blocks (3 aligned columns: cx 160 / 530 / 920) -->
-  <text class="label" x="60" y="138">逐块读入的 K/V（分数 S_j）</text>
-  <rect class="box" x="60"  y="152" width="200" height="60" fill="#dbeafe" stroke="#2563eb"/>
-  <text class="text" x="128" y="188">第 1 块</text>
-  <rect class="box" x="430" y="152" width="200" height="60" fill="#dbeafe" stroke="#2563eb"/>
-  <text class="text" x="486" y="180">第 2 块</text>
-  <text class="small" x="486" y="200">最大值升高 &#8593;</text>
-  <rect class="box" x="820" y="152" width="200" height="60" fill="#dbeafe" stroke="#2563eb"/>
-  <text class="text" x="888" y="188">第 3 块</text>
-
-  <!-- vertical arrows into running state -->
-  <path class="path" stroke="#2563eb" d="M 160 212 L 160 296"/>
-  <path class="path" stroke="#2563eb" d="M 530 212 L 530 296"/>
-  <path class="path" stroke="#2563eb" d="M 920 212 L 920 296"/>
-
-  <!-- running state -->
-  <rect class="box" x="60"  y="298" width="200" height="92" fill="#dcfce7" stroke="#16a34a"/>
-  <text class="mono" x="80" y="328">m = m&#8321;</text>
-  <text class="mono" x="80" y="352">&#8467; = &#931; e^(S&#8722;m&#8321;)</text>
-  <text class="mono" x="80" y="376">&#213; = &#931; e^(S&#8722;m&#8321;)&#183;V</text>
-
-  <rect class="box" x="430" y="298" width="200" height="92" fill="#dcfce7" stroke="#16a34a"/>
-  <text class="mono" x="450" y="328">m = max(m&#8321;,S&#8322;)</text>
-  <text class="mono" x="450" y="352">&#8467; &#8592; &#8467;&#183;e^(m&#8321;&#8722;m) + &#8230;</text>
-  <text class="mono" x="450" y="376">&#213; &#8592; &#213;&#183;e^(m&#8321;&#8722;m) + &#8230;</text>
-
-  <rect class="box" x="820" y="298" width="200" height="92" fill="#dcfce7" stroke="#16a34a"/>
-  <text class="mono" x="840" y="328">m, &#8467;, &#213;</text>
-  <text class="small" x="840" y="352">处理完全部块之后</text>
-  <text class="mono" x="840" y="376">= 全局值</text>
-
-  <!-- horizontal state transitions -->
-  <path class="path" stroke="#16a34a" d="M 260 344 L 426 344"/>
-  <text class="small" x="266" y="334">乘以 e^(m&#8321;&#8722;m)</text>
-  <path class="path" stroke="#16a34a" d="M 630 344 L 816 344"/>
-
-  <!-- final -->
-  <rect class="box" x="350" y="434" width="420" height="56" fill="#fef9c3" stroke="#ca8a04"/>
-  <text class="mono" x="372" y="468">O = &#213; / &#8467;        LSE = m + ln &#8467;</text>
-  <path class="path" stroke="#ca8a04" d="M 920 390 C 920 415, 620 415, 600 432"/>
-  <text class="small" x="60" y="450">只在结尾做一次除法；</text>
-  <text class="small" x="60" y="468">存下 LSE（每行 1 个 FP32），</text>
-  <text class="small" x="60" y="486">供反向重算 Softmax。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" role="img" aria-labelledby="t d" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title id="t">Online Softmax 的手算例</title>
+<desc id="d">分数 1、2 与 3 分两块到达。第一块后 m = 2；第二块把最大值抬到 3，旧的累积量先乘 e 的 −1 次方再累加。最后一次除法得到 21.547。</desc>
+<defs><marker id="a141413" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#141413"/></marker><marker id="a2a78d6" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#2a78d6"/></marker><marker id="a4a3aa7" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#4a3aa7"/></marker></defs>
+<rect width="720" height="330" fill="#ffffff"/>
+<text x="6" y="22" font-size="15" fill="#141413" font-weight="700">最大值变大时，先把已有的累积换算到新基准，再加上新块</text>
+<text x="91" y="54" font-size="14" fill="#52514e" text-anchor="middle">读入第 1 块</text>
+<text x="61" y="86" font-size="14" fill="#141413" text-anchor="end">分数 S</text>
+<rect x="71" y="66" width="46" height="27" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="94" y="84.54" font-size="14" fill="#141413" text-anchor="middle">1</text>
+<rect x="123" y="66" width="46" height="27" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="146" y="84.54" font-size="14" fill="#141413" text-anchor="middle">2</text>
+<text x="61" y="118" font-size="14" fill="#141413" text-anchor="end">V</text>
+<rect x="71" y="98" width="46" height="27" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="94" y="116.54" font-size="14" fill="#141413" text-anchor="middle">10</text>
+<rect x="123" y="98" width="46" height="27" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="146" y="116.54" font-size="14" fill="#141413" text-anchor="middle">30</text>
+<text x="411" y="54" font-size="14" fill="#52514e" text-anchor="middle">读入第 2 块</text>
+<text x="407" y="86" font-size="14" fill="#141413" text-anchor="end">分数 S</text>
+<rect x="417" y="66" width="46" height="27" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="440" y="84.54" font-size="14" fill="#141413" text-anchor="middle">3</text>
+<text x="407" y="118" font-size="14" fill="#141413" text-anchor="end">V</text>
+<rect x="417" y="98" width="46" height="27" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="440" y="116.54" font-size="14" fill="#141413" text-anchor="middle">20</text>
+<path d="M91 130 L91 172" fill="none" stroke="#2a78d6" stroke-width="1.5" marker-end="url(#a2a78d6)"/>
+<path d="M411 130 L411 172" fill="none" stroke="#2a78d6" stroke-width="1.5" marker-end="url(#a2a78d6)"/>
+<rect x="6" y="172" width="170" height="118" rx="4" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="20" y="201" font-size="14" fill="#141413">m = 2</text>
+<text x="20" y="236" font-size="14" fill="#141413">ℓ = e<tspan dy="-5.04" font-size="12">−1</tspan><tspan dy="5.04"> + e</tspan><tspan dy="-5.04" font-size="12">0</tspan><tspan dy="5.04"> = 1.3679</tspan></text>
+<text x="20" y="271" font-size="14" fill="#141413">Õ = 33.679</text>
+<rect x="284" y="172" width="254" height="118" rx="4" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="298" y="201" font-size="14" fill="#141413">m = max(2, 3) = 3</text>
+<text x="298" y="236" font-size="14" fill="#141413">ℓ = 1.3679 × 0.3679 + 1 = 1.5032</text>
+<text x="298" y="271" font-size="14" fill="#141413">Õ = 33.679 × 0.3679 + 20 = 32.390</text>
+<rect x="562" y="172" width="152" height="118" rx="4" fill="#ffffff" stroke="#6b6a66" stroke-width="1.5"/>
+<text x="576" y="200" font-size="14" fill="#141413">O = Õ / ℓ</text>
+<text x="600" y="225" font-size="14" fill="#141413" font-weight="700">= 21.547</text>
+<text x="576" y="250" font-size="14" fill="#141413">LSE = m + ln ℓ</text>
+<text x="600" y="275" font-size="14" fill="#141413" font-weight="700">= 3.4076</text>
+<path d="M176 237 L284 237" fill="none" stroke="#4a3aa7" stroke-width="2" marker-end="url(#a4a3aa7)"/>
+<path d="M538 237 L562 237" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<text x="230" y="203" font-size="13" fill="#4a3aa7" text-anchor="middle">ℓ、Õ 乘修正因子</text>
+<text x="228" y="225" font-size="14" fill="#4a3aa7" text-anchor="middle">e<tspan dy="-5.04" font-size="12">2−3</tspan><tspan dy="5.04"> = 0.3679</tspan></text>
+<text x="638" y="160" font-size="14" fill="#52514e" text-anchor="middle">结尾只除一次</text>
+<text x="6" y="319" font-size="13" fill="#52514e">m：已见分数的最大值；ℓ：以 m 为基准的指数和；Õ：未归一化的输出；LSE 写回显存，供反向重算使用</text>
 </svg>

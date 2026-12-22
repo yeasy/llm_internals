@@ -50,6 +50,7 @@ def stats(lam: float) -> tuple[float, float]:
 
 def main() -> None:
     use_cjk_font()
+    plt.rcParams.update({"xtick.labelsize": 11, "ytick.labelsize": 11})
     rates = [0.2 + 0.1 * k for k in range(25)]          # 0.2 … 2.6
     att, p90 = [], []
     for lam in rates:
@@ -67,10 +68,10 @@ def main() -> None:
     goodput, sat = lo, 1 / D
     print(f"Goodput = {goodput:.2f} 请求/秒，饱和吞吐 = {sat:.2f}，比值 {goodput / sat:.2f}")
 
-    fig, ax = plt.subplots(figsize=(8.6, 4.3))
+    fig, ax = plt.subplots(figsize=(8.4, 4.4))
     ax.plot(rates, att, color=DATA_EDGE, lw=2.3)
     ax.axhline(TARGET * 100, color=MUTED, lw=1.0, ls="--")
-    ax.text(0.22, TARGET * 100 - 5.5, "达标率下限 90%", fontsize=10.5, color=MUTED)
+    ax.text(0.22, TARGET * 100 - 5.5, "达标率下限 90%", fontsize=11, color=MUTED)
     ax.set_xlabel("到达率（请求/秒）；未饱和时它也就是吞吐", fontsize=11)
     ax.set_ylabel("TTFT ≤ 1 s 的达标率（%）", color=DATA_EDGE, fontsize=11)
     ax.tick_params(axis="y", colors=DATA_EDGE)
@@ -88,7 +89,7 @@ def main() -> None:
     ax.axvspan(goodput, sat, color=ACCENT, alpha=0.07)
     ax.text(goodput - 0.04, 40, f"Goodput\n{goodput:.2f} 请求/秒", color=ACCENT, fontsize=11, ha="right")
     ax.text(sat + 0.04, 62, f"饱和吞吐\n1/D = {sat:.2f}", color=INK, fontsize=11, ha="left")
-    ax.text(1.86, 30, "吞吐还能涨，\n但已不满足 SLO", color=ACCENT, fontsize=10.5, ha="center")
+    ax.text(1.86, 30, "吞吐还能涨，\n但已不满足 SLO", color=ACCENT, fontsize=11, ha="center")
     ax.grid(alpha=0.25)
 
     fig.tight_layout()

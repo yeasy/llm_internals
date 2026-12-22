@@ -14,97 +14,80 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-from _diagram import (ACCENT, DATA_EDGE, DATA_FACE, FS_NAME, FS_SMALL, FS_TEXT,
-                      FS_TITLE, MUTED, NEW_FACE, NEW_EDGE, arrow, box, dots,
-                      finish, label)
+from _diagram import (ACCENT, DATA_EDGE, DATA_FACE, FS_SMALL, FS_TEXT, FS_TITLE, MUTED,
+                      NEW_EDGE, NEW_FACE, arrow, box, dots, finish, label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("14_future_trends", "ch14a_visual_tokens.png")
 
+BH = 5.0                                 # 上半幅方框高
+CW, CH = 3.5, 2.2                        # 词元格的宽高
+BEFORE, AFTER = ("这", "张", "图"), ("里", "有", "什", "么")
+
+
+def cells(ax, x, y, texts, kind="data", width=CW):
+    for text in texts:
+        box(ax, x, y, width, CH, text, kind, fontsize=FS_SMALL, rounded=False)
+        x += width
+    return x
+
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(11.9, 7.0))
-
-    label(ax, 0.0, 14.6, "一张 336×336 的图怎样变成 576 行，再排进序列",
-          ha="left", fontsize=FS_TITLE, bold=True)
+    fig, ax = plt.subplots(figsize=(11.0, 6.2))
 
     # ---------- 上半幅：形状链 ----------
-    top = 12.9
-    bh, bw, gap = 2.1, 5.2, 1.5
-
-    # 图像方格
-    g = 6
-    cell = 0.35
-    gx, gy = 0.0, top - bh
+    label(ax, 0, 31.6, "一张 336×336 的图怎样变成 576 行，再排进序列", ha="left",
+          fontsize=FS_TITLE, bold=True)
+    y = 24.4
+    g, cell = 6, BH / 6
     for i in range(g):
         for j in range(g):
-            ax.add_patch(Rectangle((gx + j * cell, gy + bh - (i + 1) * cell), cell, cell,
-                                   facecolor=DATA_FACE, edgecolor=DATA_EDGE, lw=0.7))
-    label(ax, gx, gy - 0.5, "切成 14×14 的块，24 行 24 列", ha="left",
+            ax.add_patch(Rectangle((j * cell, y + i * cell), cell, cell, facecolor=DATA_FACE,
+                                   edgecolor=DATA_EDGE, lw=0.9))
+    label(ax, 0, y - 0.6, "14×14 像素一块，\n共 24×24 块", ha="left", va="top",
           fontsize=FS_SMALL, color=MUTED)
-
-    x = gx + g * cell + gap
-    arrow(ax, (x - gap + 0.15, top - bh / 2), (x - 0.15, top - bh / 2), color=MUTED)
-    box(ax, x, top - bh, bw, bh, "ViT-L/14 编码\n576 个 patch\n[576, 1024]", "data",
-        fontsize=FS_SMALL)
-    x += bw
-    arrow(ax, (x + 0.15, top - bh / 2), (x + gap - 0.15, top - bh / 2), color=MUTED)
-    x += gap
-    box(ax, x, top - bh, bw, bh, "两层 MLP 投影\n1024 → 4096 → 4096\n共 2098 万参数",
-        "weight", fontsize=FS_SMALL)
-    x += bw
-    arrow(ax, (x + 0.15, top - bh / 2), (x + gap - 0.15, top - bh / 2), color=MUTED)
-    x += gap
-    box(ax, x, top - bh, bw, bh, "视觉词元\n[576, 4096]\n与词嵌入同宽", "new",
-        fontsize=FS_SMALL)
-    label(ax, x + bw / 2, top - bh - 0.55, "没有经过分词器，也没有词表里的 ID",
-          fontsize=FS_SMALL, color=ACCENT)
+    w, gap = 15.0, 3.3
+    x = BH + gap
+    for name, note, kind in (("ViT-L/14 编码", "576 个 patch\n[576, 1024]", "data"),
+                             ("两层 MLP 投影", "1024 → 4096 → 4096\n共 2098 万参数", "weight"),
+                             ("视觉词元", "[576, 4096]\n与词嵌入同宽", "new")):
+        arrow(ax, (x - gap + 0.2, y + BH / 2), (x, y + BH / 2), color=MUTED, lw=1.6)
+        box(ax, x, y, w, BH, "", kind)
+        label(ax, x + w / 2, y + BH - 1.1, name, fontsize=FS_TEXT, bold=True)
+        label(ax, x + w / 2, y + 1.8, note, fontsize=FS_SMALL)
+        x += w + gap
+    label(ax, x - gap - w / 2, y - 1.2, "不经过分词器，也没有词表 ID", fontsize=FS_SMALL, color=ACCENT)
 
     # ---------- 下半幅：占位符替换 ----------
-    y = top - bh - 4.3
-    label(ax, 0.0, y + 2.3, "嵌入层里的一次替换：一个占位符换成 576 行",
-          ha="left", fontsize=FS_TITLE, bold=True)
+    ax.plot([0, 60], [20.0, 20.0], color="#d9d8d3", lw=1.0, zorder=0)
+    label(ax, 0, 18.1, "嵌入层里的一次替换：一个占位符换成 576 行", ha="left",
+          fontsize=FS_TITLE, bold=True)
+    y1, y2 = 13.6, 7.6
+    x = cells(ax, 0, y1, BEFORE)
+    img_w, vis_w = 6.4, 17.6
+    cells(ax, x, y1, ["<image>"], "new", img_w)
+    end = cells(ax, x + img_w, y1, AFTER)
+    label(ax, end + 1.0, y1 + CH / 2, "文本侧：8 个词元", ha="left", fontsize=FS_TEXT)
 
-    cw, ch = 1.5, 1.05
-    seq = [("这", "data"), ("张", "data"), ("图", "data"), ("<image>", "new"),
-           ("里", "data"), ("有", "data"), ("什", "data"), ("么", "data")]
-    for i, (tok, kind) in enumerate(seq):
-        w = cw * 1.8 if tok == "<image>" else cw
-        xx = sum(cw * 1.8 if s[0] == "<image>" else cw for s in seq[:i])
-        box(ax, xx, y, w, ch, tok, kind, fontsize=FS_SMALL, rounded=False)
-    total_w = sum(cw * 1.8 if s[0] == "<image>" else cw for s in seq)
-    label(ax, total_w + 0.4, y + ch / 2, "文本侧：8 个词元", ha="left", fontsize=FS_NAME)
-
-    # 展开后的序列
-    y2 = y - 2.6
-    arrow(ax, (3 * cw + cw * 0.9, y - 0.15), (3 * cw + cw * 0.9, y2 + ch + 0.15),
+    # 占位符那一格展开成 576 行，其余词元原样保留
+    cells(ax, 0, y2, BEFORE)
+    ax.add_patch(Rectangle((x, y2), vis_w, CH, facecolor=NEW_FACE, edgecolor=NEW_EDGE, lw=1.5))
+    cells(ax, x, y2, ["v1", "v2", "v3"], "new")
+    dots(ax, x + (3 * CW + vis_w - 1.3 * CW) / 2, y2 + CH / 2, spread=0.7, r=0.16, color=NEW_EDGE)
+    cells(ax, x + vis_w - 1.3 * CW, y2, ["v576"], "new", 1.3 * CW)
+    end = cells(ax, x + vis_w, y2, AFTER)
+    for a, b in ((x, x), (x + img_w, x + vis_w)):
+        ax.plot([a, b], [y1, y2 + CH], color=NEW_EDGE, lw=1.4, ls=(0, (4, 3)), zorder=1)
+    label(ax, x + img_w + 9.0, (y1 + y2 + CH) / 2, "换成 576 行视觉向量", ha="left", fontsize=FS_SMALL,
           color=NEW_EDGE)
-    xx = 0.0
-    for tok in ("这", "张", "图"):
-        box(ax, xx, y2, cw, ch, tok, "data", fontsize=FS_SMALL, rounded=False)
-        xx += cw
-    vis_w = 7.0
-    ax.add_patch(Rectangle((xx, y2), vis_w, ch, facecolor=NEW_FACE, edgecolor=NEW_EDGE,
-                           lw=1.4))
-    label(ax, xx + vis_w / 2, y2 + ch / 2, "576 行视觉向量", fontsize=FS_SMALL)
-    dots(ax, xx + vis_w / 2, y2 - 0.55, spread=0.2, r=0.06, color=MUTED)
-    xx += vis_w
-    for tok in ("里", "有", "什", "么"):
-        box(ax, xx, y2, cw, ch, tok, "data", fontsize=FS_SMALL, rounded=False)
-        xx += cw
-    label(ax, xx + 0.4, y2 + ch / 2, "送进 LLM：[583, 4096]", ha="left", fontsize=FS_NAME)
+    label(ax, end + 1.0, y2 + CH / 2, "送进 LLM：[583, 4096]", ha="left", fontsize=FS_TEXT)
 
-    label(ax, 0.0, y2 - 1.35,
-          "视觉词元占了 583 行里的 576 行，98.8%。此后的因果掩码、位置编码、KV 缓存"
-          "一律按 583 个位置算。",
-          ha="left", fontsize=FS_TEXT, color=ACCENT)
-    label(ax, 0.0, y2 - 2.1,
-          "InternVL 1.5 切 12 块再加缩略图时，一张图是 3328 行；"
-          "1 fps 的 10 分钟视频是 15.36 万行。",
-          ha="left", fontsize=FS_TEXT, color=MUTED)
-
-    finish(fig, ax, OUTPUT, xlim=(-0.4, 26.0), ylim=(y2 - 2.7, 15.2))
+    label(ax, 0, 5.2, "视觉词元占 583 行里的 576 行，即 98.8%；此后的因果掩码、位置编码、KV 缓存都按 583 个位置算。",
+          ha="left", fontsize=FS_SMALL, color=ACCENT)
+    label(ax, 0, 3.4, "InternVL 1.5 切 12 块再加缩略图时，一张图是 3328 行；1 fps 的 10 分钟视频是 15.36 万行。",
+          ha="left", fontsize=FS_SMALL, color=MUTED)
+    finish(fig, ax, OUTPUT, xlim=(-0.3, 60.3), ylim=(2.4, 32.8))
 
 
 if __name__ == "__main__":

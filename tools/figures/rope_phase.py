@@ -9,9 +9,10 @@
 
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
 import torch
 
+from _canvas import PX, SMALL, TEXT, TITLE, canvas, chart_axes, save, text
+from _diagram import DATA_EDGE, INK, MUTED
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("04_position_encoding", "rope_decay.png")
@@ -52,17 +53,17 @@ def scores_by_distance() -> tuple[torch.Tensor, list[float]]:
 def main() -> None:
     use_cjk_font()
     distances, scores = scores_by_distance()
-
-    plt.figure(figsize=(10, 4))
-    plt.plot(distances.numpy(), scores, linewidth=0.8, alpha=0.8)
-    plt.xlabel("相对距离")
-    plt.ylabel("注意力分数（点积）")
-    plt.title("RoPE 注意力分数随相对距离的相位变化（并非单调衰减）")
-    plt.axhline(y=0, color="gray", linestyle="--", alpha=0.5)
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(OUTPUT, dpi=150)
-    print(f"已写入 {OUTPUT}")
+    fig, page = canvas(300)
+    text(page, 360, 24, "一对随机向量的分数随距离振荡，并不单调衰减", TITLE, bold=True)
+    ax = chart_axes(fig, 58, 52, 644, 190)
+    ax.axhline(0, color=MUTED, lw=1.0, ls=(0, (4, 3)))
+    ax.plot(distances.numpy(), scores, color=DATA_EDGE, lw=1.4)
+    ax.set_xlim(0, MAX_DIST)
+    ax.set_yticks([-10, 0, 10, 20])
+    ax.set_xlabel("相对距离（词元）", fontsize=TEXT * PX, color=INK)
+    ax.set_ylabel("注意力分数（点积）", fontsize=TEXT * PX, color=INK)
+    ax.tick_params(labelsize=SMALL * PX)
+    save(fig, OUTPUT)
 
 
 if __name__ == "__main__":

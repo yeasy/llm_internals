@@ -9,7 +9,7 @@
 左：朴素连续分片，第 k 张卡拿第 2k、2k+1 块，工作量 2、6、10、14，最大是均值的 1.75 倍。
 右：Llama 3 论文 3.3.2 节的做法，把序列切成 2×CP 块，第 i 张卡同时拿第 i 块与第
 (2×CP-1-i) 块（"each CP rank receives two chunks for better load balancing"），
-四张卡各 8 个单位，完全配平。数值由 ch14b_numbers.py 复核。
+四张卡各 8 个单位，完全配平。
 
 四张卡用四种颜色区分，每张卡的工作量另以数字标出，颜色不单独承担含义。
 """
@@ -28,7 +28,7 @@ OUTPUT = image_path("14_future_trends", "ch14b_causal_shard_balance.png")
 
 P = 4
 NB = 2 * P           # 块数
-FS, FS_S = 10.0, 9.0
+FS, FS_S = 11.5, 9.5
 RANK_COLORS = [(DATA_FACE, DATA_EDGE), (WEIGHT_FACE, WEIGHT_EDGE),
                (NEW_FACE, NEW_EDGE), (NEUTRAL_FACE, NEUTRAL_EDGE)]
 
@@ -57,7 +57,7 @@ def panel(ax, owner, x0, title):
         label(ax, x0 - 0.45, -i - 0.5, f"块 {i}", fontsize=FS_S, color=MUTED, ha="right")
         label(ax, x0 + NB + 0.35, -i - 0.5, f"卡 {owner[i]}", fontsize=FS_S,
               color=RANK_COLORS[owner[i]][1], ha="left")
-    label(ax, x0 + NB / 2, 1.35, title, fontsize=FS, bold=True)
+    label(ax, x0 + NB / 2, 1.5, title, fontsize=FS, bold=True)
     label(ax, x0 + NB / 2, 0.55, "键所在的块 →", fontsize=FS_S, color=MUTED)
     return work
 
@@ -80,7 +80,7 @@ def main() -> None:
     label(ax, 10.5, -NB / 2, "同一条\n序列\n换一种\n分法",
           fontsize=FS_S, color=MUTED)
 
-    finish(fig, ax, OUTPUT, xlim=(-1.6, 22.6), ylim=(-NB - 2.1, 1.9))
+    finish(fig, ax, OUTPUT, xlim=(-1.6, 22.6), ylim=(-NB - 2.1, 2.1))
 
 
 if __name__ == "__main__":

@@ -15,16 +15,16 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 
 from _diagram import (ACCENT, FS_NAME, FS_SMALL, FS_TEXT, FS_TITLE, INK, MUTED,
-                      arrow, box, finish, label)
+                      arrow, box, finish, grid, label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("14_future_trends", "ch14a_linear_state.png")
 
 # 2x2 手算的三步：每步的 (k, v, q, S, z, y)
 STEPS = [
-    ("(1, 0)", "(2, 0)", "[[2, 0],\n[0, 0]]", "(1, 0)", "(2.0, 0)"),
-    ("(1, 0)", "(0, 3)", "[[2, 3],\n[0, 0]]", "(2, 0)", "(1.0, 1.5)"),
-    ("(0, 1)", "(5, 5)", "[[2, 3],\n[5, 5]]", "(2, 1)", "(1.0, 1.5)"),
+    ("(1, 0)", "(2, 0)", [[2, 0], [0, 0]], "(1, 0)", "(2.0, 0)"),
+    ("(1, 0)", "(0, 3)", [[2, 3], [0, 0]], "(2, 0)", "(1.0, 1.5)"),
+    ("(0, 1)", "(5, 5)", [[2, 3], [5, 5]], "(2, 1)", "(1.0, 1.5)"),
 ]
 
 
@@ -99,7 +99,10 @@ def main() -> None:
         label(ax, x + cw / 2, y + kh + sh + zh + 0.45, f"第 {t} 步", fontsize=FS_TEXT,
               bold=True)
         box(ax, x, y + sh + zh, cw, kh, f"k = {k}    v = {v}", "data", fontsize=FS_SMALL)
-        box(ax, x, y + zh, cw, sh, f"S = {s}", "new", fontsize=FS_NAME, linespacing=1.25)
+        box(ax, x, y + zh, cw, sh, "", "new")
+        label(ax, x + cw / 2 - 1.2, y + zh + sh / 2, "S =", fontsize=FS_NAME)
+        grid(ax, x + cw / 2 - 0.5, y + zh + sh / 2 + 0.75, s, kind="new", cell_w=0.95,
+             cell_h=0.75, fontsize=FS_SMALL)
         box(ax, x, y, cw, zh, f"z = {z}", "neutral", fontsize=FS_SMALL)
         label(ax, x + cw / 2, y - 0.62, f"q = (1, 0) 读出 y = {yv}", fontsize=FS_SMALL,
               color=ACCENT)
@@ -109,12 +112,12 @@ def main() -> None:
             label(ax, x + cw + 0.8, y + zh + sh / 2 + 0.45, "+k v$^T$", fontsize=FS_SMALL,
                   color=MUTED)
 
-    label(ax, 0.0, y - 1.75,
+    label(ax, 0.0, y - 1.95,
           "第 1、2 步的键相同：第二个值没有覆盖第一个，而是被加了上去，读出的是两者的均值。\n"
           "这正是 delta 规则要改掉的地方。",
           ha="left", fontsize=FS_TEXT, color=INK)
 
-    finish(fig, ax, OUTPUT, xlim=(-0.4, 21.0), ylim=(y - 2.8, 15.9))
+    finish(fig, ax, OUTPUT, xlim=(-0.4, 21.0), ylim=(y - 2.9, 15.9))
 
 
 if __name__ == "__main__":

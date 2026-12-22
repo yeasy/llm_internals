@@ -1,65 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 404" width="720" height="404" role="img" aria-labelledby="t d" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <title id="t">Ring Attention 的序列分片与 KV 环形传递</title>
+  <desc id="d">序列均分给 4 张卡，每张卡保留本地的 Q 段，KV 块沿 GPU 0、1、2、3 再回到 0 的方向传递；每一步对手中的 KV 块算注意力，局部结果用在线 Softmax 合并。</desc>
   <defs>
-    <style>
-      .title { font: 700 26px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #0f172a; }
-      .label { font: 700 20px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #0f172a; }
-      .text { font: 18px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #334155; }
-      .small { font: 17px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #475569; }
-      .mid { text-anchor: middle; }
-      .gpu { fill: #ffffff; stroke: #64748b; stroke-width: 2; }
-      .tile { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5; }
-      .kv { fill: #dcfce7; stroke: #16a34a; stroke-width: 1.5; }
-    </style>
-    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-      <path d="M 0 0 L 6 3 L 0 6 z" fill="#475569"/>
-    </marker>
+    <marker id="a12936a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#12936a"/></marker>
   </defs>
-
-  <rect x="0" y="0" width="1200" height="660" fill="#f8fafc"/>
-  <text class="title" x="70" y="70">Ring Attention 的序列分片与 KV 环形传递</text>
-  <text class="small" x="70" y="108">序列均分给 4 张卡：每张卡保留本地的 Q，K、V 块沿环传递，各步的局部结果用在线 Softmax 合并。</text>
-
-  <rect class="gpu" x="150" y="170" width="280" height="150" rx="18"/>
-  <text class="label mid" x="290" y="212">GPU 0</text>
-  <rect class="tile" x="172" y="240" width="112" height="44" rx="10"/>
-  <text class="text mid" x="228" y="268">Q 第 0 段</text>
-  <rect class="kv" x="296" y="240" width="112" height="44" rx="10"/>
-  <text class="text mid" x="352" y="268">KV 块</text>
-
-  <rect class="gpu" x="770" y="170" width="280" height="150" rx="18"/>
-  <text class="label mid" x="910" y="212">GPU 1</text>
-  <rect class="tile" x="792" y="240" width="112" height="44" rx="10"/>
-  <text class="text mid" x="848" y="268">Q 第 1 段</text>
-  <rect class="kv" x="916" y="240" width="112" height="44" rx="10"/>
-  <text class="text mid" x="972" y="268">KV 块</text>
-
-  <rect class="gpu" x="770" y="430" width="280" height="150" rx="18"/>
-  <text class="label mid" x="910" y="472">GPU 2</text>
-  <rect class="tile" x="792" y="500" width="112" height="44" rx="10"/>
-  <text class="text mid" x="848" y="528">Q 第 2 段</text>
-  <rect class="kv" x="916" y="500" width="112" height="44" rx="10"/>
-  <text class="text mid" x="972" y="528">KV 块</text>
-
-  <rect class="gpu" x="150" y="430" width="280" height="150" rx="18"/>
-  <text class="label mid" x="290" y="472">GPU 3</text>
-  <rect class="tile" x="172" y="500" width="112" height="44" rx="10"/>
-  <text class="text mid" x="228" y="528">Q 第 3 段</text>
-  <rect class="kv" x="296" y="500" width="112" height="44" rx="10"/>
-  <text class="text mid" x="352" y="528">KV 块</text>
-
-  <line x1="430" y1="215" x2="764" y2="215" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
-  <line x1="910" y1="320" x2="910" y2="424" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
-  <line x1="770" y1="535" x2="436" y2="535" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
-  <line x1="290" y1="430" x2="290" y2="326" stroke="#475569" stroke-width="4" marker-end="url(#arrow)"/>
-
-  <text class="small mid" x="600" y="200">发送 KV 块</text>
-  <text class="small" x="926" y="381">发送 KV 块</text>
-  <text class="small mid" x="600" y="566">发送 KV 块</text>
-  <text class="small" text-anchor="end" x="274" y="381">发送 KV 块</text>
-
-  <rect class="gpu" x="440" y="290" width="320" height="170" rx="18"/>
-  <text class="label" x="462" y="328">每张卡在每一步</text>
-  <text class="text" x="462" y="366">1. 本地 Q 保持不动</text>
-  <text class="text" x="462" y="398">2. 对当前持有的 KV 块算注意力</text>
-  <text class="text" x="462" y="430">3. 用在线 Softmax 合并局部结果</text>
+  <rect width="720" height="404" fill="#ffffff"/>
+  <rect x="6" y="6" width="220" height="96" rx="8" fill="#ffffff" stroke="#d9d8d3" stroke-width="1.5"/>
+  <text x="116.0" y="34" font-size="15" fill="#141413" text-anchor="middle" font-weight="600">GPU 0</text>
+  <rect x="18" y="50" width="94" height="36" rx="6" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="65" y="73" font-size="14" fill="#141413" text-anchor="middle">Q 第 0 段</text>
+  <rect x="120" y="50" width="94" height="36" rx="6" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+  <text x="167" y="73" font-size="14" fill="#141413" text-anchor="middle">KV 块 0</text>
+  <rect x="494" y="6" width="220" height="96" rx="8" fill="#ffffff" stroke="#d9d8d3" stroke-width="1.5"/>
+  <text x="604.0" y="34" font-size="15" fill="#141413" text-anchor="middle" font-weight="600">GPU 1</text>
+  <rect x="506" y="50" width="94" height="36" rx="6" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="553" y="73" font-size="14" fill="#141413" text-anchor="middle">Q 第 1 段</text>
+  <rect x="608" y="50" width="94" height="36" rx="6" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+  <text x="655" y="73" font-size="14" fill="#141413" text-anchor="middle">KV 块 1</text>
+  <rect x="494" y="302" width="220" height="96" rx="8" fill="#ffffff" stroke="#d9d8d3" stroke-width="1.5"/>
+  <text x="604.0" y="330" font-size="15" fill="#141413" text-anchor="middle" font-weight="600">GPU 2</text>
+  <rect x="506" y="346" width="94" height="36" rx="6" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="553" y="369" font-size="14" fill="#141413" text-anchor="middle">Q 第 2 段</text>
+  <rect x="608" y="346" width="94" height="36" rx="6" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+  <text x="655" y="369" font-size="14" fill="#141413" text-anchor="middle">KV 块 2</text>
+  <rect x="6" y="302" width="220" height="96" rx="8" fill="#ffffff" stroke="#d9d8d3" stroke-width="1.5"/>
+  <text x="116.0" y="330" font-size="15" fill="#141413" text-anchor="middle" font-weight="600">GPU 3</text>
+  <rect x="18" y="346" width="94" height="36" rx="6" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="65" y="369" font-size="14" fill="#141413" text-anchor="middle">Q 第 3 段</text>
+  <rect x="120" y="346" width="94" height="36" rx="6" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+  <text x="167" y="369" font-size="14" fill="#141413" text-anchor="middle">KV 块 3</text>
+  <path d="M230 54H490" fill="none" stroke="#12936a" stroke-width="2.2" marker-end="url(#a12936a)"/>
+  <path d="M604 106V298" fill="none" stroke="#12936a" stroke-width="2.2" marker-end="url(#a12936a)"/>
+  <path d="M490 350H230" fill="none" stroke="#12936a" stroke-width="2.2" marker-end="url(#a12936a)"/>
+  <path d="M116 298V106" fill="none" stroke="#12936a" stroke-width="2.2" marker-end="url(#a12936a)"/>
+  <text x="360" y="44" font-size="13" fill="#12936a" text-anchor="middle">传递 KV 块</text>
+  <text x="360" y="370" font-size="13" fill="#12936a" text-anchor="middle">传递 KV 块</text>
+  <text x="614" y="207" font-size="13" fill="#12936a" text-anchor="start">传递 KV 块</text>
+  <text x="106" y="207" font-size="13" fill="#12936a" text-anchor="end">传递 KV 块</text>
+  <rect x="196" y="126" width="328" height="152" rx="8" fill="#e9e6f7" stroke="none" stroke-width="0"/>
+  <text x="360" y="152" font-size="15" fill="#4a3aa7" text-anchor="middle" font-weight="600">每张卡在每一步</text>
+  <circle cx="220" cy="177" r="10" fill="#4a3aa7"/>
+  <text x="220" y="182" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="600">1</text>
+  <text x="238" y="182" font-size="14" fill="#141413" text-anchor="start">本地的 Q 段保持不动</text>
+  <circle cx="220" cy="205" r="10" fill="#4a3aa7"/>
+  <text x="220" y="210" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="600">2</text>
+  <text x="238" y="210" font-size="14" fill="#141413" text-anchor="start">对手中的 KV 块算注意力，并把它传走</text>
+  <circle cx="220" cy="233" r="10" fill="#4a3aa7"/>
+  <text x="220" y="238" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="600">3</text>
+  <text x="238" y="238" font-size="14" fill="#141413" text-anchor="start">用在线 Softmax 合并局部结果</text>
+  <text x="360" y="266" font-size="12.5" fill="#52514e" text-anchor="middle">4 步之后，每段 Q 都读过全部 4 个 KV 块</text>
 </svg>

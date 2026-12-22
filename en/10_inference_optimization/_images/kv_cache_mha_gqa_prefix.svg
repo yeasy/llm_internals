@@ -1,181 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860">
-  <defs>
-    <style>
-      .title { font: 700 26px Arial, Helvetica, sans-serif; fill: #0f172a; }
-      .label { font: 600 18px Arial, Helvetica, sans-serif; fill: #0f172a; }
-      .text { font: 16px Arial, Helvetica, sans-serif; fill: #334155; }
-      .mono { font: 15px 'Courier New', monospace; fill: #334155; }
-      .small { font: 14px Arial, Helvetica, sans-serif; fill: #475569; }
-      .axis { stroke: #64748b; stroke-width: 2; }
-      .grid { stroke: #e2e8f0; stroke-width: 1; }
-      .panel { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; rx: 18; }
-      .chip { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.5; rx: 10; }
-      .prefix { fill: #dbeafe; stroke: #2563eb; stroke-width: 1.5; rx: 8; }
-      .suffix { fill: #dcfce7; stroke: #16a34a; stroke-width: 1.5; rx: 8; }
-      .request { fill: #fff7ed; stroke: #f59e0b; stroke-width: 1.5; rx: 10; }
-    </style>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
-    </marker>
-  </defs>
-
-  <rect x="0" y="0" width="1280" height="860" fill="#f8fafc"/>
-
-  <rect class="panel" x="30" y="30" width="720" height="800"/>
-  <text class="title" x="60" y="72">KV cache growth with sequence length</text>
-  <text class="small" x="60" y="100">Relative sizes: GQA has half as many KV heads as MHA, and the first 8K tokens hit the prefix cache.</text>
-
-  <line class="axis" x1="110" y1="640" x2="690" y2="640" marker-end="url(#arrow)"/>
-  <line class="axis" x1="110" y1="640" x2="110" y2="150" marker-end="url(#arrow)"/>
-
-  <text class="label" x="400" y="708" text-anchor="middle">Sequence length (tokens)</text>
-  <text class="label" x="61" y="405" text-anchor="middle" transform="rotate(-90 61 405)">Relative size of new KV data</text>
-
-  <g class="small">
-    <line class="grid" x1="110" y1="560" x2="690" y2="560"/>
-    <line class="grid" x1="110" y1="480" x2="690" y2="480"/>
-    <line class="grid" x1="110" y1="400" x2="690" y2="400"/>
-    <line class="grid" x1="110" y1="320" x2="690" y2="320"/>
-    <line class="grid" x1="110" y1="240" x2="690" y2="240"/>
-    <line class="grid" x1="190" y1="150" x2="190" y2="640"/>
-    <line class="grid" x1="270" y1="150" x2="270" y2="640"/>
-    <line class="grid" x1="350" y1="150" x2="350" y2="640"/>
-    <line class="grid" x1="430" y1="150" x2="430" y2="640"/>
-    <line class="grid" x1="510" y1="150" x2="510" y2="640"/>
-    <line class="grid" x1="590" y1="150" x2="590" y2="640"/>
-    <text x="85" y="645">0</text>
-    <text x="75" y="565">1x</text>
-    <text x="75" y="485">2x</text>
-    <text x="75" y="405">3x</text>
-    <text x="75" y="325">4x</text>
-    <text x="75" y="245">5x</text>
-    <text x="105" y="665">0</text>
-    <text x="185" y="665">2K</text>
-    <text x="265" y="665">4K</text>
-    <text x="345" y="665">6K</text>
-    <text x="425" y="665">8K</text>
-    <text x="500" y="665">10K</text>
-    <text x="580" y="665">12K</text>
-    <text x="660" y="665">14K</text>
-  </g>
-
-  <polyline fill="none" stroke="#dc2626" stroke-width="5" points="110,640 190,574 270,508 350,442 430,376 510,310 590,244 670,178"/>
-  <polyline fill="none" stroke="#2563eb" stroke-width="5" points="110,640 190,607 270,574 350,541 430,508 510,475 590,442 670,409"/>
-  <polyline fill="none" stroke="#16a34a" stroke-width="5" stroke-dasharray="12 8" points="110,640 430,640 510,607 590,574 670,541"/>
-
-  <circle cx="430" cy="640" r="7" fill="#16a34a"/>
-  <text class="text" x="400" y="764" text-anchor="middle">After a prefix hit, the shared prompt adds no KV data.</text>
-  <text class="text" x="400" y="788" text-anchor="middle">Only the suffix needs new KV blocks, at the same rate as GQA.</text>
-
-  <rect x="150" y="165" width="18" height="18" fill="#dc2626"/>
-  <text class="text" x="176" y="180">MHA: one KV head set per query head</text>
-  <rect x="150" y="195" width="18" height="18" fill="#2563eb"/>
-  <text class="text" x="176" y="210">GQA: fewer KV head groups give a smaller slope</text>
-  <rect x="150" y="225" width="18" height="18" fill="#16a34a"/>
-  <text class="text" x="176" y="240">GQA + prefix cache: only the uncached suffix adds KV</text>
-
-  <rect class="panel" x="780" y="30" width="470" height="800"/>
-  <text class="title" x="810" y="72">Head sharing and prefix reuse</text>
-  <text class="small" x="810" y="100">Example with 8 query heads and 4 cached prefix blocks.</text>
-
-  <text class="label" x="820" y="150">MHA</text>
-  <g transform="translate(820 175)">
-    <rect class="chip" x="0" y="0" width="60" height="36"/>
-    <rect class="chip" x="0" y="48" width="60" height="36"/>
-    <rect class="chip" x="0" y="96" width="60" height="36"/>
-    <rect class="chip" x="0" y="144" width="60" height="36"/>
-    <rect class="chip" x="0" y="192" width="60" height="36"/>
-    <rect class="chip" x="0" y="240" width="60" height="36"/>
-    <rect class="chip" x="0" y="288" width="60" height="36"/>
-    <rect class="chip" x="0" y="336" width="60" height="36"/>
-    <text class="mono" x="14" y="23">Q0</text>
-    <text class="mono" x="14" y="71">Q1</text>
-    <text class="mono" x="14" y="119">Q2</text>
-    <text class="mono" x="14" y="167">Q3</text>
-    <text class="mono" x="14" y="215">Q4</text>
-    <text class="mono" x="14" y="263">Q5</text>
-    <text class="mono" x="14" y="311">Q6</text>
-    <text class="mono" x="14" y="359">Q7</text>
-    <rect class="chip" x="108" y="0" width="88" height="36"/>
-    <rect class="chip" x="108" y="48" width="88" height="36"/>
-    <rect class="chip" x="108" y="96" width="88" height="36"/>
-    <rect class="chip" x="108" y="144" width="88" height="36"/>
-    <rect class="chip" x="108" y="192" width="88" height="36"/>
-    <rect class="chip" x="108" y="240" width="88" height="36"/>
-    <rect class="chip" x="108" y="288" width="88" height="36"/>
-    <rect class="chip" x="108" y="336" width="88" height="36"/>
-    <text class="mono" x="132" y="23">KV0</text>
-    <text class="mono" x="132" y="71">KV1</text>
-    <text class="mono" x="132" y="119">KV2</text>
-    <text class="mono" x="132" y="167">KV3</text>
-    <text class="mono" x="132" y="215">KV4</text>
-    <text class="mono" x="132" y="263">KV5</text>
-    <text class="mono" x="132" y="311">KV6</text>
-    <text class="mono" x="132" y="359">KV7</text>
-    <line x1="60" y1="18" x2="108" y2="18" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="66" x2="108" y2="66" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="114" x2="108" y2="114" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="162" x2="108" y2="162" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="210" x2="108" y2="210" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="258" x2="108" y2="258" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="306" x2="108" y2="306" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="354" x2="108" y2="354" stroke="#64748b" stroke-width="2"/>
-  </g>
-
-  <text class="label" x="1035" y="150">GQA</text>
-  <g transform="translate(1035 175)">
-    <rect class="chip" x="0" y="0" width="60" height="36"/>
-    <rect class="chip" x="0" y="48" width="60" height="36"/>
-    <rect class="chip" x="0" y="96" width="60" height="36"/>
-    <rect class="chip" x="0" y="144" width="60" height="36"/>
-    <rect class="chip" x="0" y="192" width="60" height="36"/>
-    <rect class="chip" x="0" y="240" width="60" height="36"/>
-    <rect class="chip" x="0" y="288" width="60" height="36"/>
-    <rect class="chip" x="0" y="336" width="60" height="36"/>
-    <text class="mono" x="14" y="23">Q0</text>
-    <text class="mono" x="14" y="71">Q1</text>
-    <text class="mono" x="14" y="119">Q2</text>
-    <text class="mono" x="14" y="167">Q3</text>
-    <text class="mono" x="14" y="215">Q4</text>
-    <text class="mono" x="14" y="263">Q5</text>
-    <text class="mono" x="14" y="311">Q6</text>
-    <text class="mono" x="14" y="359">Q7</text>
-    <rect class="chip" x="110" y="0" width="78" height="84"/>
-    <rect class="chip" x="110" y="96" width="78" height="84"/>
-    <rect class="chip" x="110" y="192" width="78" height="84"/>
-    <rect class="chip" x="110" y="288" width="78" height="84"/>
-    <text class="mono" x="132" y="48">KV0</text>
-    <text class="mono" x="132" y="144">KV1</text>
-    <text class="mono" x="132" y="240">KV2</text>
-    <text class="mono" x="132" y="336">KV3</text>
-    <line x1="60" y1="18" x2="110" y2="18" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="66" x2="110" y2="66" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="114" x2="110" y2="114" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="162" x2="110" y2="162" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="210" x2="110" y2="210" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="258" x2="110" y2="258" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="306" x2="110" y2="306" stroke="#64748b" stroke-width="2"/>
-    <line x1="60" y1="354" x2="110" y2="354" stroke="#64748b" stroke-width="2"/>
-  </g>
-
-  <text class="label" x="820" y="605">Prefix cache</text>
-  <g transform="translate(820 625)">
-    <rect class="request" x="0" y="0" width="320" height="64"/>
-    <text class="text" x="12" y="24">Request A</text>
-    <rect class="prefix" x="12" y="34" width="52" height="18"/>
-    <rect class="prefix" x="70" y="34" width="52" height="18"/>
-    <rect class="prefix" x="128" y="34" width="52" height="18"/>
-    <rect class="prefix" x="186" y="34" width="52" height="18"/>
-    <rect class="suffix" x="244" y="34" width="52" height="18"/>
-    <text class="small" x="104" y="18">shared prefix blocks</text>
-    <rect class="request" x="0" y="86" width="320" height="64"/>
-    <text class="text" x="12" y="110">Request B</text>
-    <rect class="prefix" x="12" y="120" width="52" height="18"/>
-    <rect class="prefix" x="70" y="120" width="52" height="18"/>
-    <rect class="prefix" x="128" y="120" width="52" height="18"/>
-    <rect class="prefix" x="186" y="120" width="52" height="18"/>
-    <rect class="suffix" x="244" y="120" width="52" height="18"/>
-    <text class="small" x="92" y="177">Reused</text>
-    <text class="small" x="238" y="177">New suffix</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="430" viewBox="0 0 720 430" role="img" aria-labelledby="t d" font-family="Inter, Helvetica, Arial, sans-serif">
+<title id="t">KV cache growth, KV head sharing, and prefix reuse</title>
+<desc id="d">Left: at 16K tokens, MHA at 512 KiB per token needs 8 GiB, GQA at 128 KiB per token needs 2 GiB, and only 1 GiB is new when the first 8K tokens hit the prefix cache. Right: GQA shares one KV head among four query heads; request B reuses the prefix blocks of request A.</desc>
+<defs><marker id="a4a3aa7" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#4a3aa7"/></marker></defs>
+<rect width="720" height="430" fill="#ffffff"/>
+<text x="6" y="22" font-size="15" fill="#141413" font-weight="700">New KV cache grows linearly with tokens</text>
+<path d="M52 372 L302 372" fill="none" stroke="#6b6a66" stroke-width="1.3"/>
+<text x="44" y="377" font-size="13" fill="#52514e" text-anchor="end">0</text>
+<path d="M52 299.907 L302 299.907" fill="none" stroke="#e4e4e1" stroke-width="1"/>
+<text x="44" y="304.907" font-size="13" fill="#52514e" text-anchor="end">2</text>
+<path d="M52 227.814 L302 227.814" fill="none" stroke="#e4e4e1" stroke-width="1"/>
+<text x="44" y="232.814" font-size="13" fill="#52514e" text-anchor="end">4</text>
+<path d="M52 155.721 L302 155.721" fill="none" stroke="#e4e4e1" stroke-width="1"/>
+<text x="44" y="160.721" font-size="13" fill="#52514e" text-anchor="end">6</text>
+<path d="M52 83.6279 L302 83.6279" fill="none" stroke="#e4e4e1" stroke-width="1"/>
+<text x="44" y="88.6279" font-size="13" fill="#52514e" text-anchor="end">8</text>
+<text x="52" y="391" font-size="13" fill="#52514e" text-anchor="middle">0</text>
+<text x="114.5" y="391" font-size="13" fill="#52514e" text-anchor="middle">4K</text>
+<text x="177" y="391" font-size="13" fill="#52514e" text-anchor="middle">8K</text>
+<text x="239.5" y="391" font-size="13" fill="#52514e" text-anchor="middle">12K</text>
+<text x="302" y="391" font-size="13" fill="#52514e" text-anchor="middle">16K</text>
+<path d="M52 372 L52 62" fill="none" stroke="#6b6a66" stroke-width="1.3"/>
+<text x="177" y="414" font-size="14" fill="#141413" text-anchor="middle">Sequence length (tokens)</text>
+<text x="6" y="46" font-size="13" fill="#52514e">New KV (GiB)</text>
+<path d="M52 372 L302 83.6279" fill="none" stroke="#8a8a86" stroke-width="2.4"/>
+<path d="M52 372 L302 299.907" fill="none" stroke="#2a78d6" stroke-width="2.4"/>
+<path d="M52 372 L177 372 L302 335.953" fill="none" stroke="#12936a" stroke-width="2.4" stroke-dasharray="6 4"/>
+<text x="310" y="88.6279" font-size="14" fill="#52514e" font-weight="700">8 GiB</text>
+<text x="310" y="304.907" font-size="14" fill="#1f5fae" font-weight="700">2 GiB</text>
+<text x="310" y="340.953" font-size="14" fill="#0b6b4c" font-weight="700">1 GiB</text>
+<text x="211.375" y="134.093" font-size="13" fill="#52514e" text-anchor="end">MHA, 32 KV heads</text>
+<text x="211.375" y="152.093" font-size="13" fill="#52514e" text-anchor="end">512 KiB/token</text>
+<text x="302" y="249.442" font-size="13" fill="#1f5fae" text-anchor="end">GQA, 8 KV heads</text>
+<text x="302" y="267.442" font-size="13" fill="#1f5fae" text-anchor="end">128 KiB/token</text>
+<circle cx="177" cy="372" r="4.5" fill="#12936a"/>
+<text x="310" y="357.953" font-size="12.5" fill="#0b6b4c">first 8K</text>
+<text x="310" y="373.953" font-size="12.5" fill="#0b6b4c">cached</text>
+<path d="M382 8 L382 422" fill="none" stroke="#d5d4cf" stroke-width="1"/>
+<text x="402" y="22" font-size="14" fill="#141413" font-weight="700">GQA: four query heads share one KV head</text>
+<text x="402" y="63" font-size="14" fill="#141413">MHA</text>
+<rect x="460" y="44" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="480" y="62.68" font-size="13" fill="#141413" text-anchor="middle">Q</text>
+<rect x="514" y="44" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="534" y="62.68" font-size="13" fill="#141413" text-anchor="middle">Q</text>
+<rect x="568" y="44" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="588" y="62.68" font-size="13" fill="#141413" text-anchor="middle">Q</text>
+<rect x="622" y="44" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="642" y="62.68" font-size="13" fill="#141413" text-anchor="middle">Q</text>
+<rect x="460" y="94" width="40" height="28" rx="3" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="480" y="112.68" font-size="13" fill="#141413" text-anchor="middle">K, V</text>
+<path d="M480 72 L480 94" fill="none" stroke="#52514e" stroke-width="1.2"/>
+<rect x="514" y="94" width="40" height="28" rx="3" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="534" y="112.68" font-size="13" fill="#141413" text-anchor="middle">K, V</text>
+<path d="M534 72 L534 94" fill="none" stroke="#52514e" stroke-width="1.2"/>
+<rect x="568" y="94" width="40" height="28" rx="3" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="588" y="112.68" font-size="13" fill="#141413" text-anchor="middle">K, V</text>
+<path d="M588 72 L588 94" fill="none" stroke="#52514e" stroke-width="1.2"/>
+<rect x="622" y="94" width="40" height="28" rx="3" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="642" y="112.68" font-size="13" fill="#141413" text-anchor="middle">K, V</text>
+<path d="M642 72 L642 94" fill="none" stroke="#52514e" stroke-width="1.2"/>
+<text x="402" y="157" font-size="14" fill="#141413">GQA</text>
+<rect x="460" y="138" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="480" y="156.68" font-size="13" fill="#141413" text-anchor="middle">Q</text>
+<rect x="514" y="138" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="534" y="156.68" font-size="13" fill="#141413" text-anchor="middle">Q</text>
+<rect x="568" y="138" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="588" y="156.68" font-size="13" fill="#141413" text-anchor="middle">Q</text>
+<rect x="622" y="138" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="642" y="156.68" font-size="13" fill="#141413" text-anchor="middle">Q</text>
+<rect x="460" y="188" width="202" height="28" rx="3" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="561" y="206.68" font-size="13" fill="#141413" text-anchor="middle">K, V</text>
+<path d="M480 166 L480 188" fill="none" stroke="#52514e" stroke-width="1.2"/>
+<path d="M534 166 L534 188" fill="none" stroke="#52514e" stroke-width="1.2"/>
+<path d="M588 166 L588 188" fill="none" stroke="#52514e" stroke-width="1.2"/>
+<path d="M642 166 L642 188" fill="none" stroke="#52514e" stroke-width="1.2"/>
+<path d="M402 236 L714 236" fill="none" stroke="#d5d4cf" stroke-width="1"/>
+<text x="402" y="264" font-size="14" fill="#141413" font-weight="700">Prefix caching: store a shared prefix once</text>
+<text x="402" y="304" font-size="14" fill="#141413">Req. A</text>
+<rect x="460" y="284" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<rect x="506" y="284" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<rect x="552" y="284" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<rect x="598" y="284" width="40" height="28" rx="3" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<rect x="644" y="284" width="40" height="28" rx="3" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="402" y="370" font-size="14" fill="#141413">Req. B</text>
+<rect x="460" y="350" width="40" height="28" rx="3" fill="#ffffff" stroke="#2a78d6" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="506" y="350" width="40" height="28" rx="3" fill="#ffffff" stroke="#2a78d6" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="552" y="350" width="40" height="28" rx="3" fill="#ffffff" stroke="#2a78d6" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="598" y="350" width="40" height="28" rx="3" fill="#ffffff" stroke="#2a78d6" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="644" y="350" width="40" height="28" rx="3" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<path d="M480 350 L480 312" fill="none" stroke="#4a3aa7" stroke-width="1.4" marker-end="url(#a4a3aa7)"/>
+<path d="M526 350 L526 312" fill="none" stroke="#4a3aa7" stroke-width="1.4" marker-end="url(#a4a3aa7)"/>
+<path d="M572 350 L572 312" fill="none" stroke="#4a3aa7" stroke-width="1.4" marker-end="url(#a4a3aa7)"/>
+<path d="M618 350 L618 312" fill="none" stroke="#4a3aa7" stroke-width="1.4" marker-end="url(#a4a3aa7)"/>
+<text x="402" y="337" font-size="13" fill="#4a3aa7">Reuse</text>
+<text x="549" y="398" font-size="13" fill="#1f5fae" text-anchor="middle">Shared prefix (reused)</text>
+<text x="664" y="398" font-size="13" fill="#0b6b4c" text-anchor="middle">Own suffix</text>
 </svg>

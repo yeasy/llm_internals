@@ -29,37 +29,38 @@ def slot(pos: int, table: list[int]) -> tuple[int, int, int, int]:
 
 
 def panel_lookup(ax, top: float) -> None:
-    label(ax, 0, top, "（一）块表：逻辑块号 → 物理块号", fontsize=FS_TITLE, bold=True, ha="left")
+    label(ax, 0, top, "块表：逻辑块号 → 物理块号", fontsize=FS_TITLE, bold=True, ha="left")
 
     # 逻辑视图与块表逐行对齐
-    label(ax, 5.5, top - 1.9, "请求看到的连续位置", fontsize=FS_SMALL, color=MUTED)
-    label(ax, 14.5, top - 1.9, "块表", fontsize=FS_SMALL, color=MUTED)
+    label(ax, 4.4, top - 1.9, "请求看到的连续位置", fontsize=FS_SMALL, color=MUTED)
+    label(ax, 12.0, top - 1.9, "块表", fontsize=FS_SMALL, color=MUTED)
     texts = ["逻辑块 0：位置 0–15", "逻辑块 1：位置 16–31",
-             "逻辑块 2：位置 32–47", "逻辑块 3：位置 48–49，空 14 格"]
+             "逻辑块 2：位置 32–47", "逻辑块 3：位置 48–49"]
     for k, text in enumerate(texts):
-        y = top - 4.4 - k * 2.0
-        box(ax, 0, y, 11.0, 1.5, text, "data", fontsize=FS_SMALL)
-        arrow(ax, (11.0, y + 0.75), (13.2, y + 0.75))
-        box(ax, 13.2, y, 2.6, 1.5, str(TABLE[k]), "data", fontsize=FS_NAME, bold=True,
+        y = top - 4.2 - k * 1.9
+        box(ax, 0, y, 8.8, 1.5, text, "data", fontsize=FS_SMALL)
+        arrow(ax, (8.8, y + 0.75), (10.7, y + 0.75))
+        box(ax, 10.7, y, 2.6, 1.5, str(TABLE[k]), "data", fontsize=FS_NAME, bold=True,
             rounded=False)
-    arrow(ax, (16.1, top - 6.65), (18.6, top - 6.65), color=ACCENT, lw=2)
-    label(ax, 17.35, top - 5.3, "按块号\n索引", fontsize=FS_SMALL, color=ACCENT)
+    arrow(ax, (13.7, top - 6.3), (16.6, top - 6.3), color=ACCENT, lw=2)
+    label(ax, 15.15, top - 5.0, "按块号\n索引", fontsize=FS_SMALL, color=ACCENT)
 
     # 物理块池：两行六列
-    label(ax, 29.4, top - 1.9, "物理块池：每块 16 个词元 × 32 层，Llama 3 8B 下合 2 MiB",
+    x0, pitch, w, h = 17.0, 3.85, 3.55, 3.1
+    label(ax, x0 + 3 * pitch, top - 1.9, "物理块池：每块 16 个词元，Llama 3 8B 下合 2 MiB",
           fontsize=FS_SMALL, color=MUTED)
     owner = {p: k for k, p in enumerate(TABLE)}
     free = {9, 10}
     for p in range(12):
         row, col = divmod(p, 6)
-        x, y = 19.0 + col * 3.5, top - 5.6 - row * 3.4
+        x, y = x0 + col * pitch, top - 5.9 - row * 3.6
         if p in owner:
-            box(ax, x, y, 3.1, 2.8, f"块 {p}\n逻辑块 {owner[p]}", "data", fontsize=FS_SMALL,
+            box(ax, x, y, w, h, f"块 {p}\n逻辑块 {owner[p]}", "data", fontsize=FS_SMALL,
                 bold=True)
         elif p in free:
-            box(ax, x, y, 3.1, 2.8, f"块 {p}\n空闲", "plain", fontsize=FS_SMALL, color=MUTED)
+            box(ax, x, y, w, h, f"块 {p}\n空闲", "plain", fontsize=FS_SMALL, color=MUTED)
         else:
-            box(ax, x, y, 3.1, 2.8, f"块 {p}\n别的请求", "neutral", fontsize=FS_SMALL,
+            box(ax, x, y, w, h, f"块 {p}\n别的请求", "neutral", fontsize=FS_SMALL,
                 color=MUTED)
 
     lines = []
@@ -67,8 +68,8 @@ def panel_lookup(ax, top: float) -> None:
         logical, offset, phys, s = slot(pos, TABLE)
         lines.append(f"{verb} {pos}：{pos} ÷ 16 = {logical} 余 {offset}  →  块表[{logical}] = {phys}"
                      f"  →  槽位 = {phys} × 16 + {offset} = {s}")
-    label(ax, 0, top - 13.0, lines[0], fontsize=FS_TEXT, color=ACCENT, ha="left")
-    label(ax, 0, top - 14.3, lines[1], fontsize=FS_TEXT, color=ACCENT, ha="left")
+    label(ax, 0, top - 11.7, lines[0], fontsize=FS_TEXT, color=ACCENT, ha="left")
+    label(ax, 0, top - 13.0, lines[1], fontsize=FS_TEXT, color=ACCENT, ha="left")
 
 
 def table_row(ax, x, y, name, values, new_cols=()):
@@ -85,7 +86,7 @@ def phys_row(ax, x, y, items):
 
 
 def panel_cow(ax, top: float) -> None:
-    label(ax, 0, top, "（二）写时复制：同一个 Prompt 采样两路，样本 A 先写位置 50",
+    label(ax, 0, top, "写时复制：同一个 Prompt 采样两路，样本 A 先写位置 50",
           fontsize=FS_TITLE, bold=True, ha="left")
 
     # 左：分叉之后、写入之前
@@ -108,17 +109,17 @@ def panel_cow(ax, top: float) -> None:
     table_row(ax, rx, top - 4.2, "样本 B", TABLE)
     phys_row(ax, rx, top - 9.6, [(7, "引用 2", "data"), (2, "引用 2", "data"),
                                  (11, "引用 2", "data"), (5, "引用 1\nB 就地写", "data"),
-                                 (9, "引用 1\n复制自块 5", "new")])
+                                 (9, "引用 1\n复制块 5", "new")])
     label(ax, rx + 16.6, top - 10.4, "复制 1 块 = 2 MiB", fontsize=FS_SMALL, color=NEW_EDGE)
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(12.4, 9.3))
-    panel_lookup(ax, 27.0)
+    fig, ax = plt.subplots(figsize=(11.2, 8.6))
+    panel_lookup(ax, 25.8)
     ax.plot([0, 40.0], [11.5, 11.5], color=MUTED, lw=0.8, zorder=0)
     panel_cow(ax, 10.2)
-    finish(fig, ax, OUTPUT, xlim=(-0.5, 40.6), ylim=(-0.9, 28.0))
+    finish(fig, ax, OUTPUT, xlim=(-0.3, 40.3), ylim=(-0.9, 26.8))
 
 
 if __name__ == "__main__":

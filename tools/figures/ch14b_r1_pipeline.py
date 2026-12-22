@@ -18,70 +18,61 @@ from __future__ import annotations
 
 import matplotlib.pyplot as plt
 
-from _diagram import ACCENT, INK, MUTED, arrow, box, finish, label
+from _diagram import (ACCENT, FS_SMALL, FS_TEXT, INK, MUTED, arrow, box, finish, label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("14_future_trends", "ch14b_r1_pipeline.png")
-FS, FS_S = 10.0, 9.2
 
-XT, WT = 0.3, 5.2          # 左列：阶段名
-XD, WD = 6.2, 9.6          # 右列：这一阶段做了什么
-ROW_H, GAP = 1.5, 0.95
+XZ, WZ = 0.0, 12.4         # 左：R1-Zero 的对照支线
+XT, WT = 15.4, 13.6        # 中：四个阶段
+XD, WD = 30.0, 26.4        # 右：这一阶段做了什么
+XBACK = 58.4               # 紫色回线的位置
+H, HM, GAP = 3.6, 2.2, 1.9     # 阶段框高、模型框高、竖直间距
+
+STAGES = [
+    ("阶段 1\n冷启动 SFT", "输入数千条长思维链数据，微调基座模型\n产出：可读的格式与起手能力"),
+    ("阶段 2\n面向推理的 RL", "奖励 = 答案是否正确 + 格式是否合规\n另加一项语言一致性奖励"),
+    ("阶段 3\n拒绝采样 + SFT", "从阶段 2 的检查点采样筛出 60 万条推理样本\n加 20 万条非推理样本，合计约 80 万条"),
+    ("阶段 4\n全场景 RL", "推理题继续用规则奖励\n其余任务改用偏好奖励，对齐有用与无害"),
+]
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(9.2, 7.6))
+    fig, ax = plt.subplots(figsize=(11.0, 6.0))
 
-    top = 10.6
-    box(ax, XT, top, WT, 1.0, "DeepSeek-V3-Base", "weight", fontsize=FS)
-
-    stages = [
-        ("阶段 1\n冷启动 SFT",
-         "输入数千条长思维链数据，微调基座模型\n产出：可读的格式与起手能力"),
-        ("阶段 2\n面向推理的 RL",
-         "奖励 = 答案是否正确 + 格式是否合规\n另加一项语言一致性奖励"),
-        ("阶段 3\n拒绝采样 + SFT",
-         "从阶段 2 的检查点采样筛出 60 万条推理样本\n"
-         "加 20 万条非推理样本，合计约 80 万条"),
-        ("阶段 4\n全场景 RL",
-         "推理题继续用规则奖励\n其余任务改用偏好奖励，对齐有用与无害"),
-    ]
+    # ---------- 主线：Base 经四个阶段到 R1 ----------
+    top = 30.0
+    box(ax, XT, top, WT, HM, "DeepSeek-V3-Base", "weight", fontsize=FS_TEXT, bold=True)
+    xc, y = XT + WT / 2, top
     ys = []
-    for k, (title, body) in enumerate(stages):
-        y = top - (k + 1) * (ROW_H + GAP)
+    for title, body in STAGES:
+        arrow(ax, (xc, y), (xc, y - GAP), color=INK, lw=1.8)
+        y -= GAP + H
         ys.append(y)
-        box(ax, XT, y, WT, ROW_H, title, "new", fontsize=FS, bold=True)
-        box(ax, XD, y, WD, ROW_H, body, "data", fontsize=FS_S)
-        arrow(ax, (XT + WT / 2, y + ROW_H + GAP), (XT + WT / 2, y + ROW_H),
-              color=INK, lw=1.6)
+        box(ax, XT, y, WT, H, title, "new", fontsize=FS_SMALL, bold=True)
+        box(ax, XD, y, WD, H, body, "data", fontsize=FS_SMALL)
+    arrow(ax, (xc, y), (xc, y - GAP), color=INK, lw=1.8)
+    y_end = y - GAP - HM
+    box(ax, XT, y_end, WT, HM, "DeepSeek-R1", "weight", fontsize=FS_TEXT, bold=True)
 
-    y_end = ys[-1] - (ROW_H + GAP) + 0.5
-    box(ax, XT, y_end, WT, 1.0, "DeepSeek-R1", "weight", fontsize=FS)
-    arrow(ax, (XT + WT / 2, ys[-1]), (XT + WT / 2, y_end + 1.0), color=INK, lw=1.6)
+    # ---------- 阶段 3 的回线：重新从 Base 起训 ----------
+    yb, y3 = top + HM / 2, ys[2] + H / 2
+    ax.plot([XT + WT, XBACK, XBACK], [yb, yb, y3], color=ACCENT, lw=1.8, zorder=1)
+    arrow(ax, (XBACK, y3), (XD + WD, y3), color=ACCENT, lw=1.8)
+    label(ax, XD, yb + 1.9, "阶段 3 不在阶段 2 的检查点上续训，\n而是用这 80 万条重新微调 Base，训练 2–3 个 epoch",
+          fontsize=FS_SMALL, color=ACCENT, ha="left")
 
-    # 阶段 3 的那条回退线：重新从 Base 起训，而不是在阶段 2 的检查点上续训
-    x_back = XD + WD + 0.55
-    ax.plot([XT + WT + 0.35, x_back, x_back],
-            [top + 0.5, top + 0.5, ys[2] + ROW_H / 2], color=ACCENT, lw=1.6, zorder=1)
-    arrow(ax, (x_back, ys[2] + ROW_H / 2), (XD + WD, ys[2] + ROW_H / 2),
-          color=ACCENT, lw=1.6)
-    label(ax, (XT + WT + 0.35 + x_back) / 2, top + 1.25,
-          "阶段 3 不在阶段 2 的检查点上续训\n而是用这 80 万条重新微调 Base，训练 2-3 个 epoch",
-          fontsize=FS_S, color=ACCENT)
+    # ---------- 对照支线：R1-Zero ----------
+    xz, ymid = XZ + WZ / 2, (ys[1] + ys[2] + H) / 2
+    ax.plot([XT, xz], [yb, yb], color=MUTED, lw=1.8, zorder=1)
+    arrow(ax, (xz, yb), (xz, ymid + 2.6), color=MUTED, lw=1.8)
+    box(ax, XZ, ymid - 2.6, WZ, 5.2, "只做规则奖励的 RL\n跳过阶段 1、3、4", "neutral", fontsize=FS_SMALL)
+    arrow(ax, (xz, ymid - 2.6), (xz, y_end + HM), color=MUTED, lw=1.8)
+    box(ax, XZ, y_end, WZ, HM, "DeepSeek-R1-Zero", "weight", fontsize=FS_TEXT, bold=True)
+    label(ax, xz, yb + 1.0, "对照支线", fontsize=FS_SMALL, color=MUTED)
 
-    # 对照支线：R1-Zero 跳过阶段 1、3、4，得到的是另一个模型
-    x_zero = XT - 0.5
-    y_zero = y_end - 0.7
-    ax.plot([XT, x_zero, x_zero], [top + 0.5, top + 0.5, y_zero], color=MUTED,
-            lw=1.3, zorder=1)
-    arrow(ax, (x_zero, y_zero), (XD, y_zero), color=MUTED, lw=1.3)
-    box(ax, XD, y_zero - 0.5, WT, 1.0, "DeepSeek-R1-Zero", "weight", fontsize=FS)
-    ax.text(x_zero - 0.3, (top + y_end) / 2 + 0.5,
-            "R1-Zero：跳过阶段 1、3、4，直接在 Base 上做规则奖励的 RL",
-            fontsize=FS_S, color=MUTED, ha="center", va="center", rotation=90, zorder=6)
-
-    finish(fig, ax, OUTPUT, xlim=(-2.2, 17.0), ylim=(y_zero - 0.8, top + 2.0))
+    finish(fig, ax, OUTPUT, xlim=(-0.3, 59.0), ylim=(y_end - 0.3, yb + 3.9))
 
 
 if __name__ == "__main__":

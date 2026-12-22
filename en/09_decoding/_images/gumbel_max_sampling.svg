@@ -1,69 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540">
-  <defs>
-    <style>
-      .title { font: 700 24px Arial, Helvetica, sans-serif; fill: #0f172a; }
-      .sub { font: 14px Arial, Helvetica, sans-serif; fill: #475569; }
-      .label { font: 700 17px Arial, Helvetica, sans-serif; fill: #0f172a; }
-      .text { font: 15px Arial, Helvetica, sans-serif; fill: #334155; }
-      .small { font: 13px Arial, Helvetica, sans-serif; fill: #475569; }
-      .box { rx: 12; stroke-width: 1.5; }
-      .path { stroke-width: 3; fill: none; marker-end: url(#arrow); }
-    </style>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
-    </marker>
-  </defs>
-  <rect x="0" y="0" width="1120" height="540" fill="#f8fafc"/>
-  <text class="title" x="60" y="54">Sampling the next token: textbook prefix-sum vs. parallel Gumbel-Max</text>
-  <text class="sub" x="60" y="82">Both draw from the same categorical distribution p; Gumbel-Max replaces the prefix sum and search with element-wise ops plus one argmax.</text>
-
-  <!-- Lane A: multinomial -->
-  <text class="label" x="60" y="140">Prefix-sum (textbook): cumulative-sum + search</text>
-  <rect class="box" x="60"  y="158" width="160" height="68" fill="#e2e8f0" stroke="#64748b"/>
-  <text class="text" x="80" y="190">softmax</text>
-  <text class="small" x="80" y="212">logits &#8594; p</text>
-
-  <rect class="box" x="290" y="158" width="240" height="68" fill="#fee2e2" stroke="#dc2626"/>
-  <text class="text" x="310" y="190">prefix-sum cumsum(p)</text>
-  <text class="small" x="310" y="212">each entry depends on all before it</text>
-
-  <rect class="box" x="600" y="158" width="250" height="68" fill="#fee2e2" stroke="#dc2626"/>
-  <text class="text" x="620" y="190">first cumsum &gt; u</text>
-  <text class="small" x="620" y="212">u ~ Uniform(0,1), binary search</text>
-
-  <rect class="box" x="920" y="158" width="140" height="68" fill="#dbeafe" stroke="#2563eb"/>
-  <text class="text" x="952" y="197">token id</text>
-
-  <path class="path" stroke="#64748b" d="M 220 192 L 286 192"/>
-  <path class="path" stroke="#64748b" d="M 530 192 L 596 192"/>
-  <path class="path" stroke="#64748b" d="M 850 192 L 916 192"/>
-  <text class="small" x="290" y="252">Tensor-parallel vocab split &#8594; all-gather logits, O(V), or exchange per-GPU totals, O(world_size), then search on one GPU.</text>
-
-  <!-- divider -->
-  <line x1="60" y1="288" x2="1060" y2="288" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6 6"/>
-
-  <!-- Lane B: gumbel-max -->
-  <text class="label" x="60" y="336">Gumbel-Max: element-wise + argmax  &#8212;  arg max_i ( p_i / q_i ),  q_i ~ Exp(1)</text>
-  <rect class="box" x="60"  y="354" width="160" height="68" fill="#e2e8f0" stroke="#64748b"/>
-  <text class="text" x="80" y="386">softmax</text>
-  <text class="small" x="80" y="408">logits &#8594; p</text>
-
-  <rect class="box" x="290" y="354" width="240" height="68" fill="#dcfce7" stroke="#16a34a"/>
-  <text class="text" x="310" y="386">q.exponential_()</text>
-  <text class="small" x="310" y="408">i.i.d. noise, element-wise</text>
-
-  <rect class="box" x="600" y="354" width="250" height="68" fill="#dcfce7" stroke="#16a34a"/>
-  <text class="text" x="620" y="386">probs.div_(q)</text>
-  <text class="small" x="620" y="408">element-wise divide</text>
-
-  <rect class="box" x="920" y="354" width="140" height="68" fill="#dcfce7" stroke="#16a34a"/>
-  <text class="text" x="952" y="386">argmax</text>
-  <text class="small" x="940" y="408">parallel reduce</text>
-
-  <path class="path" stroke="#16a34a" d="M 220 388 L 286 388"/>
-  <path class="path" stroke="#16a34a" d="M 530 388 L 596 388"/>
-  <path class="path" stroke="#16a34a" d="M 850 388 L 916 388"/>
-  <text class="small" x="290" y="448">Tensor-parallel vocab split &#8594; local max+index, one All-Reduce(MAX): O(world_size) communication.</text>
-
-  <text class="small" x="60" y="500">Why equal: with q ~ Exp(1), &#8722;ln q is exactly Gumbel(0,1), so arg max_i (p_i / q_i) = arg max_i (ln p_i + g_i) &#8212; sampling from p.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-labelledby="t d" font-family="Inter, Helvetica, Arial, sans-serif">
+<title id="t">Execution flow of prefix-sum and exponential-race sampling</title>
+<desc id="d">Top: the prefix sum depends on every earlier entry and is followed by a search for the first value above u. Bottom: each token draws Exp(1) noise and divides independently, followed by one argmax. Probabilities come from the temperature-1 row of Table 9-7; u and q are illustrative draws.</desc>
+<defs><marker id="a4a3aa7" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#4a3aa7"/></marker><marker id="a52514e" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#52514e"/></marker></defs>
+<rect width="720" height="470" fill="#ffffff"/>
+<text x="6" y="22" font-size="15" fill="#141413" font-weight="700">Prefix-sum sampling: each entry waits for the previous ones</text>
+<text x="138" y="62" font-size="14" fill="#141413" text-anchor="end">Probability p</text>
+<rect x="150" y="42" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="177" y="62.04" font-size="14" fill="#141413" text-anchor="middle">0.636</text>
+<rect x="212" y="42" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="239" y="62.04" font-size="14" fill="#141413" text-anchor="middle">0.234</text>
+<rect x="274" y="42" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="301" y="62.04" font-size="14" fill="#141413" text-anchor="middle">0.086</text>
+<rect x="336" y="42" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="363" y="62.04" font-size="14" fill="#141413" text-anchor="middle">0.032</text>
+<rect x="398" y="42" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="425" y="62.04" font-size="14" fill="#141413" text-anchor="middle">0.012</text>
+<text x="138" y="122" font-size="14" fill="#141413" text-anchor="end">Prefix sum c</text>
+<rect x="150" y="102" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="177" y="122.04" font-size="14" fill="#141413" text-anchor="middle">0.636</text>
+<rect x="212" y="102" width="54" height="30" rx="2" fill="#cdeee2" stroke="#12936a" stroke-width="1.4"/>
+<text x="239" y="122.04" font-size="14" fill="#141413" text-anchor="middle">0.870</text>
+<rect x="274" y="102" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="301" y="122.04" font-size="14" fill="#141413" text-anchor="middle">0.957</text>
+<rect x="336" y="102" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="363" y="122.04" font-size="14" fill="#141413" text-anchor="middle">0.988</text>
+<rect x="398" y="102" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="425" y="122.04" font-size="14" fill="#141413" text-anchor="middle">1.000</text>
+<path d="M177 72 L177 102" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<path d="M239 72 L239 102" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<path d="M301 72 L301 102" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<path d="M363 72 L363 102" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<path d="M425 72 L425 102" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<path d="M204 117 L212 117" fill="none" stroke="#4a3aa7" stroke-width="2" marker-end="url(#a4a3aa7)"/>
+<path d="M266 117 L274 117" fill="none" stroke="#4a3aa7" stroke-width="2" marker-end="url(#a4a3aa7)"/>
+<path d="M328 117 L336 117" fill="none" stroke="#4a3aa7" stroke-width="2" marker-end="url(#a4a3aa7)"/>
+<path d="M390 117 L398 117" fill="none" stroke="#4a3aa7" stroke-width="2" marker-end="url(#a4a3aa7)"/>
+<text x="150" y="156" font-size="14" fill="#0b6b4c">u ~ Uniform(0, 1), here u = 0.70; token 2 is the first with c &gt; u</text>
+<text x="476" y="58" font-size="14" fill="#141413">Vocabulary split across GPUs:</text>
+<text x="476" y="78" font-size="14" fill="#52514e">gather all logits, or</text>
+<text x="476" y="98" font-size="14" fill="#52514e">exchange per-GPU totals</text>
+<text x="476" y="118" font-size="14" fill="#52514e">and search on one GPU</text>
+<path d="M6 182 L714 182" fill="none" stroke="#d5d4cf" stroke-width="1"/>
+<text x="6" y="210" font-size="15" fill="#141413" font-weight="700">Exponential race (Gumbel-Max): independent columns, then one argmax</text>
+<text x="138" y="250" font-size="14" fill="#141413" text-anchor="end">Probability p</text>
+<rect x="150" y="230" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="177" y="250.04" font-size="14" fill="#141413" text-anchor="middle">0.636</text>
+<rect x="212" y="230" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="239" y="250.04" font-size="14" fill="#141413" text-anchor="middle">0.234</text>
+<rect x="274" y="230" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="301" y="250.04" font-size="14" fill="#141413" text-anchor="middle">0.086</text>
+<rect x="336" y="230" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="363" y="250.04" font-size="14" fill="#141413" text-anchor="middle">0.032</text>
+<rect x="398" y="230" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="425" y="250.04" font-size="14" fill="#141413" text-anchor="middle">0.012</text>
+<text x="138" y="296" font-size="14" fill="#141413" text-anchor="end">Noise q ~ Exp(1)</text>
+<rect x="150" y="276" width="54" height="30" rx="2" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.4"/>
+<text x="177" y="296.04" font-size="14" fill="#141413" text-anchor="middle">1.10</text>
+<rect x="212" y="276" width="54" height="30" rx="2" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.4"/>
+<text x="239" y="296.04" font-size="14" fill="#141413" text-anchor="middle">0.18</text>
+<rect x="274" y="276" width="54" height="30" rx="2" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.4"/>
+<text x="301" y="296.04" font-size="14" fill="#141413" text-anchor="middle">0.45</text>
+<rect x="336" y="276" width="54" height="30" rx="2" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.4"/>
+<text x="363" y="296.04" font-size="14" fill="#141413" text-anchor="middle">0.90</text>
+<rect x="398" y="276" width="54" height="30" rx="2" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.4"/>
+<text x="425" y="296.04" font-size="14" fill="#141413" text-anchor="middle">0.30</text>
+<text x="138" y="356" font-size="14" fill="#141413" text-anchor="end">p / q</text>
+<rect x="150" y="336" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="177" y="356.04" font-size="14" fill="#141413" text-anchor="middle">0.579</text>
+<rect x="212" y="336" width="54" height="30" rx="2" fill="#cdeee2" stroke="#12936a" stroke-width="1.4"/>
+<text x="239" y="356.04" font-size="14" fill="#141413" text-anchor="middle">1.301</text>
+<rect x="274" y="336" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="301" y="356.04" font-size="14" fill="#141413" text-anchor="middle">0.191</text>
+<rect x="336" y="336" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="363" y="356.04" font-size="14" fill="#141413" text-anchor="middle">0.035</text>
+<rect x="398" y="336" width="54" height="30" rx="2" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="425" y="356.04" font-size="14" fill="#141413" text-anchor="middle">0.039</text>
+<path d="M177 306 L177 336" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<path d="M239 306 L239 336" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<path d="M301 306 L301 336" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<path d="M363 306 L363 336" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<path d="M425 306 L425 336" fill="none" stroke="#52514e" stroke-width="1.2" marker-end="url(#a52514e)"/>
+<text x="150" y="390" font-size="14" fill="#0b6b4c">argmax is token 2</text>
+<text x="476" y="260" font-size="14" fill="#141413">Vocabulary split across GPUs:</text>
+<text x="476" y="280" font-size="14" fill="#52514e">take the local maximum,</text>
+<text x="476" y="300" font-size="14" fill="#52514e">then one</text>
+<text x="476" y="320" font-size="14" fill="#52514e">All-Reduce(MAX)</text>
+<path d="M6 416 L714 416" fill="none" stroke="#d5d4cf" stroke-width="1"/>
+<text x="6" y="440" font-size="14" fill="#141413">Equivalent: arg max(p<tspan dy="3.36" font-size="12">i</tspan><tspan dy="-3.36"> / q</tspan><tspan dy="3.36" font-size="12">i</tspan><tspan dy="-3.36">) = arg max(ln p</tspan><tspan dy="3.36" font-size="12">i</tspan><tspan dy="-3.36"> + g</tspan><tspan dy="3.36" font-size="12">i</tspan><tspan dy="-3.36">), where g</tspan><tspan dy="3.36" font-size="12">i</tspan><tspan dy="-3.36"> = −ln q</tspan><tspan dy="3.36" font-size="12">i</tspan><tspan dy="-3.36"> follows Gumbel(0, 1)</tspan></text>
+<text x="6" y="462" font-size="13" fill="#52514e">p is the τ = 1 row of Table 9-7; u and q are illustrative draws</text>
 </svg>

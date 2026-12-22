@@ -11,9 +11,10 @@
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 
-from _diagram import (ACCENT, DATA_EDGE, DATA_FACE, FS_NAME, FS_SMALL, FS_TEXT, INK, MASK_EDGE,
-                      MASK_FACE, MUTED, NEW_EDGE, NEW_FACE, arrow, box, finish, label)
+from _diagram import (ACCENT, FS_SMALL, FS_TEXT, FS_TITLE, INK, MASK_EDGE, MUTED, arrow, box, finish,
+                      label)
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("08_alignment", "ch08_sft_loss_mask.png")
@@ -23,78 +24,61 @@ TARGET = ["2", "+", "3", "=", "〈assistant〉", "5", "。", "EOS", "—"]
 MASK = [0, 0, 0, 0, 0, 1, 1, 1, None]
 NLL = {5: "0.36", 6: "0.11", 7: "0.92"}
 
-CW, CH = 1.55, 0.86
+# 第 5、6 列要写下角色标记 〈assistant〉，列宽单独放大。
+WIDTHS = [2.1, 1.35, 1.35, 1.35, 3.1, 3.1, 1.35, 1.35, 1.5]
+X0, CH, GAP, STEP = 2.95, 0.95, 0.1, 1.6
+LEFT = [X0 + sum(WIDTHS[:j]) for j in range(len(WIDTHS))]
+FOCUS = 5                       # 位置 6：输入是提示词，目标是回答
 
 
-def row(ax, y, values, kinds, *, fontsize=FS_SMALL):
-    for j, v in enumerate(values):
-        fs = fontsize - 4.2 if len(v) > 7 else fontsize
-        box(ax, 1.9 + j * CW, y, CW - 0.08, CH, v, kind=kinds[j], fontsize=fs, rounded=False)
+def cell(ax, j, y, text, kind, **kw):
+    box(ax, LEFT[j], y, WIDTHS[j] - GAP, CH, text, kind=kind, rounded=False, **kw)
+
+
+def center(j):
+    return LEFT[j] + (WIDTHS[j] - GAP) / 2
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(9.2, 4.5))
+    fig, ax = plt.subplots(figsize=(9.4, 5.2))
+    right = LEFT[-1] + WIDTHS[-1] - GAP
 
     top = 8.2
-    label(ax, 8.9, top + 1.85, "一条 SFT 样本：提示词 6 个位置，回答 3 个位置（含 EOS）",
-          fontsize=FS_NAME, bold=True)
-
-    # 位置号
+    label(ax, 0.0, top + 2.05, "掩码跟着预测目标走：9 个位置里只有 3 个计入损失", ha="left",
+          fontsize=FS_TITLE, bold=True)
     for j in range(9):
-        label(ax, 1.9 + j * CW + (CW - 0.08) / 2, top + 0.42, f"位置 {j + 1}",
-              fontsize=FS_SMALL, color=MUTED)
+        label(ax, center(j), top + 0.4, f"{j + 1}", fontsize=FS_SMALL, color=MUTED)
 
-    # 第一行：输入词元
-    y1 = top - CH
-    label(ax, 1.75, y1 + CH / 2, "输入词元", fontsize=FS_TEXT, ha="right")
-    row(ax, y1, TOKENS, ["data"] * 6 + ["new"] * 3)
+    ys = [top - CH - k * STEP for k in range(4)]
+    for y, name in zip([top + 0.4 - CH / 2] + ys,
+                       ("位置", "输入词元", "要预测的目标", "掩码 m", "本位的 -log p")):
+        label(ax, X0 - 0.25, y + CH / 2, name, fontsize=FS_TEXT, ha="right",
+              color=MUTED if name == "位置" else INK)
 
-    # 第二行：该位置预测的目标
-    y2 = y1 - CH - 0.75
-    label(ax, 1.75, y2 + CH / 2, "要预测的目标", fontsize=FS_TEXT, ha="right")
-    row(ax, y2, TARGET, ["plain"] * 5 + ["new"] * 3 + ["neutral"])
-
-    # 错位箭头：位置 j 的输入 -> 位置 j 的目标（即输入 j+1）
     for j in range(9):
-        x0 = 1.9 + j * CW + (CW - 0.08) / 2
-        arrow(ax, (x0, y1), (x0, y2 + CH), color=MASK_EDGE, lw=1.0)
+        # 输入：前 6 个是提示词，后 3 个是回答；目标比输入错开一位。
+        cell(ax, j, ys[0], TOKENS[j], "data" if j < 6 else "new")
+        cell(ax, j, ys[1], TARGET[j], "data" if j < 5 else "new" if MASK[j] else "neutral")
+        arrow(ax, (center(j), ys[0]), (center(j), ys[1] + CH), color=MASK_EDGE, lw=1.0)
+        m = MASK[j]
+        cell(ax, j, ys[2], "—" if m is None else str(m), "new" if m else "neutral",
+             bold=bool(m), color=INK if m else MUTED)
+        cell(ax, j, ys[3], NLL.get(j, "—"), "new" if j in NLL else "neutral",
+             color=INK if j in NLL else MUTED)
 
-    # 第三行：掩码
-    y3 = y2 - CH - 0.75
-    label(ax, 1.75, y3 + CH / 2, "掩码 m", fontsize=FS_TEXT, ha="right")
-    for j, m in enumerate(MASK):
-        if m is None:
-            box(ax, 1.9 + j * CW, y3, CW - 0.08, CH, "—", kind="neutral",
-                fontsize=FS_SMALL, rounded=False)
-        else:
-            box(ax, 1.9 + j * CW, y3, CW - 0.08, CH, str(m),
-                kind="new" if m else "plain", fontsize=FS_TEXT,
-                bold=bool(m), color=NEW_EDGE if m else MUTED, rounded=False)
+    # 紫框标出最容易标错的一列。
+    pad = 0.12
+    ax.add_patch(Rectangle((LEFT[FOCUS] - pad, ys[3] - pad), WIDTHS[FOCUS] - GAP + 2 * pad,
+                           ys[0] + CH - ys[3] + 2 * pad, fill=False, edgecolor=ACCENT,
+                           linewidth=2.0, zorder=5))
+    label(ax, 0.0, ys[3] - 0.85, "位置 6 的输入仍是提示词，但它预测回答的第一个词元，所以 m = 1",
+          ha="left", fontsize=FS_TEXT, color=ACCENT)
+    label(ax, 0.0, ys[3] - 1.65,
+          "损失 = (0.36 + 0.11 + 0.92) / 3 = 0.463，分母是 m 之和，不是序列长度",
+          ha="left", fontsize=FS_TEXT)
 
-    # 第四行：计入损失的三项
-    y4 = y3 - CH - 0.75
-    label(ax, 1.75, y4 + CH / 2, "本位的 -log p", fontsize=FS_TEXT, ha="right")
-    for j in range(9):
-        txt = NLL.get(j, "不计")
-        box(ax, 1.9 + j * CW, y4, CW - 0.08, CH, txt,
-            kind="new" if j in NLL else "plain", fontsize=FS_SMALL,
-            color=INK if j in NLL else MUTED, rounded=False)
-
-    label(ax, 8.9, y4 - 1.0,
-          "损失 = (0.36 + 0.11 + 0.92) / 3 = 0.463；分母是 m 之和，不是序列长度",
-          fontsize=FS_TEXT, color=ACCENT)
-
-    # 提示词 / 回答 的分区标注
-    label(ax, 1.9 + 3.0 * CW, top + 1.08, "提示词：只读，不计损失", fontsize=FS_SMALL,
-          color=DATA_EDGE)
-    label(ax, 1.9 + 7.5 * CW, top + 1.08, "回答：计损失", fontsize=FS_SMALL, color=NEW_EDGE)
-
-    label(ax, 8.9, y4 - 1.75,
-          "注意错位：位置 6 的输入仍是提示词，但它预测的是回答的第一个词元，所以 m 已经是 1",
-          fontsize=FS_SMALL, color=MUTED)
-
-    finish(fig, ax, OUTPUT, xlim=(-0.6, 18.4), ylim=(y4 - 2.4, top + 2.4))
+    finish(fig, ax, OUTPUT, xlim=(-0.2, right + 0.25), ylim=(ys[3] - 2.15, top + 2.6))
 
 
 if __name__ == "__main__":

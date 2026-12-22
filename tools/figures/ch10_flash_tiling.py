@@ -39,7 +39,7 @@ def main() -> None:
         kind = "new" if i == CUR_I else "data"
         box(ax, gx - 1.75, gtop - (i + 1) * c + 0.08, 1.45, c - 0.16, f"$Q_{i + 1}$", kind,
             fontsize=FS, rounded=False)
-    label(ax, gx - 1.05, gtop + 0.85, "Q 的行块\n每块 [$B_r$, $d_h$]", fontsize=FS)
+    label(ax, gx - 0.3, gtop + 0.8, "Q 的行块\n每块 [$B_r$, $d_h$]", fontsize=FS, ha="right")
 
     # 分数矩阵的块
     for i in range(N):
@@ -68,7 +68,7 @@ def main() -> None:
     box(ax, sx, sy, sw, sh, "", "neutral")
     label(ax, sx + sw / 2, sy + sh - 0.5, "片上 SRAM：一次只放一对块", fontsize=FS_TEXT, bold=True)
     rows = [
-        ("$Q_3$  [$B_r$, $d_h$]", "data"),
+        ("$Q_3$  [$B_r$, $d_h$]", "new"),
         ("$K_2, V_2$  [$B_c$, $d_h$]", "new"),
         ("$S_{32} = Q_3 K_2^{\\top}/\\sqrt{d_h}$  [$B_r$, $B_c$]", "new"),
         ("逐行状态 m、$\\ell$  [$B_r$]", "plain"),

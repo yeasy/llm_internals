@@ -16,7 +16,7 @@ from _diagram import ACCENT, DATA_EDGE, FS_TEXT, INK, MASK_EDGE, MUTED, NEW_EDGE
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("10_inference_optimization", "ch10_quant_grid.png")
-FS = 10
+FS = 11
 WEIGHTS = [0.1, -0.2, 0.3]
 LO, HI = -0.45, 0.45
 
@@ -52,15 +52,17 @@ def main() -> None:
         ax.text(HI + 0.02, y, "还原值\n" + "、".join(f"{d:.3f}".rstrip("0").rstrip(".") if d else "0" for d in deq),
                 fontsize=FS, color=NEW_EDGE, ha="left", va="center", linespacing=1.4)
 
-    ax.scatter([LO + 0.01], [-0.62], s=60, color=DATA_EDGE, edgecolor="white", linewidth=1.2)
-    ax.text(LO + 0.035, -0.62, "原始值 0.1、-0.2、0.3", fontsize=FS, color=INK, va="center")
-    ax.scatter([-0.08], [-0.62], s=70, color=NEW_EDGE, edgecolor="white", linewidth=1.2)
-    ax.text(-0.055, -0.62, "量化后还原的值", fontsize=FS, color=INK, va="center")
-    ax.plot([0.17, 0.17], [-0.74, -0.5], color=MASK_EDGE, lw=1.0)
-    ax.text(0.19, -0.62, "可表示的格点", fontsize=FS, color=INK, va="center")
+    # 图例放在最上面，坐标轴紧贴最下面一行。
+    ly = 3.1
+    ax.scatter([LO + 0.01], [ly], s=60, color=DATA_EDGE, edgecolor="white", linewidth=1.2)
+    ax.text(LO + 0.035, ly, "原始值 0.1、-0.2、0.3", fontsize=FS, color=INK, va="center")
+    ax.scatter([-0.08], [ly], s=70, color=NEW_EDGE, edgecolor="white", linewidth=1.2)
+    ax.text(-0.055, ly, "量化后还原的值", fontsize=FS, color=INK, va="center")
+    ax.plot([0.17, 0.17], [ly - 0.12, ly + 0.12], color=MASK_EDGE, lw=1.0)
+    ax.text(0.19, ly, "可表示的格点", fontsize=FS, color=INK, va="center")
 
     ax.set_xlim(LO - 0.02, HI + 0.26)
-    ax.set_ylim(-0.95, 2.85)
+    ax.set_ylim(-0.3, 3.35)
     ax.set_yticks([])
     ax.set_xticks([-0.4, -0.2, 0, 0.2, 0.4])
     ax.set_xticklabels(["-0.4", "-0.2", "0", "0.2", "0.4"])

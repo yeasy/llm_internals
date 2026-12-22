@@ -4,60 +4,50 @@
 输出：03_components/_images/ch03_gqa_heads.png
 
 三块并排，各画 8 个 Query 头。上排是 Query 头，下排是它们共用的 K/V 头，
-连线表示“哪些 Q 头读同一份 K/V”。方框下方给出每个词元要缓存的 K/V 头数。
+连线表示“哪些 Q 头读同一份 K/V”。最下一行给出每层要缓存的 K/V 组数。
 """
 
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
-
-from _diagram import (ACCENT, DATA_EDGE, FS_NAME, FS_SMALL, FS_TEXT, FS_TITLE, MUTED,
-                      NEW_EDGE, arrow, box, finish, label)
+from _canvas import NAME, SMALL, TEXT, TITLE, canvas, card, line, save, text
+from _diagram import ACCENT, MUTED, NEW_EDGE
 from _style import image_path, use_cjk_font
 
 OUTPUT = image_path("03_components", "ch03_gqa_heads.png")
 
 NQ = 8
-QW, QH = 0.82, 0.9
-GAPQ = 0.16
-PANEL_W = NQ * (QW + GAPQ) - GAPQ
-QY, KY = 7.4, 3.6
+CELL, H, GAP = 21, 28, 3
+PANEL_W = NQ * (CELL + GAP) - GAP
+QY, KY = 104, 182
 
 
 def panel(ax, x0, title, n_kv, note):
-    label(ax, x0 + PANEL_W / 2, 10.9, title, fontsize=FS_NAME, bold=True)
-    label(ax, x0 + PANEL_W / 2, 9.9, note, fontsize=FS_SMALL, color=MUTED)
-
-    qx = []
-    for i in range(NQ):
-        x = x0 + i * (QW + GAPQ)
-        box(ax, x, QY, QW, QH, f"{i + 1}", kind="data", fontsize=FS_SMALL, rounded=False)
-        qx.append(x + QW / 2)
-
+    cx = x0 + PANEL_W / 2
+    text(ax, cx, 62, title, NAME, bold=True)
+    text(ax, cx, 84, note, SMALL, MUTED)
     per = NQ // n_kv
     for g in range(n_kv):
-        left = x0 + g * per * (QW + GAPQ)
-        w = per * (QW + GAPQ) - GAPQ
-        box(ax, left, KY, w, QH, "K/V", kind="new", fontsize=FS_SMALL, rounded=False)
-        cx = left + w / 2
+        left = x0 + g * per * (CELL + GAP)
+        w = per * (CELL + GAP) - GAP
+        name = f"{g + 1}" if n_kv == NQ else f"K/V {g + 1}" if n_kv > 1 else "K/V 1"
+        card(ax, left, KY, w, H, name, "new", SMALL, radius=0)
         for i in range(g * per, (g + 1) * per):
-            arrow(ax, (qx[i], QY), (cx, KY + QH), color=NEW_EDGE, lw=1.1, rad=0.0)
-
-    label(ax, x0 + PANEL_W / 2, 2.4, f"每层缓存 {n_kv} 组 K/V",
-          fontsize=FS_TEXT, color=ACCENT)
+            x = x0 + i * (CELL + GAP)
+            card(ax, x, QY, CELL, H, f"{i + 1}", "data", SMALL, radius=0)
+            line(ax, (x + CELL / 2, QY + H), (left + w / 2, KY), color=NEW_EDGE, lw=1.3)
+    text(ax, cx, KY + H + 22, f"每层缓存 {n_kv} 组 K/V", TEXT, ACCENT)
 
 
 def main() -> None:
     use_cjk_font()
-    fig, ax = plt.subplots(figsize=(11.8, 5.0))
-    label(ax, 13.6, 12.4, "8 个 Query 头共用几组 K/V：同一套注意力，三种缓存代价",
-          fontsize=FS_TITLE, bold=True)
-    label(ax, 0.3, QY + QH / 2, "Query 头", fontsize=FS_SMALL, color=MUTED, ha="left")
-    label(ax, 0.3, KY + QH / 2, "K/V 头", fontsize=FS_SMALL, color=MUTED, ha="left")
-    panel(ax, 3.4, "MHA", 8, "每个 Q 头各一份")
-    panel(ax, 12.0, "GQA（4 组）", 4, "每 2 个 Q 头共用一份")
-    panel(ax, 20.6, "MQA", 1, "全部 Q 头共用一份")
-    finish(fig, ax, OUTPUT, xlim=(0, 28.4), ylim=(1.8, 12.9))
+    fig, ax = canvas(252)
+    text(ax, 360, 24, "共用一份 K/V 的 Query 头越多，要缓存的就越少", TITLE, bold=True)
+    text(ax, 66, QY + H / 2, "Query 头", SMALL, MUTED, ha="right")
+    text(ax, 66, KY + H / 2, "K/V 头", SMALL, MUTED, ha="right")
+    panel(ax, 78, "MHA", 8, "每个 Query 头各一份")
+    panel(ax, 298, "GQA（4 组）", 4, "每 2 个 Query 头共用一份")
+    panel(ax, 518, "MQA", 1, "全部 Query 头共用一份")
+    save(fig, OUTPUT)
 
 
 if __name__ == "__main__":

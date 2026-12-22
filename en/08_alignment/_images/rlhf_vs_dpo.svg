@@ -1,66 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="690" viewBox="0 0 1000 690">
-  <defs>
-    <style>
-      text { font-family: Arial, Helvetica, sans-serif; text-anchor: middle; }
-      .title { font-size: 25px; font-weight: 700; fill: #0f172a; }
-      .head { font-size: 19px; font-weight: 700; fill: #0f172a; }
-      .label { font-size: 18px; font-weight: 700; fill: #0f172a; }
-      .small { font-size: 15px; fill: #475569; }
-    </style>
-    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-      <path d="M 0 0 L 8 4 L 0 8 z" fill="#64748b"/>
-    </marker>
-  </defs>
-  <rect width="1000" height="690" fill="#ffffff"/>
-  <text class="title" x="500" y="48">RLHF and DPO: from preference data to policy updates</text>
-  <rect x="40" y="78" width="440" height="546" rx="14" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text class="head" x="260" y="116">PPO-based RLHF: online sampling</text>
-  <rect x="80" y="150" width="300" height="66" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
-  <text class="label" x="230" y="178">Preference pairs</text>
-  <text class="small" x="230" y="201">Prompt, preferred, rejected</text>
-  <rect x="80" y="246" width="300" height="66" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
-  <text class="label" x="230" y="274">Train the reward model</text>
-  <text class="small" x="230" y="297">Then freeze it for scoring</text>
-  <line x1="230" y1="216" x2="230" y2="245" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="80" y="342" width="300" height="66" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
-  <text class="label" x="230" y="370">Sample new responses</text>
-  <text class="small" x="230" y="393">From the current policy</text>
-  <line x1="230" y1="312" x2="230" y2="341" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="80" y="438" width="300" height="66" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text class="label" x="230" y="466">Score and compute advantages</text>
-  <text class="small" x="230" y="489">Reward, reference KL, value model</text>
-  <line x1="230" y1="408" x2="230" y2="437" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="80" y="534" width="300" height="66" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
-  <text class="label" x="230" y="562">PPO update</text>
-  <text class="small" x="230" y="585">Policy and value model</text>
-  <line x1="230" y1="504" x2="230" y2="533" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <path d="M 380 567 H 416 V 375 H 381" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <text class="small" x="434" y="471" transform="rotate(90 434 471)" dominant-baseline="middle">Resample each round</text>
-  <rect x="520" y="78" width="440" height="546" rx="14" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text class="head" x="740" y="116">Offline DPO: no sampling</text>
-  <rect x="560" y="150" width="300" height="66" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
-  <text class="label" x="710" y="178">Preference pairs</text>
-  <text class="small" x="710" y="201">Prompt, preferred, rejected</text>
-  <rect x="560" y="246" width="300" height="66" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text class="label" x="710" y="274">Compute log probabilities</text>
-  <text class="small" x="710" y="297">Policy and frozen reference model</text>
-  <line x1="710" y1="216" x2="710" y2="245" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="560" y="342" width="300" height="66" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text class="label" x="710" y="370">Margin Δ</text>
-  <text class="small" x="710" y="393">Implicit reward gap, no reward model</text>
-  <line x1="710" y1="312" x2="710" y2="341" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="560" y="438" width="300" height="66" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
-  <text class="label" x="710" y="466">Binary loss −log σ(Δ)</text>
-  <text class="small" x="710" y="489">Updates the policy only</text>
-  <line x1="710" y1="408" x2="710" y2="437" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <path d="M 860 471 H 896 V 279 H 861" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <text class="small" x="914" y="375" transform="rotate(90 914 375)" dominant-baseline="middle">Reuse the same data</text>
-  <rect x="130" y="646" width="18" height="18" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
-  <text class="small" style="text-anchor: start" x="156" y="660">Data</text>
-  <rect x="345" y="646" width="18" height="18" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
-  <text class="small" style="text-anchor: start" x="371" y="660">Frozen model</text>
-  <rect x="560" y="646" width="18" height="18" rx="4" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
-  <text class="small" style="text-anchor: start" x="586" y="660">Updated model</text>
-  <rect x="775" y="646" width="18" height="18" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text class="small" style="text-anchor: start" x="801" y="660">Computed quantity</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="364" viewBox="0 0 720 364" role="img" aria-labelledby="t d" font-family="Inter, Helvetica, Arial, sans-serif">
+<title id="t">Training workflows of PPO-based RLHF and offline DPO</title>
+<desc id="d">Top: PPO-based RLHF trains a reward model, then loops over sampling, scoring, and updating the policy and value models. Bottom: DPO computes a margin and a binary loss on fixed preference pairs and updates only the policy.</desc>
+<defs><marker id="a141413" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#141413"/></marker><marker id="a4a3aa7" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0.6 L8.4 4 L0 7.4 z" fill="#4a3aa7"/></marker></defs>
+<rect width="720" height="364" fill="#ffffff"/>
+<text x="6" y="24" font-size="15" fill="#141413" font-weight="700">PPO-based RLHF: the current policy samples responses online</text>
+<rect x="6" y="44" width="124" height="72" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="68" y="65.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Preference pairs</text>
+<text x="68" y="84.68" font-size="13" fill="#141413" text-anchor="middle">Prompt, chosen,</text>
+<text x="68" y="103.53" font-size="13" fill="#141413" text-anchor="middle">rejected</text>
+<rect x="152" y="44" width="124" height="72" rx="4" fill="#f1f0ec" stroke="#6b6a66" stroke-width="1.5"/>
+<text x="214" y="65.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Reward model</text>
+<text x="214" y="84.68" font-size="13" fill="#141413" text-anchor="middle">Trained on pairs,</text>
+<text x="214" y="103.53" font-size="13" fill="#141413" text-anchor="middle">then frozen</text>
+<path d="M130 80 L152 80" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<rect x="298" y="44" width="124" height="72" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="360" y="65.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Sample</text>
+<text x="360" y="84.68" font-size="13" fill="#141413" text-anchor="middle">Online, from the</text>
+<text x="360" y="103.53" font-size="13" fill="#141413" text-anchor="middle">current policy</text>
+<path d="M276 80 L298 80" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<rect x="444" y="44" width="124" height="72" rx="4" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="506" y="65.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Score</text>
+<text x="506" y="84.68" font-size="13" fill="#141413" text-anchor="middle">Reward, KL,</text>
+<text x="506" y="103.53" font-size="13" fill="#141413" text-anchor="middle">value estimate</text>
+<path d="M422 80 L444 80" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<rect x="590" y="44" width="124" height="72" rx="4" fill="#fde3d6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="652" y="65.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">PPO update</text>
+<text x="652" y="84.68" font-size="13" fill="#141413" text-anchor="middle">Policy model and</text>
+<text x="652" y="103.53" font-size="13" fill="#141413" text-anchor="middle">value model</text>
+<path d="M568 80 L590 80" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<path d="M652 116 L652 142 L360 142 L360 116" fill="none" stroke="#4a3aa7" stroke-width="1.8" marker-end="url(#a4a3aa7)"/>
+<text x="506" y="161" font-size="13" fill="#4a3aa7" text-anchor="middle">Resample with the updated policy every iteration</text>
+<path d="M6 184 L714 184" fill="none" stroke="#d5d4cf" stroke-width="1"/>
+<text x="6" y="212" font-size="15" fill="#141413" font-weight="700">Offline DPO: fixed preference pairs, no sampling, no reward model</text>
+<rect x="6" y="232" width="124" height="72" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="68" y="253.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Preference pairs</text>
+<text x="68" y="272.68" font-size="13" fill="#141413" text-anchor="middle">Prompt, chosen,</text>
+<text x="68" y="291.53" font-size="13" fill="#141413" text-anchor="middle">rejected</text>
+<rect x="152" y="232" width="124" height="72" rx="4" fill="#dbe9fa" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="214" y="253.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Log probabilities</text>
+<text x="214" y="272.68" font-size="13" fill="#141413" text-anchor="middle">Policy and frozen</text>
+<text x="214" y="291.53" font-size="13" fill="#141413" text-anchor="middle">reference models</text>
+<path d="M130 268 L152 268" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<rect x="298" y="232" width="124" height="72" rx="4" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="360" y="253.83" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Margin Δ</text>
+<text x="360" y="272.68" font-size="13" fill="#141413" text-anchor="middle">Implicit reward</text>
+<text x="360" y="291.53" font-size="13" fill="#141413" text-anchor="middle">gap of the pair</text>
+<path d="M276 268 L298 268" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<rect x="444" y="232" width="124" height="72" rx="4" fill="#cdeee2" stroke="#12936a" stroke-width="1.5"/>
+<text x="506" y="263.255" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Binary loss</text>
+<text x="506" y="282.105" font-size="13" fill="#141413" text-anchor="middle">−log σ(Δ)</text>
+<path d="M422 268 L444 268" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<rect x="590" y="232" width="124" height="72" rx="4" fill="#fde3d6" stroke="#eb6834" stroke-width="1.5"/>
+<text x="652" y="263.255" font-size="13" fill="#141413" text-anchor="middle" font-weight="700">Gradient update</text>
+<text x="652" y="282.105" font-size="13" fill="#141413" text-anchor="middle">Policy model only</text>
+<path d="M568 268 L590 268" fill="none" stroke="#141413" stroke-width="1.5" marker-end="url(#a141413)"/>
+<path d="M652 304 L652 330 L214 330 L214 304" fill="none" stroke="#4a3aa7" stroke-width="1.8" marker-end="url(#a4a3aa7)"/>
+<text x="433" y="349" font-size="13" fill="#4a3aa7" text-anchor="middle">Reuse the same preference pairs</text>
 </svg>

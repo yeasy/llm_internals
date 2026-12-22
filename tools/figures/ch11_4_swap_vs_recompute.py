@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import FuncFormatter, MultipleLocator
 
 from _diagram import ACCENT, DATA_EDGE, FS_SMALL, FS_TEXT, INK, MUTED, NEW_EDGE, WEIGHT_EDGE
 from _style import image_path, use_cjk_font
@@ -56,6 +57,8 @@ def draw(ax, cfg) -> None:
     ax.set_xlim(0, cfg["t_max"])
     ax.set_ylim(0, None)
     ax.tick_params(labelsize=FS_SMALL, colors=MUTED)
+    for axis in (ax.xaxis, ax.yaxis):
+        axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
     ax.grid(True, color="#e4e4e1", lw=0.8)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
@@ -66,9 +69,15 @@ def draw(ax, cfg) -> None:
 
 def main() -> None:
     use_cjk_font()
-    fig, axes = plt.subplots(1, 2, figsize=(9.9, 4.4))
+    fig, axes = plt.subplots(1, 2, figsize=(9.2, 4.5))
     draw(axes[0], LLAMA3_8B)
     draw(axes[1], GPT3_6B7)
+    for x, y, text, color in ((1470, 52, "Gen4 往返", DATA_EDGE), (1560, 36.5, "重算", WEIGHT_EDGE),
+                              (1560, 18.5, "Gen5 往返", NEW_EDGE)):
+        axes[1].text(x, y, text, fontsize=FS_TEXT, color=color,
+                     ha="right" if color == DATA_EDGE else "left")
+    axes[0].xaxis.set_major_locator(MultipleLocator(10000))
+    axes[1].xaxis.set_major_locator(MultipleLocator(500))
     axes[0].set_ylabel("恢复这条序列的 KV 所需时间（毫秒）", fontsize=FS_SMALL, color=INK)
     axes[0].legend(fontsize=FS_SMALL, frameon=False, loc="upper left")
     fig.tight_layout()
