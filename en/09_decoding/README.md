@@ -6,6 +6,8 @@ The same scores can lead to very different text. In one machine translation expe
 
 Greedy decoding, beam search, sampling, and constrained decoding each affect a specific stage. Test-time scaling repeats or extends the process. Diffusion language models relax the requirement to generate one token at a time from left to right. Comparing the two approaches helps distinguish the costs inherent in generation from those specific to autoregressive decoding.
 
+This chapter addresses six questions:
+
 - As the model generates text one token at a time, what does it recompute at each step, and what does it reuse? ([Section 9.1](9.1_autoregressive_decode.md))
 - Why doesn’t choosing the most probable token at each step guarantee the best sentence overall? ([Section 9.2](9.2_greedy_beam.md))
 - Once we reintroduce randomness, how should we set thresholds to balance diversity and quality? ([Section 9.3](9.3_sampling.md))
