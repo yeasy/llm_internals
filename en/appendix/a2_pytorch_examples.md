@@ -321,12 +321,12 @@ $$
 \mathcal{L}=-\frac{1}{4\times 6}\sum_{b=1}^{4}\sum_{t=1}^{6}\log p_{b,t}.
 $$
 
-The higher the probability of the correct target, the lower the loss at that position. The `cross_entropy` function accepts raw scores and performs the necessary calculations internally. Do not apply softmax to `logits` beforehand. The following is the main loop from the full script, which defines both `training_batch` and `TinyGPT`.
+The higher the probability of the correct target, the lower the loss at that position. The `cross_entropy` function accepts raw scores and performs the necessary calculations internally. Do not apply softmax to `logits` beforehand. The following is the main loop from the full script, which defines `training_batch`, `TinyGPT`, and `adamw_param_groups`. The last one exempts normalization parameters, biases, and embeddings from weight decay.
 
 ```python
 inputs, targets = training_batch()
 model = TinyGPT()
-optimizer = torch.optim.AdamW(model.parameters(), lr=0.003)
+optimizer = torch.optim.AdamW(adamw_param_groups(model, weight_decay=0.01), lr=0.003)
 model.train()
 for step in range(200):
     optimizer.zero_grad(set_to_none=True)  # Clear gradients from the previous update

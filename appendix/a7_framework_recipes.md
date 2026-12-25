@@ -218,7 +218,7 @@ AutoTokenizer.from_pretrained(
 GRAD_ACCUM=2 torchrun --standalone --nproc_per_node=2 sft_local.py
 ```
 
-对自己编写的训练循环，下面是**集成片段，不是完整脚本**。调用者必须提供各 rank 相同初始化的模型与分片后的 DataLoader；`blocks` 必须由目标架构明确提供，不能猜测属性路径。调用点位于创建模型之后、优化器之前；二选一，不能叠加 DDP 与 FSDP2。若主机内存容不下每个进程各建一份完整模型，应先在 `with torch.device("meta"):` 下建立空骨架，经 `fully_shard` 切分后再调用 `to_empty()` 并加载分片权重。片段中的混合精度策略以 BF16 计算、以 FP32 归约梯度，模型参数应以 FP32 传入。接口与初始化顺序见 [DDP 教程](https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html)和 [FSDP2 教程](https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html)。
+对自己编写的训练循环，下面是**集成片段，不是完整脚本**。调用者必须提供各 rank 相同初始化的模型与分片后的 DataLoader；`blocks` 必须由目标架构明确提供，不能猜测属性路径。调用点位于创建模型之后、优化器之前；二选一，不能叠加 DDP 与 FSDP2。若主机内存容不下每个进程各建一份完整模型，应先在 `with torch.device("meta"):` 下建立空骨架，经 `fully_shard` 切分后再调用 `to_empty()` 并加载分片权重。模型参数应以 FP32 传入。`fsdp2` 分支的混合精度策略以 BF16 计算、以 FP32 归约梯度；`ddp` 分支没有这项设置，训练循环要用 `torch.autocast("cuda", dtype=torch.bfloat16)` 包住前向与损失计算，两条分支的计算精度才一致。接口与初始化顺序见 [DDP 教程](https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html)和 [FSDP2 教程](https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html)。
 
 ```python
 import os

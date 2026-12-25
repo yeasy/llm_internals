@@ -8,7 +8,7 @@ The chapter begins with a map of the technology, then applies these three criter
 - [Section 1.1](1.1_seq_challenge.md) defines the autoregressive objective and perplexity and separates computational efficiency into total operations and sequential steps.
 - [Section 1.2](1.2_rnn_cnn_limits.md) examines repeated gradient multiplication and sequential execution in RNNs, the condition under which an LSTM's additive path helps, and the trade-off CNNs make between parallelism and a limited receptive field.
 - [Section 1.3](1.3_attention_birth.md) shows that Seq2Seq compresses its input too early. Attention defers reading until decoding and shortens the path to $$O(1)$$.
-- [Section 1.4](1.4_transformer_idea.md) breaks down the parameters of an attention-only architecture, derives its $$24nd^2 + 2n^2d$$ operations per layer, and explains why training is parallel while generation is sequential.
+- [Section 1.4](1.4_transformer_idea.md) breaks down the parameters of an attention-only architecture, derives the $$24nd^2 + 2n^2d$$ operations of a decoder-only layer, and explains why training is parallel while generation is sequential.
 - [Section 1.5](1.5_milestones.md) covers pretraining, scaling laws, and six shifts in engineering since 2022, and explains why the Transformer prevailed.
 
 [Chapter 2](../02_attention/README.md) covers the computation of self-attention and multi-head attention.

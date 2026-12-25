@@ -315,12 +315,12 @@ $$
 \mathcal{L}=-\frac{1}{4\times 6}\sum_{b=1}^{4}\sum_{t=1}^{6}\log p_{b,t}.
 $$
 
-正确目标的概率越大，该位置的损失越小。代码中的 `cross_entropy` 直接接收未经 Softmax 的分数，内部完成所需计算；不要提前对 `logits` 做 Softmax。下面是完整脚本的核心循环，`training_batch` 和 `TinyGPT` 均在脚本中定义：
+正确目标的概率越大，该位置的损失越小。代码中的 `cross_entropy` 直接接收未经 Softmax 的分数，内部完成所需计算；不要提前对 `logits` 做 Softmax。下面是完整脚本的核心循环，`training_batch`、`TinyGPT` 和 `adamw_param_groups` 均在脚本中定义，最后一个函数让归一化参数、偏置与嵌入不参与权重衰减：
 
 ```python
 inputs, targets = training_batch()
 model = TinyGPT()
-optimizer = torch.optim.AdamW(model.parameters(), lr=0.003)
+optimizer = torch.optim.AdamW(adamw_param_groups(model, weight_decay=0.01), lr=0.003)
 model.train()
 for step in range(200):
     optimizer.zero_grad(set_to_none=True)  # 清除上一次更新的梯度

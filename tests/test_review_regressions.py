@@ -162,17 +162,74 @@ class ArchitectureArithmeticTests(unittest.TestCase):
     def test_merging_mla_projections_would_enlarge_the_weights(self):
         d, q, rank, heads, head_dim, layers = 7168, 1536, 512, 128, 128, 61
         full, merged = heads * head_dim, heads * rank
-        query = d * q + q * full + rank * full
+        # An RMSNorm follows W^{DQ}, so only W^{UQ} and W^{UK} can be multiplied in advance.
+        query = q * full + rank * full
         value = rank * full + full * d
-        extra = (2 * d * merged - query - value) * layers * 2
-        self.assertEqual(f"{query / 1e6:.1f}", "44.6")
+        extra = (q * merged - query + d * merged - value) * layers * 2
+        self.assertEqual(f"{query / 1e6:.1f}", "33.6")
+        self.assertEqual(f"{q * merged / 1e6:.1f}", "100.7")
         self.assertEqual(f"{value / 1e6:.1f}", "125.8")
-        self.assertEqual(f"{extra / 1e9:.1f}", "93.8")
+        self.assertEqual(f"{extra / 1e9:.1f}", "50.1")
         for edition in EDITIONS:
             with self.subTest(edition=edition):
                 text = read(edition, "10_inference_optimization/10.2_kv_cache.md")
-                for value_text in ("44.6M", "125.8M", "93.8 GB"):
+                for value_text in ("33.6M", "100.7M", "125.8M", "50.1 GB"):
                     self.assertIn(value_text, text)
+                self.assertNotIn("93.8 GB", text)
+
+    def test_span_corruption_loss_positions_count_the_sentinels(self):
+        dropped = 512 * 0.15
+        target = dropped + dropped / 3 + 1
+        self.assertEqual(f"{target / 512:.2f}", "0.20")
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "05_pretraining/5.3_encoder_decoder.md")
+                self.assertIn("0.20T", line_with(text, "2.33P", "| T5 |"))
+
+    def test_crossover_length_of_the_original_decoder_layer(self):
+        # Linear 32nd^2 against quadratic 6n^2d once cross-attention is included.
+        self.assertEqual(round(32 * 512 / 6), 2731)
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "01_introduction/1.4_transformer_idea.md")
+                self.assertIn("2,731", line_with(text, "6{,}144"))
+
+    def test_node_forwarding_time_uses_h800_nvlink(self):
+        payload = 4096 * 8 * 7168 * 3  # FP8 dispatch plus BF16 combine
+        self.assertEqual(f"{payload / 160e9 * 1e3:.1f}", "4.4")
+        self.assertEqual(f"{payload / 450e9 * 1e3:.1f}", "1.6")
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "11_serving/11.8_multi_gpu_inference.md")
+                self.assertIn("4.4 ms", line_with(text, "160 GB/s"))
+
+    def test_capacity_plan_steady_state_and_limit(self):
+        a = PARAMS_8B * 2 / 3.35e12
+        b = 1250 * KV_BYTES_PER_TOKEN / 3.35e12
+        prefill, tokens = 0.0359, 500
+
+        def steady_batch(rate):
+            return rate * tokens * a / (1 - rate * prefill - rate * tokens * b)
+
+        batch = steady_batch(10)
+        self.assertEqual(round(batch), 60)
+        self.assertEqual(round(batch / (10 * tokens) * 1e3), 12)
+        limit = (1 - a / 0.04) / (prefill + tokens * b)
+        self.assertEqual(f"{limit:.1f}", "14.6")
+        self.assertAlmostEqual(steady_batch(limit) / (limit * tokens), 0.04)
+        self.assertGreater(20 * (prefill + tokens * b), 1)
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "11_serving/11.13_best_practices.md")
+                line_with(text, "≈ 60`", "14.6", "72%", "49%")
+
+    def test_idle_sessions_share_the_system_prompt(self):
+        self.assertEqual(round((450_000 - 1000) / 4000, -1), 110)
+        self.assertEqual(4000 * KV_BYTES_PER_TOKEN // 1024**2, 500)
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "11_serving/11.5_prefix_reuse.md")
+                line_with(text, "500 MiB", "110")
 
 
 class CitationTests(unittest.TestCase):
