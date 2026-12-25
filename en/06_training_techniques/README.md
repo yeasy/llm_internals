@@ -1,6 +1,8 @@
 # Chapter 6: Principles of Training Techniques
 
-One idea runs through this chapter: **a large-scale pretraining recipe mainly controls the numerical scale and signal-to-noise ratio of each parameter update**. Even with the objective and architecture fixed, training can fail when values drift out of range or waste compute when the batch size is poorly chosen. With Adam, for example, a single gradient spike of 20 times the usual size raises the second moment about 21-fold and affects updates for dozens of steps. GPU memory is another hard constraint. For GPT-3 6.7B, full-parameter training needs about 107 GB for model states, and activations for an 8K sequence take about 380 GB without optimization. These constraints determine the choice of optimizer, learning rate, stabilization methods, and batch size schedule.
+Even with the objective and architecture fixed, training can fail. Numbers can run out of control until the loss suddenly goes wrong, or a poorly chosen batch size can waste compute. **A large-scale pretraining recipe mainly controls the size of each update and the amount of noise in the gradient.** With Adam, for example, a single gradient 20 times the usual size affects updates for dozens of steps.
+
+GPU memory is another limit. For GPT-3 6.7B, full-parameter training needs about 107 GB for model states, and activations for an 8K sequence take about 380 GB without optimization. The optimizer, learning rate, stabilization methods, and batch size all have to be chosen within these limits.
 
 The chapter addresses four questions. Passages marked “Advanced” discuss implementation details or draw on material from [Chapter 7](../07_distributed_training/README.md) onward. They are optional on a first reading.
 

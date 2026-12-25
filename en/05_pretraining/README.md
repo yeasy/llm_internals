@@ -1,10 +1,8 @@
 # Chapter 5: Pretraining: Why Predicting the Next Word Helps Models Acquire Knowledge
 
-How does predicting the next token during pretraining teach a language model grammar, facts, and reasoning?
+**Why does a model acquire knowledge when all it practices is predicting the next word?** To guess well in every context, it has to learn the patterns behind the text: how sentences are built, what the facts are, and how reasoning proceeds step by step. But the objective rewards agreement with the corpus rather than truth, and this also sets the model's limits.
 
-Pretraining minimizes cross-entropy on a corpus within a compute budget. The objective determines what is minimized, scaling laws guide the allocation of compute between parameters and data, and the data pipeline determines corpus quality. Reducing loss across all contexts requires modeling the processes that produce text; grammar, facts, and reasoning are by-products of this compression. The objective rewards agreement with the corpus rather than truth, which also sets its limits.
-
-Data and allocation choices matter a great deal. DCLM used model scoring to select a high-quality subset of Common Crawl. A 7B model trained on 2.6 trillion of its tokens reached 64% on MMLU, close to the 66% of Llama 3 8B, with 1/6.6 of the training compute. At a similar compute budget, Chinchilla (70B parameters, 1.4 trillion tokens) outperformed Gopher (280B parameters, 300 billion tokens) across downstream tasks.
+Once the objective is fixed, results depend mainly on the quality of the data and on how compute is divided between parameters and data. DCLM used model scoring to select a high-quality subset of Common Crawl. A 7B model trained on 2.6 trillion of its tokens reached 64% on MMLU, close to the 66% of Llama 3 8B, with 1/6.6 of the training compute. At a similar compute budget, Chinchilla (70B parameters, 1.4 trillion tokens) outperformed Gopher (280B parameters, 300 billion tokens) across downstream tasks.
 
 This chapter covers only objectives and data. [Chapter 6](../06_training_techniques/README.md) explains how gradient updates reduce the loss.
 
