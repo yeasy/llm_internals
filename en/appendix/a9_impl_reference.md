@@ -17,7 +17,7 @@ To determine the width of each head, Hugging Face first reads `head_dim` from th
 
 <a id="impl-sdpa"></a>
 
-### Section 2.2.6: Mapping PyTorch `scaled_dot_product_attention` to the Four Steps in the Main Text
+### Section 2.2.5: Mapping PyTorch `scaled_dot_product_attention` to the Four Steps in the Main Text
 
 The signature is `scaled_dot_product_attention(query, key, value, attn_mask=None, dropout_p=0.0, is_causal=False, scale=None, enable_gqa=False)`.
 

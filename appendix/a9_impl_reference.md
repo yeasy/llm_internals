@@ -21,7 +21,7 @@
 
 <a id="impl-sdpa"></a>
 
-#### 2.2.6 节：PyTorch `scaled_dot_product_attention` 与正文四步的对应
+#### 2.2.5 节：PyTorch `scaled_dot_product_attention` 与正文四步的对应
 
 签名为 `scaled_dot_product_attention(query, key, value, attn_mask=None, dropout_p=0.0, is_causal=False, scale=None, enable_gqa=False)`。
 
