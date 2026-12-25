@@ -14,7 +14,7 @@ Every formula in this chapter starts with the input matrix $$X$$. [Chapter 3](..
 
 Answer the questions from memory, then use the references in parentheses to review the relevant sections.
 
-1. What two problems arise when you score the input vectors directly ($$XX^\top$$)? Which mathematical property causes each problem, and how do projections eliminate them? ([2.1.2](2.1_qkv_intuition.md))
+1. What two problems arise when you score the input vectors directly ($$XX^\top$$)? Which mathematical property causes each problem, and how do projections eliminate them? ([2.1.1 and 2.1.2](2.1_qkv_intuition.md))
 2. Without extra transformations, why does an individual query dimension have no fixed meaning? How do RoPE and QK-Norm restrict the change-of-basis matrix $$R$$? ([2.1.3](2.1_qkv_intuition.md))
 3. Assuming independent components with zero mean and unit variance, derive the standard deviation of the dot product at $$d_k = 64$$. Why does QK-Norm with a learnable scale $$\gamma$$ not commute with RoPE? Why does μP change the scaling factor to $$1/d_k$$? ([2.2.3](2.2_scaled_dot_product.md))
 4. One position scores 5 points higher than every other position. How does its weight change as the sequence length grows from 512 to 8,192? How much must the score gap increase to maintain the original weight? ([2.2.4](2.2_scaled_dot_product.md))

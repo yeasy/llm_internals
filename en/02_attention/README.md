@@ -10,4 +10,4 @@ This chapter covers what the lookup retrieves, the scale of the scores, multiple
 - [Section 2.4](2.4_self_cross_causal.md) separates two choices, where K and V come from and which positions are visible, and shows how a causal mask supports both parallel training and the KV cache.
 - [Section 2.5](2.5_complexity_limits.md) works out the compute, memory, and bandwidth costs of training and decoding and describes five structural limitations that do not depend on hardware.
 
-Starting in this chapter, we use row-vector notation throughout (see [Section 2.1.1](2.1_qkv_intuition.md)) and count operations according to the convention in [Section 1.4.5](../01_introduction/1.4_transformer_idea.md).
+Starting in this chapter, we use row-vector notation throughout (see [Section 2.1.2](2.1_qkv_intuition.md)) and count operations according to the convention in [Section 1.4.5](../01_introduction/1.4_transformer_idea.md).

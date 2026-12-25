@@ -10,4 +10,4 @@
 - [2.4 节](2.4_self_cross_causal.md)：区分“KV 来自何处”与“哪些位置可见”两个旋钮，分析因果掩码如何同时支撑并行训练与 KV 缓存。
 - [2.5 节](2.5_complexity_limits.md)：核算训练与 Decode 的算力、显存与带宽账，并总结五条与硬件无关的结构局限。
 
-本章起全书统一使用行向量记号（见 [2.1.1 节](2.1_qkv_intuition.md)），计算量沿用 [1.4.5 节](../01_introduction/1.4_transformer_idea.md)的 FLOPs 口径。
+本章起全书统一使用行向量记号（见 [2.1.2 节](2.1_qkv_intuition.md)），计算量沿用 [1.4.5 节](../01_introduction/1.4_transformer_idea.md)的 FLOPs 口径。
