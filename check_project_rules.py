@@ -318,7 +318,7 @@ HEDGE_RE = re.compile(
 )
 
 # 先用后定义会当场制造无效认知负荷。表里每个术语的定义处由
-# tests/test_prereq_terms.py 校验，改表必须改代码，必然过 review。
+# tests/test_socratic_gates.py 校验，改表必须改代码，必然过 review。
 PREREQ_TERMS = {
     "Pre-Norm": "03_components/3.6_layer_norm.md",
     "TTFT": "11_serving/11.13_best_practices.md",
