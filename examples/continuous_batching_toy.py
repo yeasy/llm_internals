@@ -202,88 +202,83 @@ def simulate_kv_constrained_batching(
     step_time_fn: Callable[[int], float] = default_step_time_ms,
     prefill_time_fn: Callable[[int], float] = default_prefill_time_ms,
 ) -> dict[str, float]:
-    """Continuous batching with Prefill interference and finite-KV LIFO preemption.
+    """Continuous batching with serial prefill and finite-KV LIFO preemption.
 
-    Each step first grows the running requests by one token. If they no longer fit in
-    `max_kv_tokens`, the newest one is preempted: its KV is freed, the tokens it already
-    produced are kept, and a later prefill recomputes both (vLLM's recompute mode).
-    Waiting requests are admitted only in steps without preemption.
+    Prefill samples the first token. Recomputing a preempted request's entire
+    prefix likewise samples its next token. Only requests already running at
+    the start of an iteration take a decode step, after any prefills.
     """
     if not requests or max_batch_size < 1 or max_kv_tokens < 1:
         raise ValueError("requests non-empty, max_batch_size >= 1, max_kv_tokens >= 1")
     for r in requests:
-        # Preemption cannot help a request that is larger than the whole pool.
-        if r.prompt_tokens + r.output_tokens > max_kv_tokens:
+        # The simulator knows the actual output length. The final token is never fed back.
+        if r.prompt_tokens + r.output_tokens - 1 > max_kv_tokens:
             raise ValueError(f"request {r.req_id} exceeds max_kv_tokens={max_kv_tokens}")
-    waiting: list[tuple[RequestSpec, int, float]] = [
-        (r, 0, 0.0) for r in sorted(requests, key=lambda r: (r.arrival_ms, r.req_id))
-    ]  # (request, generated_so_far, first_token_ms)
-    active: list[list[object]] = []  # [req, generated, first_token_ms]
+
+    # State is (request, generated_so_far, first_token_ms).
+    waiting = [(r, 0, 0.0) for r in sorted(requests, key=lambda r: (r.arrival_ms, r.req_id))]
+    active: list[tuple[RequestSpec, int, float]] = []
     now = 0.0
     results: list[RequestResult] = []
     useful_slot_steps = 0
     allocated_slot_steps = 0
     preemptions = 0
 
-    def kv_needed() -> int:
-        """KV of all active requests, including the token each one adds in this step."""
-        return sum(int(item[0].prompt_tokens) + int(item[1]) + 1 for item in active)
-
     while waiting or active:
-        # Advance clock if idle and next arrival is in the future.
-        if not active and waiting and waiting[0][0].arrival_ms > now:
-            now = waiting[0][0].arrival_ms
+        if not active:
+            now = max(now, waiting[0][0].arrival_ms)
+        start = now
 
-        # Running requests come first: LIFO preempt the newest until the rest can grow.
+        # Reserve the KV needed after feeding back each running request's last sample.
+        reserved = sum(req.prompt_tokens + gen for req, gen, _ in active)
         preempted = False
-        while kv_needed() > max_kv_tokens:
+        while reserved > max_kv_tokens:
             victim = active.pop()
+            reserved -= victim[0].prompt_tokens + victim[1]
+            waiting.insert(0, victim)
             preempted = True
             preemptions += 1
-            # Re-queue at the front; prompt and generated tokens are recomputed together.
-            waiting.insert(0, (victim[0], int(victim[1]), float(victim[2])))
 
-        # Admit ready requests while both batch-slot and KV budgets allow.
-        admitted_prefill_ms = 0.0
+        # Keep the batch fixed during each iteration, even if a prefill finishes a request.
+        admitted = []
         while (
             not preempted
             and waiting
-            and len(active) < max_batch_size
-            and waiting[0][0].arrival_ms <= now
+            and len(active) + len(admitted) < max_batch_size
+            and waiting[0][0].arrival_ms <= start
         ):
-            req, prev_gen, first_ms = waiting[0]
-            if kv_needed() + req.prompt_tokens + prev_gen + 1 > max_kv_tokens:
+            req, gen, _ = waiting[0]
+            prefix = req.prompt_tokens + gen
+            if reserved + prefix > max_kv_tokens:
                 break
-            waiting.pop(0)
-            admitted_prefill_ms += prefill_time_fn(req.prompt_tokens + prev_gen)
-            active.append([req, prev_gen, first_ms])
+            reserved += prefix
+            now += prefill_time_fn(prefix)
+            admitted.append((waiting.pop(0), now))
 
-        batch_size = len(active)
-        step_ms = admitted_prefill_ms + step_time_fn(batch_size)
-        now += step_ms
-        useful_slot_steps += batch_size
+        if active:
+            now += step_time_fn(len(active))
+        useful_slot_steps += len(active) + len(admitted)
         allocated_slot_steps += max_batch_size
 
-        next_active: list[list[object]] = []
-        for item in active:
-            req = item[0]
-            gen = int(item[1]) + 1
-            first_ms = float(item[2]) or now
-            if gen >= req.output_tokens:
+        # Preserve admission order for LIFO preemption and the original TTFT on recompute.
+        running = [(state, now) for state in active]
+        active = []
+        for (req, gen, first_ms), sampled_at in running + admitted:
+            if gen == 0:
+                first_ms = sampled_at
+            gen += 1
+            if gen == req.output_tokens:
                 results.append(
                     RequestResult(
                         req_id=req.req_id,
                         arrival_ms=req.arrival_ms,
-                        finish_ms=now,
+                        finish_ms=sampled_at,
                         output_tokens=req.output_tokens,
                         first_token_ms=first_ms,
                     )
                 )
             else:
-                item[1] = gen
-                item[2] = first_ms
-                next_active.append(item)
-        active = next_active
+                active.append((req, gen, first_ms))
 
     total_tokens = sum(r.output_tokens for r in requests)
     return _summarize(

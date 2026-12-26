@@ -226,10 +226,17 @@ With $$b_{\text{elem}} = 2$$ (BF16/FP16), $$I \approx M$$. The critical token co
 **Affine quantization and the signal-to-quantization-noise ratio.** Uniform integer quantization in [Section 10.4](../10_inference_optimization/10.4_quantization.md) maps a real number $$x$$ to a $$b$$-bit integer grid $$[q_{\min}, q_{\max}]$$. **Asymmetric affine quantization** introduces a scale $$s > 0$$ and an integer zero point $$z$$:
 
 $$
-q = \operatorname{clip}\!\left(\operatorname{round}\!\left(\frac{x}{s}\right) + z,\; q_{\min},\; q_{\max}\right), \qquad \hat{x} = s(q - z),
+q = \operatorname{clip}\!\left(\operatorname{round}\!\left(\frac{x}{s}\right) + z,\; q_{\min},\; q_{\max}\right), \qquad \hat{x} = s(q - z)
 $$
 
-where $$s = \frac{x_{\max} - x_{\min}}{q_{\max} - q_{\min}}$$ and $$z = \operatorname{round}\!\left(q_{\min} - \frac{x_{\min}}{s}\right)$$. **Symmetric quantization** fixes $$z = 0$$ and sets $$s = \frac{\max|x|}{2^{b-1} - 1}$$, so dequantization simplifies to $$\hat{x} = s q$$. This avoids the zero-point cross terms that appear when a matrix product is expanded, at the cost of wasting grid points on one side when the distribution is asymmetric.
+The integer ranges here include zero. For an all-zero group, set $$s = 1$$, $$z = 0$$, and $$q = 0$$ directly. For other groups, extend the calibration range to include zero by setting $$l = \min(0,x_{\min})$$ and $$u = \max(0,x_{\max})$$. Even for a constant nonzero group, $$u > l$$.
+
+$$
+s = \frac{u-l}{q_{\max}-q_{\min}},\qquad
+z = \operatorname{clip}\!\left(\operatorname{round}\!\left(q_{\min}-\frac{l}{s}\right), q_{\min}, q_{\max}\right)
+$$
+
+**Symmetric quantization** uses signed integers with $$b \geq 2$$ bits and the same convention for all-zero groups. For other groups, it fixes $$z = 0$$ and sets $$s = \frac{\max|x|}{2^{b-1} - 1}$$, so dequantization simplifies to $$\hat{x} = s q$$. This avoids the zero-point cross terms that appear when a matrix product is expanded, at the cost of wasting grid points on one side when the distribution is asymmetric.
 
 If no input is clipped, the rounding error $$e = \hat{x} - x$$ is approximately uniform on $$[-s/2, s/2]$$. Its mean squared error, the quantization noise power, is
 

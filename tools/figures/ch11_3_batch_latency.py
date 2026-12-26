@@ -5,7 +5,7 @@
 
 口径与正文 11.3.6 一致：Llama 3 8B，BF16 权重与 KV；H100 显存带宽 3.35 TB/s；
 Decode 步长取访存下界 a + b·B，a 是读一遍权重的时间，b 是读一个请求 KV 的时间；
-输入 1,000、输出 500 个词元，Decode 期间平均上下文 1,250；KV 池 400,000 个词元。
+输入 1,000、输出 500 个词元（1 次 Prefill、499 步 Decode），Decode 期间平均上下文 1,250；KV 池 400,000 个词元。
 左：步长（即 TPOT）随批大小线性上升，吞吐按 B/(a + b·B) 趋于饱和。
 右：由 Little 定律 B = λ·N·(a + b·B) 解出 TPOT = a/(1 - λ·N·b)，到达率逼近容量时陡升；
 KV 池装满后 B 封顶，TPOT 停在 a + b·B_max，多出的请求进入等待队列。
@@ -26,13 +26,13 @@ L, D, NH, DH, NKV, DFF, NVOCAB = 32, 4096, 32, 128, 8, 14336, 128256
 PARAMS = L * (2 * D * NH * DH + 2 * D * NKV * DH + 3 * D * DFF + 2 * D) + 2 * NVOCAB * D + D
 BW = 3.35e12
 KV_TOK = 2 * L * NKV * DH * 2
-N_OUT, CTX, POOL = 500, 1250, 400_000
+N_DECODE, CTX, POOL = 500 - 1, 1250, 400_000
 A = PARAMS * 2 / BW
 B_ = CTX * KV_TOK / BW
 B_MAX = POOL // CTX
 B_HALF = A / B_
-LAM_CAP = B_MAX / (N_OUT * (A + B_ * B_MAX))
-LAM_INF = 1 / (N_OUT * B_)
+LAM_CAP = B_MAX / (N_DECODE * (A + B_ * B_MAX))
+LAM_INF = 1 / (N_DECODE * B_)
 
 
 def style(ax):
@@ -74,7 +74,7 @@ def main() -> None:
 
     # 右：到达率 -> TPOT
     lam = np.linspace(0.1, LAM_CAP, 300)
-    ax2.plot(lam, A / (1 - lam * N_OUT * B_) * 1e3, color=DATA_EDGE, lw=2.2)
+    ax2.plot(lam, A / (1 - lam * N_DECODE * B_) * 1e3, color=DATA_EDGE, lw=2.2)
     # 达到容量上限之后 B 封顶 B_MAX，步长停在 a + b·B_MAX，多出的请求进入等待队列
     tpot_cap = (A + B_ * B_MAX) * 1e3
     ax2.plot([LAM_CAP, 47], [tpot_cap, tpot_cap], color=DATA_EDGE, lw=1.4, ls="--")
@@ -83,7 +83,7 @@ def main() -> None:
     ax2.axvline(LAM_INF, color=MUTED, lw=1.0, ls="--")
     ax2.text(LAM_CAP - 0.8, 29, f"KV 池装满\nλ = {LAM_CAP:.1f}", fontsize=FS_SMALL, color=ACCENT,
              ha="right", va="top", linespacing=1.3)
-    ax2.text(LAM_CAP - 0.8, tpot_cap + 0.4, f"B 封顶 {B_MAX}，\nTPOT 停在 {tpot_cap:.1f} ms",
+    ax2.text(LAM_CAP - 1.8, tpot_cap + 0.4, f"B 封顶 {B_MAX}，\nTPOT 停在 {tpot_cap:.1f} ms",
              fontsize=FS_SMALL, color=DATA_EDGE, ha="right", va="center", linespacing=1.3)
     ax2.text(LAM_CAP + 0.5, 16.5, "队列无界\n增长，TTFT\n随时间上升", fontsize=FS_SMALL,
              color=ACCENT, ha="left", va="top", linespacing=1.3,
@@ -91,7 +91,7 @@ def main() -> None:
     ax2.text(LAM_INF - 0.5, 29, f"带宽极限\n1/(Nb)\n= {LAM_INF:.1f}", fontsize=FS_SMALL,
              color=MUTED, ha="right", va="top", linespacing=1.3)
     for x in (5, 10, 20, 30):
-        y = A / (1 - x * N_OUT * B_) * 1e3
+        y = A / (1 - x * N_DECODE * B_) * 1e3
         ax2.scatter([x], [y], s=42, color=DATA_EDGE, zorder=4)
         left = x == 30                      # 曲线变陡处写在点的左侧，其余写在上方
         ax2.text(x - (1.0 if left else 0.4), y + (0 if left else 1.4), f"{y:.1f}",

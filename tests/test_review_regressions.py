@@ -203,25 +203,46 @@ class ArchitectureArithmeticTests(unittest.TestCase):
                 text = read(edition, "11_serving/11.8_multi_gpu_inference.md")
                 self.assertIn("4.4 ms", line_with(text, "160 GB/s"))
 
+    def test_scheduler_excludes_prefill_sample_from_decode_and_final_token_from_kv(self):
+        a = PARAMS_8B * 2 / 3.35e12
+        b = 1250 * KV_BYTES_PER_TOKEN / 3.35e12
+        steps = 500 - 1
+        peak = 1000 + 1000 - 1
+        capacity = 320 / (steps * (a + b * 320))
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "11_serving/11.3_scheduler_loop.md")
+                line_with(text, f"| {peak:,} | {400_000 // peak} |")
+                for rate in (5, 10, 20, 30):
+                    rho = rate * steps * b
+                    tpot = a / (1 - rho)
+                    batch = rate * steps * tpot
+                    line_with(
+                        text, f"| {rate} | {rho:.3f} | {batch:.1f} | "
+                        f"{tpot * 1000:.2f} | {batch * 1250:,.0f} |",
+                    )
+                line_with(text, f"{steps} × 0.02044", f"{capacity:.1f}", f"{1 / (steps * b):.1f}")
+                line_with(text, "λ = 35", f"{(35 - capacity) * 60:.0f}")
+
     def test_capacity_plan_steady_state_and_limit(self):
         a = PARAMS_8B * 2 / 3.35e12
         b = 1250 * KV_BYTES_PER_TOKEN / 3.35e12
-        prefill, tokens = 0.0359, 500
+        prefill, steps = 0.0359, 500 - 1
 
         def steady_batch(rate):
-            return rate * tokens * a / (1 - rate * prefill - rate * tokens * b)
+            return rate * steps * a / (1 - rate * prefill - rate * steps * b)
 
         batch = steady_batch(10)
         self.assertEqual(round(batch), 60)
-        self.assertEqual(round(batch / (10 * tokens) * 1e3), 12)
-        limit = (1 - a / 0.04) / (prefill + tokens * b)
+        self.assertEqual(round(batch / (10 * steps) * 1e3), 12)
+        limit = (1 - a / 0.04) / (prefill + steps * b)
         self.assertEqual(f"{limit:.1f}", "14.6")
-        self.assertAlmostEqual(steady_batch(limit) / (limit * tokens), 0.04)
-        self.assertGreater(20 * (prefill + tokens * b), 1)
+        self.assertAlmostEqual(steady_batch(limit) / (limit * steps), 0.04)
+        self.assertGreater(20 * (prefill + steps * b), 1)
         for edition in EDITIONS:
             with self.subTest(edition=edition):
                 text = read(edition, "11_serving/11.13_best_practices.md")
-                line_with(text, "≈ 60`", "14.6", "72%", "49%")
+                line_with(text, f"10 × {steps} ×", f"{10 * steps * b:.3f}", "≈ 60`", "14.6", "72%", "49%")
 
     def test_idle_sessions_share_the_system_prompt(self):
         self.assertEqual(round((450_000 - 1000) / 4000, -1), 110)
@@ -420,6 +441,89 @@ class ExampleInputTests(unittest.TestCase):
 
 
 class NumericalClaimTests(unittest.TestCase):
+    def test_qk_orientation_and_row_normalization(self):
+        # The two cross-scores are both zero. Their row denominators differ.
+        def cross_weight(middle):
+            return 1 / sum(math.exp(s / math.sqrt(2)) for s in (0, middle, 1))
+
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "02_attention/2.1_qkv_intuition.md")
+                line_with(text, r"W_Q^\top W_K = W^Q (W^K)^\top",
+                          r"W_O W_V = (W^V W^O)^\top")
+                line_with(text, f"{cross_weight(0.6):.3f}", f"{cross_weight(0.8):.3f}", "Softmax" if edition == "zh" else "softmax")
+
+    def test_alibi_distance_factor_is_not_a_retrieval_cutoff(self):
+        factor = math.exp(-3000 / 256)
+        target = math.exp(20) * factor
+        others = sum(math.exp(-d / 256) for d in range(100_000) if d != 3000)
+        self.assertLess(factor, 1e-4)
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "04_position_encoding/4.4_alibi_others.md")
+                line_with(text, "3,000", "100,000", f"{target / (target + others):.2%}")
+
+    def test_checkpoint_peak_uses_the_longest_whole_segment(self):
+        layers, seq, width, heads = 96, 2048, 12_288, 96
+        checkpoint = 2 * seq * width / 1e9
+        activation = seq * width * (34 + 5 * heads * seq / width) / 1e9
+
+        def peak(k):
+            return k * checkpoint + math.ceil(layers / k) * activation
+
+        self.assertEqual(min(range(1, layers + 1), key=peak), 96)
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "07_distributed_training/7.5_activation_checkpointing.md")
+                for k in (1, 10, 74, 96):
+                    longest = math.ceil(layers / k)
+                    row = line_with(text, f"| {k} | {longest} |")
+                    self.assertIn(f"| {k * checkpoint:.2f} GB | {longest * activation:.2f} GB | "
+                                  f"{peak(k):.2f} GB |", row)
+
+    def test_quantization_grid_handles_zero_and_one_sided_groups(self):
+        # Load just the arithmetic helper so this test does not require Matplotlib.
+        script = ROOT / "tools/figures/ch10_quant_grid.py"
+        tree = ast.parse(script.read_text(encoding="utf-8"))
+        func = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "quantize")
+        ns = {}
+        exec(compile(ast.Module(body=[func], type_ignores=[]), str(script), "exec"), ns)
+        self.assertEqual(ns["quantize"]([0, 0], 0, 4), (1, [0, 0]))
+        with self.assertRaises(ValueError):
+            ns["quantize"]([1], 1, 1)
+        scale, restored = ns["quantize"]([0.1, -0.2, 0.3], 8, 4)
+        self.assertEqual((scale, restored), (8 / 7, [0, 0, 0]))
+
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                chapter = read(edition, "10_inference_optimization/10.4_quantization.md")
+                line_with(chapter, "s = 1", "z = 0", "q = 0")
+                line_with(chapter, "[1, 2]", "2/15", "z = 0")
+                appendix = read(edition, "appendix/a1_math_basics.md")
+                line_with(appendix, r"\min(0,", r"\max(0,")
+                line_with(appendix, "s = 1", "z = 0", "q = 0")
+
+    def test_beam_scores_follow_conditional_probability_geometric_means(self):
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "09_decoding/9.2_greedy_beam.md")
+                line_with(text, "几何平均" if edition == "zh" else "geometric mean", "0.8", "0.85")
+                for gnmt, alpha in ((True, 0), (True, 0.6), (True, 1), (False, 0.6), (False, 1)):
+                    scores = []
+                    for length, mean in ((5, 0.8), (10, 0.85)):
+                        divisor = ((length + 5) / 6 if gnmt else length) ** alpha
+                        scores.append(length * math.log(mean) / divisor)
+                    row = line_with(text, *(f"| −{-value:.3f} |" for value in scores))
+                    labels = ("短", "长") if edition == "zh" else ("Short", "Long")
+                    self.assertEqual(row.split("|")[-2].strip(), labels[scores[1] > scores[0]])
+
+    def test_score_difference_is_checked_directly(self):
+        half_width = 1.96 * math.hypot(10, 10)
+        for edition in EDITIONS:
+            with self.subTest(edition=edition):
+                text = read(edition, "08_alignment/8.6_evaluation.md")
+                line_with(text, "1,000", "1,030", f"[{30 - half_width:.2f}, {30 + half_width:.2f}]")
+
     def test_cosine_decay_is_steepest_in_the_middle(self):
         def rate(progress: float) -> float:
             step = 1e-6

@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APPENDIX = ROOT / "appendix" / "a2_pytorch_examples.md"
 
 
-def python_block_after(heading: str) -> str:
-    text = APPENDIX.read_text(encoding="utf-8")
+def python_block_after(heading: str, appendix: Path = APPENDIX) -> str:
+    text = appendix.read_text(encoding="utf-8")
     match = re.search(
         rf"^### {re.escape(heading)}\s*$.*?^```python\s*$\n(.*?)^```\s*$",
         text,
@@ -25,9 +25,11 @@ def python_block_after(heading: str) -> str:
     return match.group(1)
 
 
-def load_attention_example():
+def load_attention_example(english=False):
     namespace: dict[str, object] = {}
-    exec(python_block_after("缩放点积注意力"), namespace)
+    heading = "Scaled Dot-Product Attention" if english else "缩放点积注意力"
+    appendix = ROOT / "en" / APPENDIX.relative_to(ROOT) if english else APPENDIX
+    exec(python_block_after(heading, appendix), namespace)
     return namespace["scaled_dot_product_attention"]
 
 
@@ -44,6 +46,23 @@ def manual_attention(query, key, value, visible=None, additive_bias=None):
 
 
 class AppendixExamplesTest(unittest.TestCase):
+    def test_attention_large_dot_product_is_scaled_before_rounding_to_half(self):
+        query = torch.full((1, 1, 128), 32.0)
+        key = torch.cat((query, torch.zeros_like(query)), dim=1)
+        value = torch.tensor([[[1.0], [2.0]]])
+        expected = F.scaled_dot_product_attention(query, key, value)
+        for english in (False, True):
+            attention = load_attention_example(english)
+            for dtype in (torch.float16, torch.bfloat16):
+                with self.subTest(english=english, dtype=dtype):
+                    q, k, v = (x.to(dtype) for x in (query, key, value))
+                    output, weights = attention(q, k, v)
+                    torch.testing.assert_close(output, expected.to(dtype))
+                    torch.testing.assert_close(weights, torch.tensor([[[1., 0.]]], dtype=dtype))
+                    with torch.autocast("cpu", dtype=dtype):
+                        mixed_output, _ = attention(q, k, v)
+                    torch.testing.assert_close(mixed_output, expected.to(dtype))
+
     def test_attention_matches_manual_and_torch_sdpa_oracles(self):
         attention = load_attention_example()
         query = torch.tensor([[[1.0, 0.0, 1.0, 0.0], [0.0, 1.0, 0.0, 1.0]]])
@@ -150,6 +169,39 @@ class AppendixExamplesTest(unittest.TestCase):
         different = rotate(query, 37) @ rotate(key, 31).T
         self.assertTrue(torch.allclose(first, shifted, atol=1e-5, rtol=1e-5))
         self.assertFalse(torch.allclose(first, different, atol=1e-5, rtol=1e-5))
+
+    @torch.no_grad()
+    def test_dynamic_rope_can_change_cached_values_above_the_first_layer(self):
+        # The first 16 tokens are identical. Only a change of scale can alter their V.
+        for english in (False, True):
+            with self.subTest(english=english):
+                root = ROOT / "en" if english else ROOT
+                appendix = root / APPENDIX.relative_to(ROOT)
+                ns = {"torch": torch, "nn": torch.nn, "F": F,
+                      "scaled_dot_product_attention": load_attention_example(english)}
+                rope = "Rotary Position Embeddings (RoPE)" if english else "旋转位置编码"
+                block = "Modern Decoder Block" if english else "现代解码器块"
+                for heading in ("RMSNorm", rope, block):
+                    exec(python_block_after(heading, appendix), ns)
+                torch.manual_seed(7)
+                layers = [ns["ModernDecoderBlock"](32, 4, 2, 64) for _ in range(2)]
+                inputs = torch.randn(1, 32, 32)
+
+                def prefix_values(length, base):
+                    angles = ns["rope_frequencies"](8, length, base=base)
+                    x = inputs[:, :length]
+                    for layer in layers:
+                        x, (_, values) = layer(x, *angles)
+                    return values[:, :, :16]
+
+                original = prefix_values(16, 10_000)
+                torch.testing.assert_close(original, prefix_values(32, 10_000))
+                rescaled = prefix_values(32, 10_000 * (32 / 16) ** (8 / (8 - 2)))
+                self.assertGreater((original - rescaled).abs().max().item(), 1e-4)
+                chapter = (root / "11_serving/11.5_prefix_reuse.md").read_text(encoding="utf-8")
+                self.assertTrue(any(line.startswith("|") and "RoPE" in line
+                                    for line in chapter.splitlines()),
+                                "Document RoPE scaling in the prefix-cache key table")
 
     def test_rope_rejects_a_table_shorter_than_the_sequence(self):
         namespace = {"torch": torch}

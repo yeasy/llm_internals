@@ -226,10 +226,17 @@ $$
 **仿射量化与量化信噪比。** [10.4 节](../10_inference_optimization/10.4_quantization.md)的均匀整数量化将实数 $$x$$ 映射到 $$b$$ 位整数格点 $$[q_{\min}, q_{\max}]$$。**非对称仿射量化**引入缩放因子 $$s > 0$$ 与整数零点 $$z$$：
 
 $$
-q = \operatorname{clip}\!\left(\operatorname{round}\!\left(\frac{x}{s}\right) + z,\; q_{\min},\; q_{\max}\right), \qquad \hat{x} = s(q - z),
+q = \operatorname{clip}\!\left(\operatorname{round}\!\left(\frac{x}{s}\right) + z,\; q_{\min},\; q_{\max}\right), \qquad \hat{x} = s(q - z)
 $$
 
-其中 $$s = \frac{x_{\max} - x_{\min}}{q_{\max} - q_{\min}}$$、$$z = \operatorname{round}\!\left(q_{\min} - \frac{x_{\min}}{s}\right)$$。**对称量化**固定 $$z = 0$$，令 $$s = \frac{\max|x|}{2^{b-1} - 1}$$，反量化简化为 $$\hat{x} = s q$$，避免了矩阵乘展开后的零点交叉项，代价是分布不对称时会浪费一侧的格点。
+以下整数范围都包含 0。全零组直接取 $$s = 1$$、$$z = 0$$、$$q = 0$$。其余组先把定标范围扩到包含 0，取 $$l = \min(0,x_{\min})$$、$$u = \max(0,x_{\max})$$。即使组内所有数都等于同一个非零常量，也有 $$u > l$$。
+
+$$
+s = \frac{u-l}{q_{\max}-q_{\min}},\qquad
+z = \operatorname{clip}\!\left(\operatorname{round}\!\left(q_{\min}-\frac{l}{s}\right), q_{\min}, q_{\max}\right)
+$$
+
+**对称量化**采用 $$b \geq 2$$ 位有符号整数，全零组沿用上面的约定。其余组固定 $$z = 0$$，令 $$s = \frac{\max|x|}{2^{b-1} - 1}$$，反量化简化为 $$\hat{x} = s q$$，避免了矩阵乘展开后的零点交叉项，代价是分布不对称时会浪费一侧的格点。
 
 若输入未发生截断，舍入误差 $$e = \hat{x} - x$$ 可近似为区间 $$[-s/2, s/2]$$ 上的均匀随机变量，其均方误差（量化噪声功率）为：
 

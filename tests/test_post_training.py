@@ -153,6 +153,17 @@ class PostTrainingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.group_relative_advantages(torch.ones(2, 1))
 
+    def test_tied_decimal_rewards_have_exactly_zero_advantages_and_policy_gradient(self):
+        m = self.module()
+        rewards = torch.tensor([[0.7] * 7, [123.4] * 7, list(range(7))])
+        advantages = m.group_relative_advantages(rewards)
+        logits = torch.zeros(3, 7, 2, requires_grad=True)
+        chosen = logits.log_softmax(-1)[..., 0]
+        m.clipped_policy_loss(chosen, chosen.detach(), advantages).backward()
+        self.assertEqual(logits.grad[:2].count_nonzero(), 0)
+        self.assertEqual(advantages[:2].count_nonzero(), 0)
+        self.assertGreater(logits.grad[2].count_nonzero(), 0)
+
     def test_clipped_surrogate_handles_both_advantage_signs_and_freezes_old_policy(self):
         m = self.module()
         new = torch.log(torch.tensor([1.5, 0.5, 0.5, 1.5])).requires_grad_()

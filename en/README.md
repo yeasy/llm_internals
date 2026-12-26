@@ -87,7 +87,7 @@ In practice, you also need to reproduce a baseline independently, isolate the so
 ### Learning Objectives
 
 1. **Why Transformers displaced RNNs**. At typical sequence lengths, a Transformer uses no less computation than an RNN. Its speed comes from a constant number of sequential steps and a one-hop path between any two positions.
-2. **Why attention is designed this way**. Dividing by $$\sqrt{d_k}$$ makes the scale of the scores independent of head width. Multiple heads replace one weighted average with several. A causal mask ensures that K and V at earlier positions never change, so they can be cached.
+2. **Why attention is designed this way**. Dividing by $$\sqrt{d_k}$$ makes the scale of the scores independent of head width. Multiple heads replace one weighted average with several. With fixed positional encoding parameters, a causal mask keeps earlier keys and values unchanged, so they can be cached.
 3. **How the components work together**. Residual connections give gradients a path that bypasses the sublayer. Pre-Norm makes deep stacks easier to train. The feedforward network accounts for most parameters in each layer.
 4. **Trade-offs in positional encoding**. From sinusoidal encoding to RoPE, how can attention scores depend only on relative positions? What enables extrapolation beyond the training length?
 5. **Why pretraining works this way**. Next-token prediction matches the generation process, and every position supplies a supervision signal. Scaling laws make it possible to estimate training requirements in advance.

@@ -6,6 +6,8 @@
 
 下面的函数显式区分三类掩码：`is_causal` 表示因果注意力，`key_padding_mask` 用布尔值标记有效键位置，`attn_mask` 支持布尔可见性掩码或加性 bias 掩码。
 
+FP16 下，即使缩放后的分数能表示，缩放前的点积也可能溢出。对 FP16 和 BF16 输入，下面用 FP32 算点积、Softmax 和加权和，最后把输出和权重转回输入精度。
+
 ```python
 import torch
 import torch.nn.functional as F
@@ -20,7 +22,9 @@ def scaled_dot_product_attention(Q, K, V, attn_mask=None, key_padding_mask=None,
         raise ValueError("Q, K, V must all be 3D (B, L, D) or 4D (B, H, L, D)")
 
     d_k = Q.size(-1)
-    scores = torch.matmul(Q, K.transpose(-2, -1)) / math.sqrt(d_k)
+    dtype = torch.float32 if Q.dtype in (torch.float16, torch.bfloat16) else Q.dtype
+    with torch.autocast(device_type=Q.device.type, enabled=False):
+        scores = torch.matmul(Q.to(dtype), K.to(dtype).transpose(-2, -1)) / math.sqrt(d_k)
 
     if is_causal:
         q_len, k_len = Q.size(-2), K.size(-2)
@@ -55,8 +59,9 @@ def scaled_dot_product_attention(Q, K, V, attn_mask=None, key_padding_mask=None,
     safe_scores = scores.masked_fill(fully_masked, 0.0)
     attn_weights = F.softmax(safe_scores, dim=-1)
     attn_weights = attn_weights.masked_fill(fully_masked, 0.0)
-    output = torch.matmul(attn_weights, V)
-    return output, attn_weights
+    with torch.autocast(device_type=Q.device.type, enabled=False):
+        output = torch.matmul(attn_weights, V.to(dtype))
+    return output.to(Q.dtype), attn_weights.to(Q.dtype)
 ```
 
 ### 多头注意力

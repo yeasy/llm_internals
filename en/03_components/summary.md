@@ -1,6 +1,6 @@
 ## Chapter Summary
 
-**All Transformer components share a residual stream of fixed width. The tokenizer sets the sequence length, and the vocabulary matrices are the cost at the input and output. Attention reads across positions, and the feedforward network transforms each position. Residual connections and normalization control the scale of signals in deep networks. Prefix invariance under the causal mask makes both parallel training and the KV cache possible.**
+**All Transformer components share a residual stream of fixed width. The tokenizer sets the sequence length, and the vocabulary matrices are the cost at the input and output. Attention reads across positions, and the feedforward network transforms each position. Residual connections and normalization control the scale of signals in deep networks. With fixed positional encoding parameters, prefix invariance under the causal mask makes both parallel training and the KV cache possible.**
 
 - **3.1 Tokenization**: Vocabulary size balances matrix cost, sequence length, and the number of training examples for long-tail tokens. Digit splitting, Unicode normalization, glitch tokens, trailing spaces, and uneven token counts across languages are common problems introduced by the tokenizer.
 - **3.2 Word embeddings**: The vocabulary matrices account for about $$kV / (kV + 12Ld)$$ of all parameters. The share falls steadily as models grow, from 31.0% in GPT-2 small to 1.0% in Llama 3 405B. Small models tend to tie the input and output matrices, and large models tend to leave them untied.

@@ -128,7 +128,10 @@ def group_relative_advantages(rewards, epsilon=1e-4):
     if not rewards.is_floating_point() or epsilon <= 0:
         raise ValueError("rewards must be floating point and epsilon must be positive")
     rewards = rewards.detach()
-    return (rewards - rewards.mean(-1, keepdim=True)) / (rewards.std(-1, keepdim=True) + epsilon)
+    # A reduction can round the mean away from an exactly repeated decimal reward.
+    tied = rewards.amax(-1, keepdim=True) == rewards.amin(-1, keepdim=True)
+    advantages = (rewards - rewards.mean(-1, keepdim=True)) / (rewards.std(-1, keepdim=True) + epsilon)
+    return advantages.masked_fill(tied, 0.0)
 
 
 def clipped_policy_loss(new_logp, old_logp, advantages, clip_epsilon=0.2):

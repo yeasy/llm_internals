@@ -57,7 +57,7 @@ def main() -> None:
           fontsize=FS_NAME, bold=True, ha="left")
     part(ax, 0, Y_LOOP, "调度器", "选出本轮的请求\n和各自的词元数", "neutral")
     part(ax, 1, Y_LOOP, "执行器（GPU）", "用权重做全部 L 层\n的一次前向", "weight")
-    part(ax, 2, Y_LOOP, "采样器", "每个请求的 logits\n→ 一个新词元", "data")
+    part(ax, 2, Y_LOOP, "采样器", "当前输入算完后\n取一个新词元", "data")
     part(ax, 3, Y_LOOP, "输出处理", "增量反分词\n判断是否该停", "neutral")
     for k in range(3):
         arrow(ax, (XS[k] + W, Y_LOOP + H / 2), (XS[k + 1], Y_LOOP + H / 2))

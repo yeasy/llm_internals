@@ -85,6 +85,48 @@ class AuthoritativeRevisionContracts(unittest.TestCase):
         self.assertNotIn("bf16 只有 8 位尾数", rope)
         self.assertIn("StreamingLLM", rope)
 
+    def test_prefill_emits_the_first_token_and_final_token_needs_no_kv(self):
+        toy = continuous_batching_toy
+        for output_tokens in (1, 2):
+            with self.subTest(output_tokens=output_tokens):
+                request = toy.RequestSpec(0, 0, output_tokens, prompt_tokens=4)
+                result = toy.simulate_kv_constrained_batching(
+                    [request], max_kv_tokens=4 + output_tokens - 1
+                )
+                self.assertAlmostEqual(result["p95_ttft_ms"], 12.16)
+                self.assertAlmostEqual(result["total_time_ms"], 12.16 + 10.25 * (output_tokens - 1))
+                with self.assertRaises(ValueError):
+                    toy.simulate_kv_constrained_batching([request], max_kv_tokens=4 + output_tokens - 2)
+
+    def test_recompute_preserves_first_token_time_and_avoids_an_extra_decode(self):
+        toy = continuous_batching_toy
+        prefills, decodes = [], []
+
+        def prefill(length):
+            prefills.append(length)
+            return toy.default_prefill_time_ms(length)
+
+        def decode(size):
+            decodes.append(size)
+            return toy.default_step_time_ms(size)
+
+        result = toy.simulate_kv_constrained_batching(
+            [toy.RequestSpec(i, 0, 2, prompt_tokens=4) for i in range(2)],
+            max_kv_tokens=8, prefill_time_fn=prefill, step_time_fn=decode,
+        )
+        self.assertEqual(result["preemptions"], 1)
+        self.assertEqual(prefills, [4, 4, 5])
+        self.assertEqual(decodes, [1])
+        self.assertAlmostEqual(result["p95_ttft_ms"], 12.16 * 1.95)
+        self.assertAlmostEqual(result["total_time_ms"], 12.16 * 2 + 10.25 + 12.20)
+
+    def test_tied_decimal_rewards_give_zero_with_or_without_std_normalization(self):
+        for normalize in (False, True):
+            self.assertEqual(
+                rlvr_countdown_verifier.group_advantages([0.7] * 7, normalize_std=normalize),
+                [0.0] * 7,
+            )
+
     def test_zero_dependency_toy_examples_verify_numerics(self):
         # 1. Tiled online softmax matches standard attention to ~1e-15.
         rng = random.Random(42)
@@ -126,6 +168,14 @@ class AuthoritativeRevisionContracts(unittest.TestCase):
         self.assertEqual(kv_loose["preemptions"], 0.0)
         self.assertGreater(kv_tight["preemptions"], 0.0)
         self.assertGreater(kv_tight["p95_ttft_ms"], kv_loose["p95_ttft_ms"] * 2.0)
+        for prefix in ("", "en/"):
+            appendix = self.read(prefix + "appendix/a6_practice_path.md")
+            row = next(line for line in appendix.splitlines() if line.startswith("| `examples/continuous_batching_toy.py`"))
+            for result in (kv_loose, kv_tight):
+                self.assertIn(f"{result['throughput_tok_s']:.1f} tok/s", row)
+                self.assertIn(f"{result['p95_ttft_ms']:.1f} ms", row)
+            self.assertIn(f"{kv_loose['slot_utilization']:.1%}", row)
+            self.assertIn(f"`{kv_tight['preemptions']:.0f}`", row)
 
         # 4. RLVR Countdown AST verifier handles exact rationals & blocks hacks.
         nums, target = [3, 3, 8, 8], 24

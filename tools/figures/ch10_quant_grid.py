@@ -22,8 +22,10 @@ LO, HI = -0.45, 0.45
 
 
 def quantize(values, amax, bits):
+    if bits < 2:
+        raise ValueError("symmetric quantization requires at least 2 bits")
     qmax = 2 ** (bits - 1) - 1
-    step = amax / qmax
+    step = amax / qmax if amax else 1.0
     return step, [max(-qmax, min(qmax, round(v / step))) * step for v in values]
 
 

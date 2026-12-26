@@ -55,7 +55,7 @@ python tools/figures/attention_heatmap.py
 | `sinusoidal_pe.py` | 图 4-1 正弦位置编码的频率分解 | [4.1](../../04_position_encoding/4.1_sinusoidal.md) |
 | `rope_phase.py` | 图 4-2 RoPE 注意力分数随相对距离的相位变化 | [4.3](../../04_position_encoding/4.3_rope.md) |
 | `ch04_rope_wavelength.py` | 图 4-3 64 对频率的波长谱与缩放对照 | [4.3](../../04_position_encoding/4.3_rope.md) |
-| `ch04_alibi_decay.py` | 图 4-4 8 个头的 ALiBi 偏置换算成 Softmax 权重乘子后的衰减曲线 | [4.4](../../04_position_encoding/4.4_alibi_others.md) |
+| `ch04_alibi_decay.py` | 图 4-4 8 个头的 ALiBi 偏置换算成距离乘子后的衰减曲线 | [4.4](../../04_position_encoding/4.4_alibi_others.md) |
 | `ch05_shift_labels.py` | 图 5-1 一条序列怎样错一位变成 T−1 个训练样本 | [5.1](../../05_pretraining/5.1_autoregressive.md) |
 | `ch05_mlm_masking.py` | 图 5-2 一条句子经 80/10/10 改写后的掩码示例 | [5.2](../../05_pretraining/5.2_masked_lm.md) |
 | `ch05_mask_shapes.py` | 图 5-3 全可见、因果、前缀三种注意力掩码形状 | [5.3](../../05_pretraining/5.3_encoder_decoder.md) |

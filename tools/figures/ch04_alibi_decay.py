@@ -1,12 +1,11 @@
-"""生成图 4-4：ALiBi 的 8 个头各自把注意力压平在多远之外。
+"""生成图 4-4：ALiBi 的 8 个头各自的距离乘子如何衰减。
 
 正文位置：04_position_encoding/4.4_alibi_others.md
 输出：04_position_encoding/_images/ch04_alibi_decay.png
 
-ALiBi 给第 h 个头的分数加上 -r_h*(m-n)。Softmax 之前加一个负偏置，等价于把该键
-的权重乘上 exp(-r_h*(m-n))。把这个乘子对距离画出来，就能看到每个头实际上是一扇
-多宽的软窗：斜率 1/2 的头十几个词元之外已经乘上 1e-4，最平缓的 1/256 头到两千
-词元之外也只剩 1e-4。斜率取自 ALiBi 论文的几何级数 r_h = 2^(-8h/n)。
+ALiBi 给第 h 个头的分数加上 -r_h*(m-n)，相当于把该键未归一化的权重
+乘上 exp(-r_h*(m-n))。图中只画距离乘子，最终注意力权重还取决于内容分
+和逐行归一化。斜率取自 ALiBi 论文的几何级数 r_h = 2^(-8h/n)。
 """
 
 from __future__ import annotations
@@ -29,12 +28,12 @@ def main() -> None:
     use_cjk_font()
     dist = np.geomspace(1, 16384, 1200)
     fig, page = canvas(384)
-    text(page, 360, 24, "斜率减半，有效窗口加倍：8 个头从 9 到 1,179 个词元", TITLE, bold=True)
+    text(page, 360, 24, "斜率减半，乘子降到 1% 的距离加倍", TITLE, bold=True)
     ax = chart_axes(fig, 62, 54, 640, 272)
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.axhline(1e-2, color=ACCENT, ls=(0, (5, 3)), lw=1.4)
-    text(ax, 1.1, 6.2e-3, "权重乘子降到 1%", SMALL, ACCENT, ha="left", va="top")
+    text(ax, 1.1, 6.2e-3, "距离乘子降到 1%", SMALL, ACCENT, ha="left", va="top")
 
     # 1% 线上标距离 d = ln(100)/r，曲线下端标斜率。
     for h in range(1, N_HEAD + 1):
@@ -52,7 +51,7 @@ def main() -> None:
     ax.set_xticks([1, 10, 100, 1000, 10000], ["1", "10", "100", "1,000", "10,000"])
     ax.minorticks_off()
     ax.set_xlabel("查询与键的距离 m − n（词元，对数）", fontsize=TEXT * PX, color=INK)
-    ax.set_ylabel("权重乘子 exp(−r × 距离)，对数", fontsize=TEXT * PX, color=INK)
+    ax.set_ylabel("距离乘子 exp(−r × 距离)，对数", fontsize=TEXT * PX, color=INK)
     save(fig, OUTPUT)
     for h in range(1, N_HEAD + 1):
         r = 2.0 ** (-h)

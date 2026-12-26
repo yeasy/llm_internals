@@ -90,6 +90,8 @@ def group_advantages(
     """Compute GRPO (normalize_std=True) or Dr.GRPO (normalize_std=False) advantages."""
     if not rewards:
         raise ValueError("rewards must be non-empty")
+    if min(rewards) == max(rewards):
+        return [0.0] * len(rewards)
     mean = sum(rewards) / len(rewards)
     centered = [r - mean for r in rewards]
     if not normalize_std:

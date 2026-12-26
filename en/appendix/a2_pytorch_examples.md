@@ -6,6 +6,8 @@ This appendix implements the core components of a Transformer in PyTorch. Afterw
 
 The following function explicitly distinguishes three types of masks. `is_causal` enables causal attention, `key_padding_mask` uses Boolean values to mark valid key positions, and `attn_mask` accepts either a Boolean visibility mask or an additive bias mask.
 
+An FP16 dot product can overflow even when the scaled score fits. For FP16 and BF16 inputs, this example computes dot products, softmax, and weighted sums in FP32, then returns the output and weights in the input dtype.
+
 ```python
 import torch
 import torch.nn.functional as F
@@ -21,7 +23,9 @@ def scaled_dot_product_attention(Q, K, V, attn_mask=None, key_padding_mask=None,
         raise ValueError("Q, K, V must all be 3D (B, L, D) or 4D (B, H, L, D)")
 
     d_k = Q.size(-1)
-    scores = torch.matmul(Q, K.transpose(-2, -1)) / math.sqrt(d_k)
+    dtype = torch.float32 if Q.dtype in (torch.float16, torch.bfloat16) else Q.dtype
+    with torch.autocast(device_type=Q.device.type, enabled=False):
+        scores = torch.matmul(Q.to(dtype), K.to(dtype).transpose(-2, -1)) / math.sqrt(d_k)
 
     if is_causal:
         q_len, k_len = Q.size(-2), K.size(-2)
@@ -56,8 +60,9 @@ def scaled_dot_product_attention(Q, K, V, attn_mask=None, key_padding_mask=None,
     safe_scores = scores.masked_fill(fully_masked, 0.0)
     attn_weights = F.softmax(safe_scores, dim=-1)
     attn_weights = attn_weights.masked_fill(fully_masked, 0.0)
-    output = torch.matmul(attn_weights, V)
-    return output, attn_weights
+    with torch.autocast(device_type=Q.device.type, enabled=False):
+        output = torch.matmul(attn_weights, V.to(dtype))
+    return output.to(Q.dtype), attn_weights.to(Q.dtype)
 ```
 
 ### Multi-Head Attention
