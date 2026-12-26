@@ -63,7 +63,7 @@ def draw(ax, cfg) -> None:
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     breakeven = 2 * kv_bytes(cfg) / (2 * cfg["p_mat"] / FLOPS) / 1e9
-    ax.text(0.04, 0.62, f"持平带宽约 {breakeven:.0f} GB/s", transform=ax.transAxes,
+    ax.text(0.04, 0.62, f"持平带宽约 {breakeven:.0f} GB/s\n（略去平方项）", transform=ax.transAxes,
             fontsize=FS_SMALL, color=ACCENT, ha="left")
 
 

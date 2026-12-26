@@ -243,8 +243,8 @@ class GroupedQueryAttention(nn.Module):
         # Repeat K and V within each group to match the number of Q heads. This is for
         # teaching. Production kernels such as FlashAttention read K and V by group
         # without creating copies in GPU memory. In PyTorch,
-        # F.scaled_dot_product_attention(..., enable_gqa=True) does so only with the
-        # FlashAttention backend on CUDA. The math backend still makes the copies.
+        # F.scaled_dot_product_attention(..., enable_gqa=True) also passes grouped K and V
+        # directly to the fused CUDA backends. The math backend still makes the copies.
         if self.n_rep > 1:
             k_full = k.repeat_interleave(self.n_rep, dim=1)
             v_full = v.repeat_interleave(self.n_rep, dim=1)

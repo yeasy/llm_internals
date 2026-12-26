@@ -44,7 +44,7 @@
   <text x="238" y="182" font-size="14" fill="#141413" text-anchor="start">本地的 Q 段保持不动</text>
   <circle cx="220" cy="205" r="10" fill="#4a3aa7"/>
   <text x="220" y="210" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="600">2</text>
-  <text x="238" y="210" font-size="14" fill="#141413" text-anchor="start">用当前的 KV 块算注意力，再传给下一张卡</text>
+  <text x="238" y="210" font-size="14" fill="#141413" text-anchor="start">用当前的 KV 块算注意力，同时传给下一张卡</text>
   <circle cx="220" cy="233" r="10" fill="#4a3aa7"/>
   <text x="220" y="238" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="600">3</text>
   <text x="238" y="238" font-size="14" fill="#141413" text-anchor="start">用在线 Softmax 合并局部结果</text>

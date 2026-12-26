@@ -46,7 +46,7 @@
   <text x="214" y="182" font-size="14" fill="#141413" text-anchor="start">Keeps its local Q shard in place</text>
   <circle cx="196" cy="205" r="10" fill="#4a3aa7"/>
   <text x="196" y="210" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="600">2</text>
-  <text x="214" y="210" font-size="14" fill="#141413" text-anchor="start">Attends to its current KV block and passes it on</text>
+  <text x="214" y="210" font-size="14" fill="#141413" text-anchor="start">Attends to its current KV block while passing it on</text>
   <circle cx="196" cy="233" r="10" fill="#4a3aa7"/>
   <text x="196" y="238" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="600">3</text>
   <text x="214" y="238" font-size="14" fill="#141413" text-anchor="start">Merges the partial result with online softmax</text>

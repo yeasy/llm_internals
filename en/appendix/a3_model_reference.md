@@ -332,7 +332,7 @@ The `google-t5/t5-base` configuration specifies $$d = 768$$, $$d_{ff} = 3{,}072$
 - The four projections in one attention module have $$4 \times 768^2 = 2{,}359{,}296$$ parameters. The T5 v1.0 FFN has two matrices with $$2 \times 768 \times 3{,}072 = 4{,}718{,}592$$ parameters.
 - Each encoder layer has one attention module, an FFN, and two normalization modules, totaling 7,079,424 parameters. Each decoder layer adds a cross-attention module and a normalization module, bringing its total to 9,439,488.
 - The 12 layers in each stack contain 84,953,088 and 113,273,856 parameters, respectively. Adding each stack’s final normalization and relative position bias tables (1 for the encoder and 2 for the decoder, each with 384 values) gives 84,954,240 and 113,275,392.
-- The shared embeddings have $$32{,}128 \times 768 = 24{,}674{,}304$$ parameters. The three components sum to 222,903,936, matching the checkpoint’s tensor element count.
+- The shared embeddings have $$32{,}128 \times 768 = 24{,}674{,}304$$ parameters. The three components sum to 222,903,936, matching the checkpoint’s tensor element count. The decoder’s second bias table (384 values) is ignored on loading, so the model itself has 222,903,552 parameters.
 - The encoder accounts for $$84{,}954{,}240 / 198{,}229{,}632 = 42.9\%$$ of the parameters in the two stacks. Cross-attention accounts for $$12 \times 2{,}359{,}296 / 222{,}903{,}936 = 12.7\%$$ of all parameters.
 
 #### Section 14.2.6: Sources for Architectural Parameters of Major MoE Models

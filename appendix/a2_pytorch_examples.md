@@ -239,7 +239,7 @@ class GroupedQueryAttention(nn.Module):
 
         # 按组复制 K、V 以对齐 Q 头数（教学写法）。生产内核如 FlashAttention 直接按组读取，
         # 不在显存中生成副本；PyTorch 的 F.scaled_dot_product_attention(..., enable_gqa=True)
-        # 只在 CUDA 的 FlashAttention 后端如此，数学后端仍会复制
+        # 在 CUDA 的各融合后端上也直接接收分组的 K、V，数学后端仍会复制
         if self.n_rep > 1:
             k_full = k.repeat_interleave(self.n_rep, dim=1)
             v_full = v.repeat_interleave(self.n_rep, dim=1)

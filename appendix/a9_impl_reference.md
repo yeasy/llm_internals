@@ -451,7 +451,7 @@ vLLM 调度器的机制、状态与指标名对照。
 
 - vLLM 的[自动前缀缓存](https://github.com/vllm-project/vllm/blob/v0.29.0/docs/design/prefix_caching.md)默认哈希函数为 SHA-256，文档提醒换用更快的非密码学哈希会抬高碰撞风险；可命中长度上限为 `T − 1` 再向下对齐到块边界；请求可携带 `cache_salt`，盐进入第 0 块的键；要求返回 Prompt 对数概率的请求跳过缓存查找；适配器名与多模态内容哈希进入块的额外键。共享前缀专用的 cascade attention 内核默认关闭。
 - SGLang 的前缀树以命名空间键隔离不同适配器的分支；排序策略见 11.11 节条目。
-- SGLang 网关的 [`cache_aware` 策略](https://github.com/sgl-project/sglang/blob/v0.5.20/sgl-model-gateway/src/policies/cache_aware.rs)分四步：为每个实例维护一棵只按自己转发过的请求更新的近似前缀树（存原始字符）；新请求求与各树的匹配比例，超过阈值送往该实例，否则送往树最小的实例；待处理请求数的最大值与最小值之差超过绝对阈值、且最大值超过最小值的给定倍数时，改按最短队列分发；后台按 LRU 淘汰近似树的叶子。各阈值的默认值随版本变动。
+- SGLang 网关的 [`cache_aware` 策略](https://github.com/sgl-project/sglang/blob/v0.5.20/sgl-model-gateway/src/policies/cache_aware.rs)分四步：为每个实例维护一棵只按自己转发过的请求更新的近似前缀树（存原始字符）；新请求求与各树的匹配比例，超过阈值送往该实例，否则送往待处理请求最少的实例，并列时随机选（源码文件头的注释仍写“树最小”，与实现不符）；待处理请求数的最大值与最小值之差超过绝对阈值、且最大值超过最小值的给定倍数时，改按最短队列分发；后台按 LRU 淘汰近似树的叶子。各阈值的默认值随版本变动。
 - vLLM Router（2025 年 12 月发布）提供 `consistent_hash` 策略，按会话或用户 ID 等路由键做一致性哈希；另有 Power of Two、轮询与随机（[发布说明](https://vllm.ai/blog/2025-12-13-vllm-router-release)）。
 
 #### 11.6 节：vLLM 多 LoRA 的实现与配置

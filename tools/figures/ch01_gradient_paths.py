@@ -36,8 +36,9 @@ def draw_paths(ax) -> None:
          SMALL, DATA_EDGE)
 
     # 两条通路的耦合：h 由 c 读出，门由 h 算出。
-    arrow(ax, (45, H_Y), (45, C_Y + CARD_H), color=MUTED, lw=1.2)
-    text(ax, 54, 193, "与 $x_t$ 算出\n三个门", SMALL, MUTED, ha="left")
+    # 门作用在 c_{t-1} 到 c_t 这一步上，箭头因此指向那条边，不指向 c_{t-1}。
+    arrow(ax, (62, H_Y), (110, C_Y + 23), color=MUTED, lw=1.2)
+    text(ax, 98, 193, "与 $x_t$ 算出\n三个门", SMALL, MUTED, ha="left")
     arrow(ax, (229, C_Y + CARD_H), (229, H_Y), color=MUTED, lw=1.2)
     text(ax, 237, 193, "$h_t=o_t\\odot\\tanh(c_t)$", SMALL, MUTED, ha="left")
 

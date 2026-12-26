@@ -45,7 +45,7 @@ def main() -> None:
         x = HX + j * (HW + HGAP)
         card(ax, x, 62, HW, 38, f"$h_{j + 1}$", "data", 15)
         line(ax, (x + HW / 2, 100), (x + HW / 2, BUS_Y), color=DATA_EDGE, lw=1.4)
-    text(ax, 436, 81, "编码器状态 $h_j$，双向拼接，形状 $[1,\\,2n]$\n整句只算一次，此后不变",
+    text(ax, 436, 81, "编码器状态 $h_j$，双向拼接，形状 $[2d_{hid}]$\n整句只算一次，此后不变",
          SMALL, MUTED, ha="left")
     line(ax, (HX + HW / 2, BUS_Y), (706, BUS_Y), color=DATA_EDGE, lw=1.4)
 

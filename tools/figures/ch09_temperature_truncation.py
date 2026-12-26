@@ -50,7 +50,7 @@ def main():
                                            (f"Top-p 0.9 保留 {m} 个", DATA_EDGE),
                                            (f"Min-p 阈值 {thr:.3f}，保留 {n_minp} 个", ACCENT))):
             ax.text(0.55, 1.36 - 0.1 * k, text, ha="left", va="top", fontsize=FS_SMALL, color=color)
-        ax.set_title(f"T = {t:g}", fontsize=FS_NAME, fontweight="bold", color=INK)
+        ax.set_title(f"τ = {t:g}", fontsize=FS_NAME, fontweight="bold", color=INK)
         ax.set_xticks(range(1, 6))
         ax.set_xlabel("词元（按 logit 从高到低）", fontsize=FS_SMALL, color=INK)
         ax.set_ylim(0, 1.38)
