@@ -1,6 +1,6 @@
 # Chapter 12: Encoder Models
 
-Bidirectional encoders without a causal mask are still part of large-model systems, but their role has narrowed from general language understanding to high-throughput retrieval, reranking, and classification. Text classification, semantic similarity, vector retrieval, and safety guardrails need only one vector or one score. A decoder’s token-by-token generation and KV cache are of no use there, yet decoders are tens of times larger. An encoder lets every position read the full context in a single forward pass at a much lower cost.
+Bidirectional encoders without a causal mask are still part of large-model systems, but their role has narrowed from general language understanding to high-throughput retrieval, reranking, and classification. Text classification, semantic similarity, vector retrieval, and safety guardrails usually need vectors, labels, or scores without token-by-token generation. A bidirectional encoder lets every position read the full context in one forward pass. When a small encoder meets the requirements, using it in place of a large decoder can save substantial computation.
 
 To read the same 512 tokens, BERT-Base needs about 96.6 GFLOPs per forward pass, and Llama 3 8B needs 75 times as much. This chapter answers three questions. What do encoders give up for bidirectional context? Which cost does each later improvement reduce, storage, GPU memory, or compute? And why are encoders still used for retrieval and classification today?
 

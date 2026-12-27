@@ -17,7 +17,7 @@
 3. **Start with LoRA on all linear layers**: Begin with $$r \in [16, 64]$$ and a learning rate about 10 times that of full fine-tuning. When the task involves injecting large amounts of new knowledge or continued pretraining, compare against full fine-tuning.
 4. **When online RL becomes unstable, check the distributions first**: Compare per-token log probabilities between the inference side and the training side using the same weights. Then check weight version lag, the clipping fraction, policy entropy, and the effective sample size before tuning hyperparameters.
 
-This chapter showed how to train a pretrained model into one that can converse and reason. The next part covers inference: how token probabilities become output, and how to speed up inference and serve models online.
+This chapter showed how to teach a pretrained model to converse and reason. The next part starts with token probabilities and covers text generation, inference acceleration, and online serving.
 
 ### Self-Assessment
 

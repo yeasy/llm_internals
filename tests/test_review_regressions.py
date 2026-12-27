@@ -441,6 +441,19 @@ class ExampleInputTests(unittest.TestCase):
 
 
 class NumericalClaimTests(unittest.TestCase):
+    def test_frequency_penalty_scales_the_unnormalized_weight(self):
+        factor = math.exp(-50 * 0.2)
+        weights = [math.exp(x) for x in (2, 1, 0, -1, -2)]
+        before = weights[0] / sum(weights)
+        weights[0] *= factor
+        after = weights[0] / sum(weights)
+        self.assertNotAlmostEqual(after, before * factor)
+        for edition, label in (("zh", "未归一化权重"), ("en", "unnormalized weight")):
+            with self.subTest(edition=edition):
+                row = line_with(read(edition, "09_decoding/9.3_sampling.md"), "| `frequency_penalty` |")
+                self.assertIn(label, row)
+                self.assertIn(rf"{factor * 1e5:.1f} \times 10^{{-5}}", row)
+
     def test_qk_orientation_and_row_normalization(self):
         # The two cross-scores are both zero. Their row denominators differ.
         def cross_weight(middle):
